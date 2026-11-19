@@ -9,6 +9,8 @@ import math
 import os
 from pathlib import Path
 
+from projectiles import read_tracks
+
 
 FIELDS = ["team_num", "is_alive", "X", "Y", "Z", "yaw", "pitch", "health", "duck_amount"]
 HUD_FIELDS = ["active_weapon_name", "active_weapon_ammo", "balance", "armor_value",
@@ -227,6 +229,8 @@ def parse(input_path, name):
     rounds = [round_data for round_data in rounds if len(round_data["frames"]) >= 2]
     if not rounds:
         raise ValueError("未读取到有效的玩家轨迹")
+    del data, sampled_weapons
+    read_tracks(parser, rounds, [round_data["start"] for round_data in rounds], tables, LANDING_EVENTS)
     return {
         "version": 2, "map": "de_inferno", "patch": str(header.get("patch_version") or ""),
         "name": name, "tickRate": TICK_RATE, "sampleStep": SAMPLE_STEP, "players": players, "rounds": rounds,

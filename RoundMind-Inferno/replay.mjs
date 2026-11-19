@@ -77,6 +77,7 @@ export function bindReplay(data, templates, controls, weaponLibrary) {
   let tick = round.live;
   let playing = false;
   let currentFrame;
+  let followingRows = new Map();
   let selected = null;
   let previousPlayer = null;
   let view = 'pov';
@@ -179,6 +180,7 @@ export function bindReplay(data, templates, controls, weaponLibrary) {
           weapon: model.clone(),
           arms: arms?.clone() ?? null,
         };
+        controls.invalidate();
       }).catch(error => console.warn(error.message));
     }
     const [stand, crouch] = weaponLibrary.anchors[side === 2 ? 'T' : 'CT'];
@@ -219,9 +221,11 @@ export function bindReplay(data, templates, controls, weaponLibrary) {
     xray = !xray;
     xrayButton.setAttribute('aria-pressed', String(xray));
     for (const player of players) for (const outline of player.outlines) outline.visible = xray;
+    controls.invalidate();
   }
 
   function paintHud() {
+    controls.invalidate();
     const counts = { 2: 0, 3: 0 };
     for (const [, team, hp] of currentFrame[1]) if (hp > 0) counts[team]++;
     setText(ctAlive, counts[3]);
@@ -374,6 +378,7 @@ export function bindReplay(data, templates, controls, weaponLibrary) {
     const fraction = next ? MathUtils.clamp((tick - frame[0]) / (next[0] - frame[0]), 0, 1) : 0;
     if (currentFrame !== frame) {
       currentFrame = frame;
+      followingRows = new Map(next?.[1].map(row => [row[0], row]));
       for (const { root } of players) root.visible = root.userData.alive = false;
       const ordered = [...frame[1]].sort((left, right) => left[1] - right[1] || left[0] - right[0]);
       const order = ordered.map(row => `${row[0]}:${row[1]}`).join(',');
@@ -406,11 +411,11 @@ export function bindReplay(data, templates, controls, weaponLibrary) {
         }
         continue;
       }
-      const following = next?.[1].find(row => row[0] === slot && row[1] === side && row[2] > 0);
+      const following = followingRows.get(slot);
       let amount = duck;
       let lookPitch = pitch;
       let moveSpeed = 0;
-      if (following && next[0] - frame[0] <= data.sampleStep * 2 &&
+      if (following?.[1] === side && following[2] > 0 && next[0] - frame[0] <= data.sampleStep * 2 &&
           Math.hypot(x - following[3], y - following[4], z - following[5]) < 96) {
         root.position.set(MathUtils.lerp(x, following[3], fraction), MathUtils.lerp(y, following[4], fraction),
           MathUtils.lerp(z, following[5], fraction));
@@ -458,7 +463,7 @@ export function bindReplay(data, templates, controls, weaponLibrary) {
     lastAliveCache.clear();
     roundDeaths.clear();
     for (const [time, , victim] of round.kills) roundDeaths.set(playerIndex.get(victim), time);
-    landings.setRound(round.landings);
+    landings.setRound(round.landings, round.tracks);
     actions.setRound(round.actions);
     paint();
   }
@@ -701,6 +706,7 @@ export function bindReplay(data, templates, controls, weaponLibrary) {
     closeScoreboard: scoreboard.close,
     freeCamera,
     togglePlayback,
+    silence: actions.stop,
     seekBy(seconds) { seekAt(MathUtils.clamp(tick + seconds * data.tickRate, matchStart, matchEnd)); },
     selectNumber(index) {
       const active = [...currentFrame[1]].sort((a, b) => b[1] - a[1] || a[0] - b[0])[index];

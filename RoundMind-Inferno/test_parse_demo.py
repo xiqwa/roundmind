@@ -2,6 +2,8 @@ from pathlib import Path
 import runpy
 import unittest
 
+from projectiles import add_tracks
+
 
 parser = runpy.run_path(str(Path(__file__).with_name("parse-demo.py")))
 
@@ -75,6 +77,20 @@ class LandingTests(unittest.TestCase):
             120: [(0, "42", "reload", None, [0, 10, 300.25])],
             125: [(0, "42", "step", None, None)],
         })
+
+    def test_projectiles_preserve_height_and_stop_on_recorded_detonation(self):
+        rounds = [{"start": 100, "end": 200}]
+        samples = [
+            (tick, "CSmokeGrenadeProjectile", 21, 42, tick - 110, 0, 140 - tick)
+            for tick in range(110, 120)
+        ]
+        samples.extend([(tick, "CSmokeGrenadeProjectile", 21, 42, tick - 121, 0, 17)
+                        for tick in range(121, 128)])
+        add_tracks(rounds, [100], samples, {(0, "smoke", 21): [116]})
+        self.assertEqual(rounds[0]["tracks"], [
+            ["smoke", [[110, 0, 0, 30], [114, 4, 0, 26], [116, 6, 0, 24]]],
+            ["smoke", [[121, 0, 0, 17], [125, 4, 0, 17], [127, 6, 0, 17]]],
+        ])
 
 
 if __name__ == "__main__":

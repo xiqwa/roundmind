@@ -1,4 +1,5 @@
-import { Group, Mesh, MeshBasicMaterial, OctahedronGeometry } from 'three';
+import { BufferGeometry, Float32BufferAttribute, Group, Line, LineBasicMaterial,
+  Mesh, MeshBasicMaterial, OctahedronGeometry } from 'three';
 
 const kinds = {
   smoke: { name: '烟雾启动', color: '#9cc6d6' },
@@ -23,19 +24,24 @@ export function bindLandings(group, tickRate, options, focusAt, refresh) {
   const menu = document.getElementById('landing-menu');
   const panel = document.getElementById('landing-panel');
   const toggle = document.getElementById('landing-layer');
+  const trails = document.getElementById('landing-trails');
   const status = document.getElementById('landing-status');
   const list = document.getElementById('landing-list');
   const world = new Group();
-  group.add(world);
+  const flights = new Group();
+  group.add(world, flights);
   const geometry = new OctahedronGeometry(6);
   const materials = Object.fromEntries(Object.entries(kinds).map(([kind, { color }]) =>
     [kind, new MeshBasicMaterial({ color, depthTest: false, depthWrite: false, fog: false, toneMapped: false })]));
+  const lineMaterials = Object.fromEntries(Object.entries(kinds).map(([kind, { color }]) =>
+    [kind, new LineBasicMaterial({ color, transparent: true, opacity: .75, depthWrite: false })]));
   const meshes = [];
   let events = [];
   let selected;
   let paintedSelection;
   let visible = [];
   let radarTargets = [];
+  let trajectories = [];
   let start = -1;
   let end = -1;
   const buttons = new Map();
@@ -47,6 +53,7 @@ export function bindLandings(group, tickRate, options, focusAt, refresh) {
 
   menu.addEventListener('click', () => showPanel(panel.hidden), options);
   toggle.addEventListener('change', refresh, options);
+  trails.addEventListener('change', refresh, options);
   panel.addEventListener('keydown', event => {
     if (event.key === 'Escape') {
       showPanel(false);
@@ -54,8 +61,52 @@ export function bindLandings(group, tickRate, options, focusAt, refresh) {
     }
   }, options);
 
+  function clearTrajectories() {
+    for (const { line } of trajectories) line?.geometry.dispose();
+    flights.clear();
+    trajectories = [];
+  }
+
+  function paintTrajectories(tick, radar, project, size) {
+    flights.visible = trails.checked;
+    if (!flights.visible) return;
+    radar.save();
+    radar.globalAlpha = .7;
+    radar.lineWidth = 1.4;
+    for (const trajectory of trajectories) {
+      const { kind, points } = trajectory;
+      if (trajectory.line) trajectory.line.visible = false;
+      if (tick < points[1][0] || tick >= points.at(-1)[0] + 3 * tickRate) continue;
+      if (!trajectory.line) {
+        const geometry = new BufferGeometry();
+        geometry.setAttribute('position', new Float32BufferAttribute(points.flatMap(point => point.slice(1)), 3));
+        trajectory.line = new Line(geometry, lineMaterials[kind]);
+        flights.add(trajectory.line);
+      }
+      const next = points.findIndex(point => point[0] > tick);
+      const count = next < 0 ? points.length : next;
+      trajectory.line.geometry.setDrawRange(0, count);
+      trajectory.line.visible = true;
+
+      radar.beginPath();
+      for (let index = 0; index < count; index++) {
+        const [, x, y] = points[index];
+        const [radarX, radarY] = project(x, y, size);
+        if (index) radar.lineTo(radarX, radarY);
+        else radar.moveTo(radarX, radarY);
+      }
+      radar.strokeStyle = kinds[kind].color;
+      radar.stroke();
+    }
+    radar.restore();
+  }
+
   return {
-    setRound(landings) {
+    setRound(landings, tracks) {
+      clearTrajectories();
+      trajectories = (tracks ?? []).filter(([kind, points]) => Object.hasOwn(kinds, kind) && points.length > 1)
+        .map(([kind, points]) => ({ kind, points, line: null }));
+      trails.disabled = !trajectories.length;
       const hasData = Array.isArray(landings);
       events = (hasData ? landings : []).filter(({ tick, kind, position }) =>
         Object.hasOwn(kinds, kind) && Number.isInteger(tick) &&
@@ -94,6 +145,7 @@ export function bindLandings(group, tickRate, options, focusAt, refresh) {
     },
 
     paint(tick, context, radarPoint, size) {
+      paintTrajectories(tick, context, radarPoint, size);
       if (selected && (tick < selected.tick || tick >= selected.tick + 3 * tickRate)) {
         selected = undefined;
       }
@@ -162,8 +214,10 @@ export function bindLandings(group, tickRate, options, focusAt, refresh) {
     dispose() {
       showPanel(false);
       list.replaceChildren();
+      clearTrajectories();
       geometry.dispose();
       for (const material of Object.values(materials)) material.dispose();
+      for (const material of Object.values(lineMaterials)) material.dispose();
     },
   };
 }

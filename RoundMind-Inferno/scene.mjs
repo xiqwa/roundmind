@@ -79,7 +79,35 @@ function makePreview(vertices, indices) {
     colors[i + 2] = material.b * shade;
   }
   geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-  return new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+  const material = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  const tiles = new Map();
+  const point = new THREE.Vector3();
+  const tileSize = 448;
+  for (let face = 0; face < indices.length; face += 3) {
+    const a = indices[face], b = indices[face + 1], c = indices[face + 2];
+    const x = Math.floor((vertices[a * 3] + vertices[b * 3] + vertices[c * 3]) / (3 * tileSize));
+    const y = Math.floor((vertices[a * 3 + 1] + vertices[b * 3 + 1] + vertices[c * 3 + 1]) / (3 * tileSize));
+    const key = x + ':' + y;
+    let tile = tiles.get(key);
+    if (!tile) {
+      tile = { indices: [], bounds: new THREE.Box3() };
+      tiles.set(key, tile);
+    }
+    tile.indices.push(a, b, c);
+    tile.bounds.expandByPoint(point.fromArray(vertices, a * 3));
+    tile.bounds.expandByPoint(point.fromArray(vertices, b * 3));
+    tile.bounds.expandByPoint(point.fromArray(vertices, c * 3));
+  }
+
+  const preview = new THREE.Group();
+  for (const tile of tiles.values()) {
+    const part = new THREE.BufferGeometry();
+    for (const [key, attribute] of Object.entries(geometry.attributes)) part.setAttribute(key, attribute);
+    part.setIndex(new THREE.BufferAttribute(new Uint32Array(tile.indices), 1));
+    part.boundingSphere = tile.bounds.getBoundingSphere(new THREE.Sphere());
+    preview.add(new THREE.Mesh(part, material));
+  }
+  return preview;
 }
 
 function makePlayers(spawns, characters = {}) {
@@ -179,6 +207,8 @@ function observedView(pose) {
 }
 
 async function setup() {
+  let sceneDirty = true;
+  const invalidate = () => { sceneDirty = true; };
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   const nativeRatio = Math.min(window.devicePixelRatio, 1.5);
   let pixelRatio = nativeRatio;
@@ -191,6 +221,7 @@ async function setup() {
   function setBrightness() {
     renderer.toneMappingExposure = Number(brightness.value) / 100;
     brightnessValue.value = `${brightness.value}%`;
+    invalidate();
   }
   brightness.addEventListener('input', setBrightness);
   setBrightness();
@@ -205,6 +236,12 @@ async function setup() {
   const canvas = renderer.domElement;
   canvas.tabIndex = 0;
   canvas.setAttribute('aria-label', '3D 观战画面');
+  const saturation = document.querySelector('#saturation');
+  const saturationValue = document.querySelector('#saturation-value');
+  saturation.addEventListener('input', () => {
+    saturationValue.value = saturation.value + '%';
+    canvas.style.filter = saturation.value === '100' ? '' : `saturate(${saturation.value}%)`;
+  });
   const povScene = new THREE.Scene();
   const povCamera = new THREE.PerspectiveCamera(68, 1, .18, 150);
   const povMount = new THREE.Group();
@@ -222,12 +259,16 @@ async function setup() {
   weaponKey.position.set(-4, 6, -3);
   povScene.add(weaponKey);
   let displayedWeapon = null;
+  const lastRenderPosition = new THREE.Vector3();
+  const lastRenderRotation = new THREE.Quaternion();
+  let lastRenderFov = 0;
   const resize = () => {
     camera.aspect = view.clientWidth / Math.max(1, view.clientHeight);
     camera.updateProjectionMatrix();
     povCamera.aspect = camera.aspect;
     povCamera.updateProjectionMatrix();
     renderer.setSize(view.clientWidth, view.clientHeight, false);
+    invalidate();
   };
   window.addEventListener('resize', resize);
   resize();
@@ -239,6 +280,8 @@ async function setup() {
   scene.add(sun, fill);
 
   const packed = document.querySelector('#packed-map');
+  const canReplay = location.protocol !== 'file:';
+  const autoLoadOfficial = canReplay && new URLSearchParams(location.search).has('official');
   let mapBuffer;
   let spawns;
   if (packed) {
@@ -258,6 +301,7 @@ async function setup() {
   let level = makePreview(mesh.vertices, mesh.indices);
   let players = makePlayers(spawns);
   let officialMap;
+  let installingMap = false;
   let replay;
   let weaponLibrary;
   const followEye = new THREE.Vector3();
@@ -268,7 +312,7 @@ async function setup() {
   let followHeading = 0;
   scene.add(level, players);
   setStatus(assetStatus, '碰撞网格预览 · 原版模型与贴图待导入');
-  if (location.protocol !== 'file:') openDemo.hidden = sampleDemo.hidden = false;
+  if (canReplay && !autoLoadOfficial) openDemo.hidden = sampleDemo.hidden = false;
 
   function teleport(team) {
     side = team;
@@ -285,6 +329,8 @@ async function setup() {
   }
 
   async function installOfficialMap(file) {
+    if (installingMap || officialMap) return;
+    installingMap = true;
     mapInput.disabled = true;
     setStatus(assetStatus, '正在读取官方地图和碰撞…', 'loading');
     try {
@@ -302,6 +348,13 @@ async function setup() {
         });
       }
       scene.remove(level, players);
+      let previewMaterial;
+      level.traverse(mesh => {
+        if (!mesh.isMesh) return;
+        mesh.geometry.dispose();
+        previewMaterial = mesh.material;
+      });
+      previewMaterial?.dispose();
       world = newWorld;
       spawns = groundedSpawns;
       level = imported.group;
@@ -316,6 +369,7 @@ async function setup() {
       setStatus(assetStatus, `官方地图加载失败 · ${error.message}`, 'error');
       console.error(error);
     } finally {
+      installingMap = false;
       mapInput.disabled = false;
       mapInput.value = '';
     }
@@ -354,6 +408,7 @@ async function setup() {
           keys.clear();
         },
         leaveFollow,
+        invalidate,
         cameraPosition() { return camera.position; },
         locateLanding(point) {
           leaveFollow();
@@ -483,6 +538,10 @@ async function setup() {
     keys.clear();
     drag = null;
   });
+  document.addEventListener('visibilitychange', () => {
+    lastFrame = undefined;
+    if (document.hidden) replay?.silence();
+  });
   canvas.addEventListener('pointerdown', event => {
     canvas.focus({ preventScroll: true });
     if (replay?.following && (event.button === 0 || event.button === 2)) {
@@ -516,9 +575,9 @@ async function setup() {
     const frameTime = (now - (lastFrame ?? now)) / 1000;
     const elapsed = Math.min(frameTime, .050);
     lastFrame = now;
-    replay?.step(Math.min(frameTime, .25));
-    if (frameTime > 0 && frameTime < .15) {
-      frameAverage += (frameTime - frameAverage) * .045;
+    if (!document.hidden && frameTime > 0) {
+      replay?.step(frameTime);
+      frameAverage += (Math.min(frameTime, .12) - frameAverage) * .045;
     }
     if (now > nextResolutionCheck) {
       nextResolutionCheck = now + 1800;
@@ -527,6 +586,7 @@ async function setup() {
       if (Math.abs(next - pixelRatio) > .01) {
         pixelRatio = next;
         renderer.setPixelRatio(pixelRatio);
+        invalidate();
       }
     }
     const verticalLook = mode === 'fly' ? pitch : 0;
@@ -594,6 +654,15 @@ async function setup() {
     const viewPosition = followed ? camera.position : position;
     const xyz = `X ${viewPosition.x.toFixed(0)}  Y ${viewPosition.y.toFixed(0)}  Z ${viewPosition.z.toFixed(0)}`;
     if (coordinate.value !== xyz) coordinate.value = xyz;
+    if (!officialMap && !sceneDirty && lastRenderFov === fov &&
+        lastRenderPosition.equals(camera.position) && lastRenderRotation.equals(camera.quaternion)) {
+      window.requestAnimationFrame(frame);
+      return;
+    }
+    lastRenderPosition.copy(camera.position);
+    lastRenderRotation.copy(camera.quaternion);
+    lastRenderFov = fov;
+    sceneDirty = false;
     const hideSelf = firstPerson && followed?.visible;
     if (hideSelf) followed.visible = false;
     try {
@@ -644,14 +713,16 @@ async function setup() {
   showHelp();
   teleport('T');
   window.requestAnimationFrame(frame);
-  if (new URLSearchParams(location.search).has('official') && location.protocol !== 'file:') {
+  if (autoLoadOfficial) {
     setStatus(assetStatus, '正在读取官方地图包…', 'loading');
     try {
       const response = await fetch('assets/Inferno.rmin', { cache: 'no-store' });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       await installOfficialMap(await response.blob());
-    } catch (error) {
-      setStatus(assetStatus, '碰撞网格预览 · 官方地图包暂不可用，可手动导入');
+    } catch {
+      if (!officialMap) setStatus(assetStatus, '碰撞网格预览 · 官方地图包暂不可用，可手动导入');
+    } finally {
+      openDemo.hidden = sampleDemo.hidden = false;
     }
   }
 }
