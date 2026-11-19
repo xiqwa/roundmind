@@ -30,10 +30,19 @@ function floorIndex(frames, tick) {
   return low;
 }
 
-export function bindReplay(data, templates, controls, weaponLibrary) {
-  if (data.version !== 2 || data.map !== 'de_inferno' || !data.rounds.length || !data.players.length) {
-    throw new Error('录像数据不适用于当前官方 Inferno 场景');
+export function validateReplay(data) {
+  if (data?.version !== 2 || data.map !== 'de_inferno' ||
+      !Number.isFinite(data.tickRate) || data.tickRate <= 0 ||
+      !Number.isFinite(data.sampleStep) || data.sampleStep <= 0 ||
+      !Array.isArray(data.rounds) || !data.rounds.length || !Array.isArray(data.players) || !data.players.length ||
+      data.players.some(player => typeof player?.id !== 'string' || typeof player.name !== 'string') ||
+      data.rounds.some(round => !Array.isArray(round?.frames) || !round.frames.length || !Array.isArray(round.kills))) {
+    throw new Error('请选择此查看器生成的 Inferno 回放缓存');
   }
+  return data;
+}
+
+export function bindReplay(data, templates, controls, weaponLibrary) {
   const roster = byId('roster');
   const rosterList = byId('players');
   const free = byId('free-camera');

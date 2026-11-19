@@ -34,7 +34,7 @@ function makeGunAudio() {
   }
 
   return {
-    resume() {
+    async resume() {
       const Audio = window.AudioContext ?? window.webkitAudioContext;
       if (!Audio) return Promise.reject(new Error('Web Audio 不可用'));
       if (!context) {

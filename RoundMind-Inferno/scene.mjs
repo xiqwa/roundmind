@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { CollisionWorld, decodeMesh } from './collision.mjs';
 import { loadOfficialMap } from './official-map.mjs';
-import { bindReplay } from './replay.mjs';
+import { bindReplay, validateReplay } from './replay.mjs';
 import { loadWeaponLibrary, previewWeaponLibrary } from './weapons.mjs';
 import { prepareAgentMotion } from './motion.mjs';
 
@@ -13,6 +13,8 @@ const collisionToggle = document.querySelector('#collision');
 const mapInput = document.querySelector('#map-file');
 const demoInput = document.querySelector('#demo-file');
 const openDemo = document.querySelector('#open-demo');
+const openCache = document.querySelector('#open-cache');
+const replayCache = document.querySelector('#replay-cache');
 const sampleDemo = document.querySelector('#sample-demo');
 const demoStatus = document.querySelector('#demo-status');
 const scope = document.querySelector('#scope');
@@ -206,6 +208,28 @@ function observedView(pose) {
   return { fov: THREE.MathUtils.radToDeg(vertical), scope: levels.length === 2 };
 }
 
+function unpackMesh(element) {
+  const encoded = element.textContent.trim();
+  const bytes = Uint8Array.fromBase64 ?
+    Uint8Array.fromBase64(encoded) : Uint8Array.from(atob(encoded), char => char.charCodeAt(0));
+  element.remove();
+  return bytes.buffer;
+}
+
+async function replayResponse(response) {
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+  return data;
+}
+
+async function readReplayCache(file) {
+  const signature = new Uint8Array(await file.slice(0, 2).arrayBuffer());
+  if (signature[0] === 0x1f && signature[1] === 0x8b) {
+    return new Response(file.stream().pipeThrough(new DecompressionStream('gzip'))).json();
+  }
+  return new Response(file).json();
+}
+
 async function setup() {
   let sceneDirty = true;
   const invalidate = () => { sceneDirty = true; };
@@ -283,22 +307,26 @@ async function setup() {
   const canReplay = location.protocol !== 'file:';
   const autoLoadOfficial = canReplay && new URLSearchParams(location.search).has('official');
   let mapBuffer;
+  let previewBuffer;
   let spawns;
   if (packed) {
-    const encoded = packed.textContent.trim();
-    mapBuffer = (Uint8Array.fromBase64 ?
-      Uint8Array.fromBase64(encoded) : Uint8Array.from(atob(encoded), char => char.charCodeAt(0))).buffer;
+    mapBuffer = unpackMesh(packed);
+    const preview = document.querySelector('#packed-preview');
+    if (preview) previewBuffer = unpackMesh(preview);
     spawns = JSON.parse(document.querySelector('#packed-spawns').textContent);
-    packed.remove();
   } else {
-    const [meshResponse, spawnResponse] = await Promise.all([fetch('assets/de_inferno.mesh'), fetch('assets/spawns.json')]);
+    const [meshResponse, spawnResponse, previewResponse] = await Promise.all([
+      fetch('assets/de_inferno.mesh'), fetch('assets/spawns.json'), fetch('assets/de_inferno.preview.mesh').catch(() => null),
+    ]);
     if (!meshResponse.ok || !spawnResponse.ok) throw new Error('找不到地图或出生点数据。');
     mapBuffer = await meshResponse.arrayBuffer();
+    if (previewResponse?.ok) previewBuffer = await previewResponse.arrayBuffer();
     spawns = await spawnResponse.json();
   }
   const mesh = decodeMesh(mapBuffer);
+  const visual = previewBuffer ? decodeMesh(previewBuffer) : mesh;
   let world = new CollisionWorld(mesh.vertices, mesh.indices);
-  let level = makePreview(mesh.vertices, mesh.indices);
+  let level = makePreview(visual.vertices, visual.indices);
   let players = makePlayers(spawns);
   let officialMap;
   let installingMap = false;
@@ -312,6 +340,7 @@ async function setup() {
   let followHeading = 0;
   scene.add(level, players);
   setStatus(assetStatus, '碰撞网格预览 · 原版模型与贴图待导入');
+  openCache.hidden = false;
   if (canReplay && !autoLoadOfficial) openDemo.hidden = sampleDemo.hidden = false;
 
   function teleport(team) {
@@ -334,7 +363,7 @@ async function setup() {
     mapInput.disabled = true;
     setStatus(assetStatus, '正在读取官方地图和碰撞…', 'loading');
     try {
-      const imported = await loadOfficialMap(file);
+      const imported = await loadOfficialMap(file, invalidate);
       for (const character of Object.values(imported.characters)) prepareAgentMotion(character);
       const newWorld = new CollisionWorld(imported.collision.vertices, imported.collision.indices);
       const groundedSpawns = {};
@@ -362,6 +391,7 @@ async function setup() {
       players.visible = !replay;
       scene.add(level, players);
       officialMap = imported;
+      invalidate();
       setStatus(assetStatus, `竞技 5v5 · 官方地图 · 构建 ${imported.build}`);
       mapInput.closest('label').hidden = true;
       if (!replay) teleport(side);
@@ -380,14 +410,12 @@ async function setup() {
     if (mapInput.files[0]) void installOfficialMap(mapInput.files[0]);
   });
 
-  async function loadReplay(url, options, label) {
-    openDemo.disabled = sampleDemo.disabled = true;
+  async function loadReplay(read, label) {
+    openDemo.disabled = sampleDemo.disabled = openCache.disabled = true;
     demoStatus.hidden = false;
     setStatus(demoStatus, label, 'loading');
     try {
-      const response = await fetch(url, options);
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+      const data = validateReplay(await read());
       if (replay) {
         scene.remove(replay.group);
         replay.dispose();
@@ -395,11 +423,15 @@ async function setup() {
       }
       const templates = Object.fromEntries(players.children.map(model => [model.userData.team, model]));
       if (!weaponLibrary) {
-        try {
-          weaponLibrary = await loadWeaponLibrary();
-        } catch (error) {
-          console.warn(error.message);
+        if (!canReplay) {
           weaponLibrary = previewWeaponLibrary();
+        } else {
+          try {
+            weaponLibrary = await loadWeaponLibrary();
+          } catch (error) {
+            console.warn(error.message);
+            weaponLibrary = previewWeaponLibrary();
+          }
         }
       }
       replay = bindReplay(data, templates, {
@@ -432,22 +464,28 @@ async function setup() {
     } catch (error) {
       setStatus(demoStatus, `加载录像失败 · ${error.message}`, 'error');
     } finally {
-      openDemo.disabled = sampleDemo.disabled = false;
+      openDemo.disabled = sampleDemo.disabled = openCache.disabled = false;
       demoInput.value = '';
+      replayCache.value = '';
     }
   }
 
   sampleDemo.addEventListener('click', () => {
-    void loadReplay('assets/demo-sample.json.gz', {}, '正在读取职业样例…');
+    void loadReplay(() => fetch('assets/demo-sample.json.gz').then(replayResponse), '正在读取职业样例…');
+  });
+  openCache.addEventListener('click', () => replayCache.click());
+  replayCache.addEventListener('change', () => {
+    const file = replayCache.files[0];
+    if (file) void loadReplay(() => readReplayCache(file), '正在读取本机回放缓存…');
   });
   openDemo.addEventListener('click', () => demoInput.click());
   demoInput.addEventListener('change', () => {
     const file = demoInput.files[0];
     if (!file) return;
-    void loadReplay('/demo/parse', {
+    void loadReplay(() => fetch('/demo/parse', {
       method: 'POST', body: file,
       headers: { 'Content-Type': 'application/octet-stream', 'X-Demo-Name': encodeURIComponent(file.name) },
-    }, '正在本机读取并解析 Demo…');
+    }).then(replayResponse), '正在本机读取并解析 Demo…');
   });
 
   function setMode(next) {
@@ -654,8 +692,9 @@ async function setup() {
     const viewPosition = followed ? camera.position : position;
     const xyz = `X ${viewPosition.x.toFixed(0)}  Y ${viewPosition.y.toFixed(0)}  Z ${viewPosition.z.toFixed(0)}`;
     if (coordinate.value !== xyz) coordinate.value = xyz;
-    if (!officialMap && !sceneDirty && lastRenderFov === fov &&
+    if (!sceneDirty && lastRenderFov === fov &&
         lastRenderPosition.equals(camera.position) && lastRenderRotation.equals(camera.quaternion)) {
+      officialMap?.updateTextures(camera, now);
       window.requestAnimationFrame(frame);
       return;
     }

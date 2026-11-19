@@ -60,9 +60,11 @@ def main():
     ]
     serialized = json.dumps(dict(modules), ensure_ascii=False).replace("</", "<\\/")
     pack = base64.b64encode((ROOT / "assets/de_inferno.mesh").read_bytes()).decode("ascii")
+    preview = base64.b64encode((ROOT / "assets/de_inferno.preview.mesh").read_bytes()).decode("ascii")
     license_text = source("vendor/LICENSE")
     bootstrap = f"""
 <script id="packed-map" type="application/octet-stream">{pack}</script>
+<script id="packed-preview" type="application/octet-stream">{preview}</script>
 <script id="packed-spawns" type="application/json">{source('assets/spawns.json')}</script>
 <script type="module">
 const modules = {serialized};

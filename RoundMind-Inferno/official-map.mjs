@@ -4,7 +4,7 @@ import { decodeMesh } from './collision.mjs';
 const signature = 0x524d494e;
 const textureConcurrency = 6;
 
-export async function loadOfficialMap(file) {
+export async function loadOfficialMap(file, invalidate) {
   const header = new DataView(await file.slice(0, 8).arrayBuffer());
   if (header.byteLength !== 8 || header.getUint32(0) !== signature) throw new Error('地图包格式无效');
   const length = header.getUint32(4, true);
@@ -133,6 +133,7 @@ export async function loadOfficialMap(file) {
         for (const result of results) if (result.status === 'rejected') console.error(result.reason);
         material.needsUpdate = true;
         pending--;
+        invalidate();
       });
     }
   }
