@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { CollisionWorld, decodeMesh } from './collision.mjs';
 import { loadOfficialMap } from './official-map.mjs';
 import { bindReplay } from './replay.mjs';
-import { loadWeaponLibrary } from './weapons.mjs';
+import { loadWeaponLibrary, previewWeaponLibrary } from './weapons.mjs';
+import { prepareAgentMotion } from './motion.mjs';
 
 const view = document.querySelector('#view');
 const assetStatus = document.querySelector('#asset');
@@ -119,24 +120,34 @@ function makePlayers(spawns, characters = {}) {
       player.userData.team = team;
       player.position.set(x, y, z);
       player.rotation.z = THREE.MathUtils.degToRad(heading);
-      const part = (geometry, material, x, y, z) => {
+      const part = (geometry, material, x, y, z, parent = player) => {
         const mesh = new THREE.Mesh(geometry, material);
         mesh.position.set(x, y, z);
-        player.add(mesh);
+        parent.add(mesh);
         return mesh;
       };
       part(shadowGeometry, shadowMaterial, 0, 0, .3);
       part(ringGeometry, ringMaterial, 0, 0, 1.2);
+      const body = new THREE.Group();
+      body.name = 'player-body';
+      player.add(body);
       if (characters[team]) {
-        player.add(characters[team].clone());
+        body.add(characters[team].clone());
       } else {
-        part(torsoGeometry, bodyMaterial[team], 0, 0, 43);
-        part(vestGeometry, gear, 6, 0, 45);
-        part(headGeometry, team === 'CT' ? gear : joints, 1, 0, 62);
-        for (const direction of [-1, 1]) {
-          part(legGeometry, gear, 0, direction * 6.5, 18);
-          part(bootGeometry, gear, 2, direction * 6.5, 4);
-          part(armGeometry, bodyMaterial[team], 1, direction * 13.5, 42).rotation.y = -.23;
+        part(torsoGeometry, bodyMaterial[team], 0, 0, 43, body);
+        part(vestGeometry, gear, 6, 0, 45, body);
+        part(headGeometry, team === 'CT' ? gear : joints, 1, 0, 62, body);
+        for (const [direction, side] of [[-1, 'right'], [1, 'left']]) {
+          const leg = new THREE.Group();
+          leg.name = 'leg-' + side;
+          leg.position.set(0, direction * 6.5, 31);
+          part(legGeometry, gear, 0, 0, -13, leg);
+          part(bootGeometry, gear, 2, 0, -27, leg);
+          const arm = new THREE.Group();
+          arm.name = 'arm-' + side;
+          arm.position.set(1, direction * 13.5, 50);
+          part(armGeometry, bodyMaterial[team], 1, 0, -8, arm).rotation.y = -.23;
+          body.add(leg, arm);
         }
       }
       players.add(player);
@@ -197,6 +208,7 @@ async function setup() {
   const povScene = new THREE.Scene();
   const povCamera = new THREE.PerspectiveCamera(68, 1, .18, 150);
   const povMount = new THREE.Group();
+  const baseViewPosition = new THREE.Vector3();
   const sourceFrame = new THREE.Group();
   sourceFrame.quaternion.setFromRotationMatrix(new THREE.Matrix4().set(
     0, -1, 0, 0,
@@ -277,6 +289,7 @@ async function setup() {
     setStatus(assetStatus, '正在读取官方地图和碰撞…', 'loading');
     try {
       const imported = await loadOfficialMap(file);
+      for (const character of Object.values(imported.characters)) prepareAgentMotion(character);
       const newWorld = new CollisionWorld(imported.collision.vertices, imported.collision.indices);
       const groundedSpawns = {};
       for (const [team, starts] of Object.entries(imported.spawns)) {
@@ -332,6 +345,7 @@ async function setup() {
           weaponLibrary = await loadWeaponLibrary();
         } catch (error) {
           console.warn(error.message);
+          weaponLibrary = previewWeaponLibrary();
         }
       }
       replay = bindReplay(data, templates, {
@@ -340,6 +354,7 @@ async function setup() {
           keys.clear();
         },
         leaveFollow,
+        cameraPosition() { return camera.position; },
         locateLanding(point) {
           leaveFollow();
           setMode('fly');
@@ -358,7 +373,7 @@ async function setup() {
         ? `${data.patch[0]}.${data.patch.slice(1, 3)}.${data.patch[3]}.${data.patch[4]}` : data.patch;
       setStatus(demoStatus, `${data.name} · ${data.rounds.length} 回合` +
         (data.patch && data.patch !== '14197' ? ` · 录像补丁 ${readable}，地图补丁 1.41.9.7` : '') +
-        (weaponLibrary ? '' : ' · 武器模型库暂不可用'));
+        (weaponLibrary.preview ? ' · 武器简模' : ''));
     } catch (error) {
       setStatus(demoStatus, `加载录像失败 · ${error.message}`, 'error');
     } finally {
@@ -591,21 +606,28 @@ async function setup() {
       displayedWeapon = model;
       sourceFrame.clear();
       if (model) {
-        if (model.arms) {
+        if (model.arms && !model.weapon.userData.preview) {
           model.arms.scale.setScalar(.46);
           model.arms.position.set(-2.5, -22, -9);
           model.arms.traverse(part => {
             if (part.isMesh) part.renderOrder = 999;
           });
-          sourceFrame.add(model.arms);
         }
+        if (model.arms) sourceFrame.add(model.arms);
         const viewWeapon = model.weapon;
         sourceFrame.add(viewWeapon);
         const offsets = viewOffsets[viewWeapon.userData.category] ?? viewOffsets.long;
-        povMount.position.set(...offsets);
+        baseViewPosition.set(...offsets);
       }
     }
     if (displayedWeapon && !lens?.scope) {
+      const { shot, reload } = replay.viewMotion();
+      const kick = (1 - Math.min(1, (shot ?? 1) / .16)) ** 2;
+      const lower = Math.sin(Math.PI * Math.min(1, reload ?? 1));
+      povMount.position.copy(baseViewPosition);
+      povMount.position.y -= lower * 3.4;
+      povMount.position.z += kick * 2;
+      povMount.rotation.set(kick * .14 - lower * .15, lower * -.14, lower * .2);
       const autoClear = renderer.autoClear;
       renderer.autoClear = false;
       try {

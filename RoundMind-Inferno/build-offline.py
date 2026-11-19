@@ -42,6 +42,14 @@ def main():
             source("scoreboard.mjs"),
         ),
         (
+            "motion",
+            source("motion.mjs"),
+        ),
+        (
+            "actions",
+            source("replay-actions.mjs"),
+        ),
+        (
             "replay",
             source("replay.mjs"),
         ),
@@ -67,10 +75,13 @@ const withImports = (source) => source.replace("from 'three'", "from '" + three 
 const official = url(withImports(modules.official));
 const landings = url(withImports(modules.landings));
 const scoreboard = url(modules.scoreboard);
-const replay = url(withImports(modules.replay).replace('./landings.mjs', landings).replace('./scoreboard.mjs', scoreboard));
+const motion = url(withImports(modules.motion));
+const actions = url(withImports(modules.actions));
+const replay = url(withImports(modules.replay).replace('./landings.mjs', landings).replace('./scoreboard.mjs', scoreboard)
+    .replace('./motion.mjs', motion).replace('./replay-actions.mjs', actions));
 const weapons = url(withImports(modules.weapons));
 const scene = url(withImports(modules.scene).replace('./official-map.mjs', official).replace('./replay.mjs', replay)
-    .replace('./weapons.mjs', weapons));
+    .replace('./weapons.mjs', weapons).replace('./motion.mjs', motion));
 import(scene).catch(error => {{
   document.querySelector('#asset').textContent = '无法启动场景：' + error.message;
 }});

@@ -57,6 +57,25 @@ class LandingTests(unittest.TestCase):
             {"tick": 200, "kind": "smoke", "position": [0.0, -20.25, 42.0]},
         ])
 
+    def test_actions_keep_only_observed_firearm_shots(self):
+        row = {"tick": 115, "user_steamid": "42", "is_warmup_period": False,
+               "user_X": 0, "user_Y": 10, "user_Z": 300.25}
+        tables = {
+            "weapon_fire": [
+                {**row, "weapon": "weapon_ak47"},
+                {**row, "weapon": "weapon_flashbang"},
+                {**row, "weapon": "weapon_awp", "is_warmup_period": True},
+            ],
+            "weapon_reload": [{**row, "tick": 120}],
+            "player_footstep": [{**row, "tick": 125, "user_Z": None}],
+        }
+        actual = parser["action_ticks"]([{"start": 100, "end": 130}], [100], tables)
+        self.assertEqual(actual, {
+            115: [(0, "42", "fire", "ak47", [0, 10, 300.25])],
+            120: [(0, "42", "reload", None, [0, 10, 300.25])],
+            125: [(0, "42", "step", None, None)],
+        })
+
 
 if __name__ == "__main__":
     unittest.main()

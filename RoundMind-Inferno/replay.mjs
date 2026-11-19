@@ -1,6 +1,8 @@
 import { GreaterDepth, Group, MathUtils, Mesh, MeshBasicMaterial } from 'three';
 import { bindLandings } from './landings.mjs';
 import { bindScoreboard, playerAvatar } from './scoreboard.mjs';
+import { bindActions } from './replay-actions.mjs';
+import { bindPlayerMotion } from './motion.mjs';
 
 const byId = id => document.getElementById(id);
 const teamColor = { 2: '#ffc17b', 3: '#8ac7ff' };
@@ -61,10 +63,15 @@ export function bindReplay(data, templates, controls, weaponLibrary) {
   const tools = byId('hud-tools');
   const eventTrack = byId('event-track');
   const eventDetails = byId('event-details');
+  const landingMenu = byId('landing-menu');
+  const landingPanel = byId('landing-panel');
+  const soundMenu = byId('sound-menu');
+  const soundPanel = byId('sound-panel');
   const abort = new AbortController();
   const options = { signal: abort.signal };
   const group = new Group();
   const landings = bindLandings(group, data.tickRate, options, focusLanding, paintHud);
+  const actions = bindActions(group, data.tickRate, options, controls.cameraPosition, paintHud);
   let roundIndex = 0;
   let round = data.rounds[roundIndex];
   let tick = round.live;
@@ -86,7 +93,8 @@ export function bindReplay(data, templates, controls, weaponLibrary) {
     ], { duration: 220, easing: 'cubic-bezier(.2,.75,.25,1)' }));
   }
   let radarTargets = [];
-  let lastAliveCache;
+  const lastAliveCache = new Map();
+  const roundDeaths = new Map();
   let openMarker = null;
   let rosterKey = '';
   let paintedTick = NaN;
@@ -116,7 +124,7 @@ export function bindReplay(data, templates, controls, weaponLibrary) {
     const models = { 2: templates.T.clone(), 3: templates.CT.clone() };
     const hand = new Group();
     root.add(hand);
-    const morphs = { 2: [], 3: [] };
+    const animate = { 2: bindPlayerMotion(models[2]), 3: bindPlayerMotion(models[3]) };
     const outlines = [];
     for (const model of Object.values(models)) {
       model.position.set(0, 0, 0);
@@ -126,7 +134,6 @@ export function bindReplay(data, templates, controls, weaponLibrary) {
     for (const team of [2, 3]) {
       const surfaces = [];
       models[team].traverse(mesh => {
-        if (mesh.morphTargetInfluences) morphs[team].push(mesh);
         if (mesh.morphTargetInfluences) surfaces.push(mesh);
       });
       for (const mesh of surfaces) {
@@ -149,7 +156,7 @@ export function bindReplay(data, templates, controls, weaponLibrary) {
       selectPlayer(root);
       if (event.detail > 0) button.blur();
     }, { signal: abort.signal });
-    return { root, models, morphs, button, outlines, hand, weaponId: null, viewWeapon: null };
+    return { root, models, animate, button, outlines, hand, weaponId: null, viewWeapon: null };
   });
   const playerIndex = new Map(data.players.map((player, index) => [player.id, index]));
   const scoreboard = bindScoreboard(data, playerIndex, options, slot => selectPlayer(players[slot].root));
@@ -166,7 +173,7 @@ export function bindReplay(data, templates, controls, weaponLibrary) {
         if (!model || player.weaponId !== id || abort.signal.aborted) return;
         const world = model.clone();
         const category = model.userData.category;
-        world.rotation.y = category === 'knife' ? 1.35 : .82;
+        world.rotation.y = world.userData.preview ? .12 : category === 'knife' ? 1.35 : .62;
         player.hand.add(world);
         player.viewWeapon = {
           weapon: model.clone(),
@@ -253,7 +260,7 @@ export function bindReplay(data, templates, controls, weaponLibrary) {
     radarContext.clearRect(0, 0, size, size);
     radarTargets = [];
     for (const { root, button } of players) {
-      if (!root.visible) continue;
+      if (!root.userData.alive) continue;
       const [x, y] = radarPoint(root.position.x, root.position.y, size);
       if (x < 0 || x > size || y < 0 || y > size) continue;
       radarTargets.push({ x, y, root });
@@ -275,12 +282,14 @@ export function bindReplay(data, templates, controls, weaponLibrary) {
       radarContext.stroke();
       radarContext.restore();
     }
+    actions.paint(tick, radarContext, radarPoint, size);
     landings.paint(tick, radarContext, radarPoint, size);
     povStatus.hidden = !selected || view !== 'pov';
     if (!povStatus.hidden) {
-      const state = selected.visible ? (selected.userData.duck >= .5 ? ' · 蹲姿' : '') :
+      const isAlive = selected.userData.alive;
+      const state = isAlive ? (selected.userData.duck >= .5 ? ' · 蹲姿' : '') :
         playerPose() ? ' · 已阵亡，停在最后记录的位置' : ' · 此时刻缺少视角';
-      povStatus.toggleAttribute('data-unavailable', !selected.visible);
+      povStatus.toggleAttribute('data-unavailable', !isAlive);
       const label = `第一人称 · ${selected.userData.name}${state}`;
       if (povStatus.textContent !== label) povStatus.textContent = label;
     }
@@ -323,8 +332,7 @@ export function bindReplay(data, templates, controls, weaponLibrary) {
       button.title = `跳到击杀 Tick ${eventTick}`;
       button.addEventListener('click', () => {
         setPlaying(false);
-        tick = eventTick;
-        paint();
+        seekAt(eventTick);
       });
       feedEntries.set(entryKey, button);
       feed.insertBefore(button, feed.children[index] ?? null);
@@ -333,26 +341,30 @@ export function bindReplay(data, templates, controls, weaponLibrary) {
 
   function playerPose() {
     if (!selected) return null;
-    if (selected.visible) {
+    if (selected.userData.alive) {
       return {
         x: selected.position.x, y: selected.position.y, z: selected.position.z,
         yaw: selected.rotation.z, pitch: selected.userData.pitch, duck: selected.userData.duck,
         zoom: selected.userData.zoom, weapon: selected.userData.weapon,
       };
     }
-    const slot = selected.userData.slot;
-    if (lastAliveCache?.round !== round || lastAliveCache.slot !== slot) {
-      const frames = [];
-      for (const [time, rows] of round.frames) {
-        const row = rows.find(item => item[0] === slot && item[2] > 0);
-        if (row) frames.push([time, row]);
-      }
-      lastAliveCache = { round, slot, frames };
-    }
-    const { frames } = lastAliveCache;
-    if (!frames.length || tick < frames[0][0]) return null;
-    const [, , , x, y, z, yaw, pitch, duck] = frames[floorIndex(frames, tick)][1];
+    const row = lastAliveRow(selected.userData.slot, tick);
+    if (!row) return null;
+    const [, , , x, y, z, yaw, pitch, duck] = row;
     return { x, y, z, yaw: MathUtils.degToRad(yaw), pitch: MathUtils.degToRad(pitch), duck, zoom: 0 };
+  }
+
+  function lastAliveRow(slot, time) {
+    if (!lastAliveCache.has(slot)) {
+      const frames = [];
+      for (const [frameTick, rows] of round.frames) {
+        const row = rows.find(item => item[0] === slot && item[2] > 0);
+        if (row) frames.push([frameTick, row]);
+      }
+      lastAliveCache.set(slot, frames);
+    }
+    const frames = lastAliveCache.get(slot);
+    return frames.length && time >= frames[0][0] ? frames[floorIndex(frames, time)][1] : null;
   }
 
   function paint() {
@@ -362,7 +374,7 @@ export function bindReplay(data, templates, controls, weaponLibrary) {
     const fraction = next ? MathUtils.clamp((tick - frame[0]) / (next[0] - frame[0]), 0, 1) : 0;
     if (currentFrame !== frame) {
       currentFrame = frame;
-      for (const player of players) player.root.visible = false;
+      for (const { root } of players) root.visible = root.userData.alive = false;
       const ordered = [...frame[1]].sort((left, right) => left[1] - right[1] || left[0] - right[0]);
       const order = ordered.map(row => `${row[0]}:${row[1]}`).join(',');
       if (order !== rosterKey) {
@@ -370,19 +382,34 @@ export function bindReplay(data, templates, controls, weaponLibrary) {
         rosterList.replaceChildren(...ordered.map(row => players[row[0]].button));
       }
     }
-    for (const [slot, side, hp, x, y, z, yaw, pitch, duck, weapon, , , zoom] of frame[1]) {
-      const { root, models, morphs, button } = players[slot];
-      root.visible = hp > 0;
+    for (const [slot, side, hp, x, y, z, yaw, pitch, duck, weapon, , , zoom, , airborne] of frame[1]) {
+      const { root, models, animate, button, hand } = players[slot];
+      root.visible = root.userData.alive = hp > 0;
       models[2].visible = side === 2;
       models[3].visible = side === 3;
       const team = side === 2 ? 'T' : 'CT';
-      const alive = String(root.visible);
+      const alive = String(root.userData.alive);
       if (button.dataset.side !== team) button.dataset.side = team;
       if (button.dataset.alive !== alive) button.dataset.alive = alive;
-      if (!root.visible) continue;
+      if (!root.userData.alive) {
+        const deathTick = roundDeaths.get(slot);
+        const death = (tick - deathTick) / data.tickRate;
+        if (death >= 0 && death < 1.65) {
+          const row = lastAliveRow(slot, deathTick);
+          if (row) {
+            root.visible = true;
+            root.position.set(row[3], row[4], row[5]);
+            root.rotation.z = MathUtils.degToRad(row[6]);
+            updateWeapon(players[slot], '', side, row[8]);
+            animate[side]({ seconds: tick / data.tickRate, speed: 0, duck: row[8], death });
+          }
+        }
+        continue;
+      }
       const following = next?.[1].find(row => row[0] === slot && row[1] === side && row[2] > 0);
       let amount = duck;
       let lookPitch = pitch;
+      let moveSpeed = 0;
       if (following && next[0] - frame[0] <= data.sampleStep * 2 &&
           Math.hypot(x - following[3], y - following[4], z - following[5]) < 96) {
         root.position.set(MathUtils.lerp(x, following[3], fraction), MathUtils.lerp(y, following[4], fraction),
@@ -391,6 +418,7 @@ export function bindReplay(data, templates, controls, weaponLibrary) {
         root.rotation.z = MathUtils.degToRad(yaw + difference * fraction);
         amount = MathUtils.lerp(duck, following[8], fraction);
         lookPitch = MathUtils.lerp(pitch, following[7], fraction);
+        moveSpeed = Math.hypot(x - following[3], y - following[4]) * data.tickRate / (next[0] - frame[0]);
       } else {
         root.position.set(x, y, z);
         root.rotation.z = MathUtils.degToRad(yaw);
@@ -400,7 +428,11 @@ export function bindReplay(data, templates, controls, weaponLibrary) {
       root.userData.weapon = weapon;
       updateWeapon(players[slot], weapon, side, amount);
       root.userData.pitch = MathUtils.degToRad(lookPitch);
-      for (const mesh of morphs[side]) mesh.morphTargetInfluences[0] = amount;
+      animate[side]({ seconds: tick / data.tickRate, speed: moveSpeed, duck: amount, airborne });
+      const { shot, reload } = actions.motion(slot, tick, weapon);
+      const kick = Math.max(0, 1 - (shot ?? 1) / .15);
+      const lowering = Math.sin(Math.PI * Math.min(1, reload ?? 1));
+      hand.rotation.y = lowering * .3 - kick * .08;
       const stance = amount >= .5 ? 'crouch' : 'stand';
       if (button.dataset.stance !== stance) button.dataset.stance = stance;
     }
@@ -423,7 +455,11 @@ export function bindReplay(data, templates, controls, weaponLibrary) {
     currentFrame = null;
     paintedTick = NaN;
     rounds.value = String(index);
+    lastAliveCache.clear();
+    roundDeaths.clear();
+    for (const [time, , victim] of round.kills) roundDeaths.set(playerIndex.get(victim), time);
     landings.setRound(round.landings);
+    actions.setRound(round.actions);
     paint();
   }
 
@@ -436,6 +472,7 @@ export function bindReplay(data, templates, controls, weaponLibrary) {
   }
 
   function seekAt(requestedTick) {
+    actions.stop();
     const index = floorIndex(roundStarts, requestedTick);
     const destination = data.rounds[index];
     const target = MathUtils.clamp(requestedTick, destination.start, destination.end);
@@ -448,6 +485,7 @@ export function bindReplay(data, templates, controls, weaponLibrary) {
 
   function setPlaying(value) {
     playing = value;
+    if (!playing) actions.stop();
     play.textContent = value ? '暂停' : '播放';
     play.setAttribute('aria-pressed', String(value));
   }
@@ -577,6 +615,8 @@ export function bindReplay(data, templates, controls, weaponLibrary) {
   }
   document.addEventListener('pointerdown', event => {
     if (openMarker && !eventDetails.contains(event.target) && !eventTrack.contains(event.target)) closeEvents();
+    if (!landingPanel.contains(event.target) && !landingMenu.contains(event.target)) landings.close();
+    if (!soundPanel.contains(event.target) && !soundMenu.contains(event.target)) actions.close();
   }, options);
   eventDetails.addEventListener('keydown', event => {
     if (event.key === 'Escape') closeEvents(true);
@@ -600,12 +640,17 @@ export function bindReplay(data, templates, controls, weaponLibrary) {
     }
     if (player) selectPlayer(player);
   }, options);
-  rounds.addEventListener('change', () => showRound(Number(rounds.value)), options);
+  rounds.addEventListener('change', () => {
+    setPlaying(false);
+    showRound(Number(rounds.value));
+  }, options);
   seek.addEventListener('input', () => {
     setPlaying(false);
     seekAt(Number(seek.value));
   }, options);
   tools.addEventListener('click', () => {
+    landings.close();
+    actions.close();
     tools.setAttribute('aria-expanded', String(document.body.classList.toggle('tools-open')));
   }, options);
   play.addEventListener('click', togglePlayback, options);
@@ -630,7 +675,10 @@ export function bindReplay(data, templates, controls, weaponLibrary) {
     get following() { return selected; },
     get firstPerson() { return !!selected && view === 'pov'; },
     get viewWeapon() {
-      return selected?.visible && view === 'pov' ? players[selected.userData.slot].viewWeapon : null;
+      return selected?.userData.alive && view === 'pov' ? players[selected.userData.slot].viewWeapon : null;
+    },
+    viewMotion() {
+      return selected ? actions.motion(selected.userData.slot, tick, selected.userData.weapon) : {};
     },
     playerPose,
     cycleView() {
@@ -660,15 +708,20 @@ export function bindReplay(data, templates, controls, weaponLibrary) {
     },
     step(seconds) {
       if (!playing) return;
+      const previousTick = tick;
       tick += seconds * data.tickRate * Number(speed.value);
       if (tick >= round.end) {
+        actions.play(previousTick, round.end);
         if (roundIndex < data.rounds.length - 1) {
           const next = data.rounds[roundIndex + 1];
           showRound(roundIndex + 1, Math.min(next.start + tick - round.end, next.end));
+          actions.play(next.start - 1, tick);
           return;
         }
         tick = round.end;
         setPlaying(false);
+      } else {
+        actions.play(previousTick, tick);
       }
       paint();
     },
@@ -676,6 +729,7 @@ export function bindReplay(data, templates, controls, weaponLibrary) {
       abort.abort();
       landings.dispose();
       scoreboard.dispose();
+      actions.dispose();
       eventResize.disconnect();
       closeEvents();
       rosterList.replaceChildren();

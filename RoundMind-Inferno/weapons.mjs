@@ -3,6 +3,77 @@ import * as THREE from 'three';
 const root = '/assets/weapons/';
 const normalize = name => String(name ?? '').normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g, '');
 
+const pistols = new Set(['glock18', 'usps', 'p2000', 'p250', 'deserteagle', 'cz75auto',
+  'dualberettas', 'fiveseven', 'tec9', 'r8revolver', 'zeusx27']);
+
+function previewCategory(name) {
+  const id = normalize(name);
+  if (!id) return null;
+  if (/knife|bayonet|karambit|dagger|tanto/.test(id)) return 'knife';
+  if (/grenade|flashbang|molotov|^c4/.test(id)) return 'grenade';
+  return pistols.has(id) ? 'pistol' : 'long';
+}
+
+export function previewWeaponLibrary() {
+  const steel = new THREE.MeshStandardMaterial({ color: 0x566473, roughness: .42, metalness: .24 });
+  const grip = new THREE.MeshStandardMaterial({ color: 0x29343c, roughness: .86 });
+  const fabric = new THREE.MeshStandardMaterial({ color: 0x65717b, roughness: .92 });
+  const models = new Map();
+  const anchors = [[7, -10, 39], [7, -10, 29]];
+
+  function block(group, material, dimensions, position, tilt = 0) {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(...dimensions), material);
+    mesh.position.set(...position);
+    mesh.rotation.y = tilt;
+    group.add(mesh);
+  }
+
+  function barrel(group, radius, length, x) {
+    const geometry = new THREE.CylinderGeometry(radius, radius, length, 8).rotateZ(Math.PI / 2);
+    const mesh = new THREE.Mesh(geometry, steel);
+    mesh.position.set(x, 0, 1);
+    group.add(mesh);
+  }
+
+  const arms = new THREE.Group();
+  block(arms, fabric, [15, 3.6, 4], [-6, 2.3, -5.1], -.3);
+  block(arms, fabric, [15, 3.6, 4], [0, -4, -5.4], -.2);
+
+  return {
+    preview: true,
+    anchors: { T: anchors, CT: anchors },
+    resolve: previewCategory,
+    async load(category) {
+      if (!models.has(category)) {
+        const model = new THREE.Group();
+        model.userData = { category, preview: true };
+        if (category === 'knife') {
+          block(model, grip, [5, 1.6, 1.5], [0, 0, 0]);
+          block(model, steel, [7, .45, 1.7], [5, 0, .35], -.09);
+        } else if (category === 'grenade') {
+          const shell = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.1, 5.4, 10), grip);
+          shell.rotation.x = Math.PI / 2;
+          model.add(shell);
+          block(model, steel, [1.7, 1.4, 2], [0, 0, 2.8]);
+        } else {
+          const pistol = category === 'pistol';
+          block(model, steel, [pistol ? 8 : 17, pistol ? 2.1 : 3.15, 2.5], [pistol ? 2.1 : 7, 0, .65]);
+          block(model, grip, [2.2, 2.2, 4.7], [0, 0, -2.35], -.23);
+          barrel(model, pistol ? .55 : .85, pistol ? 3 : 11, pistol ? 6.4 : 18.7);
+          if (!pistol) {
+            block(model, grip, [4.8, 2.5, 5.7], [6.7, 0, -3], -.19);
+            block(model, grip, [8, 2, 2.6], [-5.3, 0, .3]);
+            block(model, steel, [7, 2.1, 1.5], [4.8, 0, 2.4]);
+          }
+        }
+        models.set(category, model);
+      }
+      return models.get(category);
+    },
+    async loadArms() { return arms; },
+  };
+}
+
 async function readModel(id, category) {
   const response = await fetch(root + id + '.rmwp');
   if (!response.ok) throw new Error(`武器模型 ${id} 读取失败`);

@@ -158,6 +158,7 @@ export function bindLandings(group, tickRate, options, focusAt, refresh) {
       return Boolean(landing);
     },
 
+    close() { showPanel(false); },
     dispose() {
       showPanel(false);
       list.replaceChildren();

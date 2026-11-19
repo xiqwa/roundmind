@@ -85,6 +85,7 @@
       <label><select id="speed-select" aria-label="播放速度"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
       <output id="demo-clock" aria-label="时间和 Tick"></output>
       <button id="landing-menu" type="button" aria-expanded="false" aria-controls="landing-panel">道具落点</button>
+      <button id="sound-menu" type="button" aria-expanded="false" aria-controls="sound-panel">声音</button>
       <button id="scoreboard-button" type="button" aria-pressed="false" aria-controls="scoreboard">战绩</button>
       <button id="hud-tools" type="button" aria-expanded="false">镜头与设置</button>
     </div>
@@ -95,6 +96,12 @@
       <label><input id="landing-layer" type="checkbox" checked> 显示落点图层</label>
       <p id="landing-status" role="status"></p>
       <div id="landing-list"></div>
+    </section>
+    <section id="sound-panel" class="event-details" aria-label="回放声音设置" hidden>
+      <label><input id="sound-gunfire" type="checkbox"> 播放重建枪声</label>
+      <label><input id="sound-ranges" type="checkbox"> 显示脚步与枪声位置</label>
+      <p id="sound-status" role="status"></p>
+      <p>绿色为脚步，橙色为枪声。点位来自录像，圆圈表示估计传播范围。</p>
     </section>
     <p id="pov-status" hidden></p>
   </section>
