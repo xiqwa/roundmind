@@ -74,11 +74,17 @@
       <label>回合 <select id="round-select" aria-label="回合"></select></label>
       <label><select id="speed-select" aria-label="播放速度"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
       <output id="demo-clock" aria-label="时间和 Tick"></output>
+      <button id="landing-menu" type="button" aria-expanded="false" aria-controls="landing-panel">道具落点</button>
       <button id="hud-tools" type="button" aria-expanded="false">镜头与设置</button>
     </div>
     <input id="seek-demo" type="range" min="0" max="0" value="0" aria-label="跳转到 Tick">
     <div id="event-track" class="event-track" aria-label="录像事件"></div>
     <div id="event-details" class="event-details" aria-label="附近的录像事件" hidden></div>
+    <section id="landing-panel" class="event-details" aria-label="当前回合的道具落点" hidden>
+      <label><input id="landing-layer" type="checkbox" checked> 显示落点图层</label>
+      <p id="landing-status" role="status"></p>
+      <div id="landing-list"></div>
+    </section>
     <p id="pov-status" hidden></p>
   </section>
   <div id="crosshair" aria-hidden="true"></div>

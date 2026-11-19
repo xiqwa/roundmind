@@ -34,6 +34,10 @@ def main():
             source("weapons.mjs"),
         ),
         (
+            "landings",
+            source("landings.mjs"),
+        ),
+        (
             "replay",
             source("replay.mjs"),
         ),
@@ -57,7 +61,8 @@ const collision = url(modules.collision.replace('./vendor/three.module.min.js', 
 const withImports = (source) => source.replace("from 'three'", "from '" + three + "'")
     .replace('./collision.mjs', collision);
 const official = url(withImports(modules.official));
-const replay = url(withImports(modules.replay));
+const landings = url(withImports(modules.landings));
+const replay = url(withImports(modules.replay).replace('./landings.mjs', landings));
 const weapons = url(withImports(modules.weapons));
 const scene = url(withImports(modules.scene).replace('./official-map.mjs', official).replace('./replay.mjs', replay)
     .replace('./weapons.mjs', weapons));
@@ -69,13 +74,14 @@ import(scene).catch(error => {{
         '<link rel="stylesheet" href="style.css">',
         f"<style>\n{source('style.css')}</style>",
     )
-    html = re.sub(r'<script type="importmap">[^<]*</script>', "", html)
+    html = re.sub(r'^  <script type="importmap">[^<]*</script>\n', "", html, flags=re.M)
     radar = base64.b64encode((ROOT / "assets/inferno-radar.png").read_bytes()).decode("ascii")
     html = html.replace('src="assets/inferno-radar.png"', f'src="data:image/png;base64,{radar}"')
-    html = html.replace('<script type="module" src="scene.mjs"></script>', bootstrap)
+    html = html.replace('  <script type="module" src="scene.mjs"></script>', bootstrap.strip())
     (ROOT / "Inferno.html").write_text(
         html.replace("</body>", f"<!-- Three.js license\n{license_text}\n-->\n</body>"),
         encoding="utf-8",
+        newline="\r\n",
     )
 
 

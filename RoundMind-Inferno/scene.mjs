@@ -233,6 +233,7 @@ async function setup() {
   let followHeading = 0;
   scene.add(level, players);
   setStatus(assetStatus, '碰撞网格预览 · 原版模型与贴图待导入');
+  if (location.protocol !== 'file:') openDemo.hidden = sampleDemo.hidden = false;
 
   function teleport(team) {
     side = team;
@@ -269,12 +270,12 @@ async function setup() {
       spawns = groundedSpawns;
       level = imported.group;
       players = makePlayers(spawns, imported.characters);
+      players.visible = !replay;
       scene.add(level, players);
       officialMap = imported;
       setStatus(assetStatus, `竞技 5v5 · 官方地图 · 构建 ${imported.build}`);
       mapInput.closest('label').hidden = true;
-      if (location.protocol !== 'file:') openDemo.hidden = sampleDemo.hidden = false;
-      teleport(side);
+      if (!replay) teleport(side);
     } catch (error) {
       setStatus(assetStatus, `官方地图加载失败 · ${error.message}`, 'error');
       console.error(error);
@@ -316,6 +317,16 @@ async function setup() {
           keys.clear();
         },
         leaveFollow,
+        locateLanding(point) {
+          leaveFollow();
+          setMode('fly');
+          position.fromArray(point);
+          followOffset.set(-72, -56, 70);
+          if (collisionToggle.checked) world.move(position, followOffset, false);
+          else position.add(followOffset);
+          aimAt(target.fromArray(point));
+          keys.clear();
+        },
       }, weaponLibrary);
       scene.add(replay.group);
       players.visible = false;
@@ -577,7 +588,7 @@ async function setup() {
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       await installOfficialMap(await response.blob());
     } catch (error) {
-      setStatus(assetStatus, `官方地图包读取失败 · ${error.message}`, 'error');
+      setStatus(assetStatus, '碰撞网格预览 · 官方地图包暂不可用，可手动导入');
     }
   }
 }

@@ -1,4 +1,5 @@
 import { GreaterDepth, Group, MathUtils, Mesh, MeshBasicMaterial } from 'three';
+import { bindLandings } from './landings.mjs';
 
 const byId = id => document.getElementById(id);
 const teamColor = { 2: '#ffc17b', 3: '#8ac7ff' };
@@ -58,7 +59,9 @@ export function bindReplay(data, templates, controls, weaponLibrary) {
   const eventTrack = byId('event-track');
   const eventDetails = byId('event-details');
   const abort = new AbortController();
+  const options = { signal: abort.signal };
   const group = new Group();
+  const landings = bindLandings(group, data.tickRate, options, focusLanding, paintHud);
   let roundIndex = 0;
   let round = data.rounds[roundIndex];
   let tick = round.live;
@@ -260,6 +263,7 @@ export function bindReplay(data, templates, controls, weaponLibrary) {
       radarContext.stroke();
       radarContext.restore();
     }
+    landings.paint(tick, radarContext, radarPoint, size);
     povStatus.hidden = !selected || view !== 'pov';
     if (!povStatus.hidden) {
       const state = selected.visible ? (selected.userData.duck >= .5 ? ' · 蹲姿' : '') : ' · 已阵亡或当前缺少视角';
@@ -402,7 +406,16 @@ export function bindReplay(data, templates, controls, weaponLibrary) {
     currentFrame = null;
     paintedTick = NaN;
     rounds.value = String(index);
+    landings.setRound(round.landings);
     paint();
+  }
+
+  function focusLanding(entry) {
+    setPlaying(false);
+    seekAt(entry.tick);
+    landings.select(entry);
+    controls.locateLanding(entry.position);
+    paintHud();
   }
 
   function seekAt(requestedTick) {
@@ -545,7 +558,6 @@ export function bindReplay(data, templates, controls, weaponLibrary) {
       return marker;
     }));
   }
-  const options = { signal: abort.signal };
   document.addEventListener('pointerdown', event => {
     if (openMarker && !eventDetails.contains(event.target) && !eventTrack.contains(event.target)) closeEvents();
   }, options);
@@ -560,6 +572,7 @@ export function bindReplay(data, templates, controls, weaponLibrary) {
     const rect = markers.getBoundingClientRect();
     const x = (event.clientX - rect.left) * markers.width / rect.width;
     const y = (event.clientY - rect.top) * markers.height / rect.height;
+    if (landings.pick(x, y)) return;
     let closest = 11;
     let player;
     for (const target of radarTargets) {
@@ -627,6 +640,7 @@ export function bindReplay(data, templates, controls, weaponLibrary) {
     },
     dispose() {
       abort.abort();
+      landings.dispose();
       eventResize.disconnect();
       closeEvents();
       rosterList.replaceChildren();

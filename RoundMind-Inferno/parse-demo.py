@@ -12,7 +12,14 @@ from pathlib import Path
 
 FIELDS = ["team_num", "is_alive", "X", "Y", "Z", "yaw", "pitch", "health", "duck_amount"]
 HUD_FIELDS = ["active_weapon_name", "active_weapon_ammo", "balance"]
-EVENTS = ["round_start", "round_freeze_end", "round_end", "player_death", "bomb_planted"]
+LANDING_EVENTS = {
+    "smokegrenade_detonate": "smoke",
+    "flashbang_detonate": "flash",
+    "hegrenade_detonate": "he",
+    "inferno_startburn": "fire",
+    "decoy_started": "decoy",
+}
+EVENTS = ["round_start", "round_freeze_end", "round_end", "player_death", "bomb_planted", *LANDING_EVENTS]
 TICK_RATE = 64
 SAMPLE_STEP = 4
 
@@ -23,25 +30,43 @@ def make_rounds(tables):
         for row in tables["round_start"]
         if not row["is_warmup_period"] and float(row["round"]) >= 1
     )
-    ends = [
-        row for row in tables["round_end"]
+    ends = sorted(
+        (int(row["tick"]), row["winner"]) for row in tables["round_end"]
         if not row["is_warmup_period"] and row["winner"] in ("T", "CT")
-    ]
+    )
+    end_ticks = [tick for tick, _ in ends]
     rounds = []
     for index, (start, number) in enumerate(starts):
         next_start = starts[index + 1][0] if index + 1 < len(starts) else float("inf")
-        end = next((row for row in ends if row["round"] == number and start < row["tick"] <= next_start), None)
-        if end is None:
+        # SourceTV can advance its round counter before it emits round_end.
+        end_index = bisect_right(end_ticks, start)
+        if end_index == len(ends) or end_ticks[end_index] > next_start:
             continue
+        end, winner = ends[end_index]
         freeze = next((
             int(row["tick"]) for row in tables["round_freeze_end"]
-            if start <= row["tick"] < end["tick"] and not row["is_warmup_period"]
+            if start <= row["tick"] < end and not row["is_warmup_period"]
         ), start)
         rounds.append({
-            "number": number, "start": start, "live": freeze, "end": int(end["tick"]),
-            "winner": end["winner"], "frames": [], "kills": [],
+            "number": number, "start": start, "live": freeze, "end": end,
+            "winner": winner, "frames": [], "kills": [], "landings": [],
         })
     return rounds
+
+
+def add_landings(rounds, boundaries, tables):
+    for source, kind in LANDING_EVENTS.items():
+        for row in tables.get(source, ()):
+            tick = int(row["tick"])
+            index = bisect_right(boundaries, tick) - 1
+            if index < 0 or tick > rounds[index]["end"] or row["is_warmup_period"]:
+                continue
+            position = [row.get(axis) for axis in "xyz"]
+            if all(isinstance(value, (int, float)) and math.isfinite(value) for value in position):
+                rounds[index]["landings"].append({"tick": tick, "kind": kind, "position": position})
+
+    for round_data in rounds:
+        round_data["landings"].sort(key=lambda event: event["tick"])
 
 
 def parse(input_path, name):
@@ -62,6 +87,7 @@ def parse(input_path, name):
     if not rounds:
         raise ValueError("录像里没有可回放的完整回合")
     boundaries = [round_data["start"] for round_data in rounds]
+    add_landings(rounds, boundaries, tables)
     ticks = set()
     for row in tables.get("bomb_planted", ()):
         tick = int(row["tick"])
