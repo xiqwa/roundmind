@@ -9,6 +9,7 @@
 </head>
 <body>
   <main id="view" aria-label="Inferno 三维场景"></main>
+  <div id="scope" aria-hidden="true" hidden><span></span></div>
   <div class="screen-edge" aria-hidden="true"></div>
   <div class="left-rail">
   <header class="panel title">
@@ -26,7 +27,7 @@
     <button id="free-camera" aria-pressed="true">自由镜头</button>
     <div class="group replay-views" aria-label="录像视角">
       <button id="follow-camera" aria-pressed="true">跟随</button>
-      <button id="pov-camera" aria-pressed="false" title="V 切换视角">第一人称</button>
+      <button id="pov-camera" aria-pressed="false" title="空格切换视角">第一人称</button>
     </div>
     <div id="players"></div>
   </aside>
@@ -45,6 +46,7 @@
     <label class="brightness">鼠标速度 <input id="look-speed" type="range" min="25" max="100" value="50" aria-label="鼠标速度"><output id="look-speed-value">50%</output></label>
     <label class="brightness">光照 <input id="brightness" type="range" min="85" max="160" value="122" aria-label="光照亮度"><output id="brightness-value">122%</output></label>
     <output id="position" aria-label="世界坐标"></output>
+    <p id="replay-keys" hidden>左键下一人 · 右键上一人 · 1–0 选人 · 空格切换镜头 · 按住 Tab 查看战绩 · H 隐藏 HUD · X 切换 X 光 · 方向键前后跳转</p>
   </aside>
   <aside class="panel radar" id="radar" aria-label="小地图" hidden>
     <div class="radar-head"><span>小地图</span><button id="xray" aria-pressed="false" title="X 切换 X 光">X 光</button></div>
@@ -65,8 +67,16 @@
   <div id="player-money" class="player-money" hidden></div>
   <section id="player-hud" class="player-hud" aria-label="当前选手" hidden>
     <output id="player-health" aria-label="生命值"></output>
-    <div class="player-card"><strong id="player-name"></strong><span id="player-weapon"></span></div>
+    <output id="player-armor" aria-label="护甲" hidden></output>
+    <div class="player-card"><span id="player-avatar" class="player-avatar" aria-hidden="true"></span><strong id="player-name"></strong><span id="player-weapon"></span></div>
     <output id="player-ammo" aria-label="弹药"></output>
+  </section>
+  <section id="scoreboard" class="panel scoreboard" aria-label="比赛战绩" hidden>
+    <table>
+      <thead><tr><th scope="col">选手</th><th scope="col">击杀</th><th scope="col">阵亡</th><th scope="col">助攻</th><th scope="col">生命</th><th scope="col">武器</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <p id="score-source"></p>
   </section>
   <section class="panel timeline" id="timeline" aria-label="Demo 时间轴" hidden>
     <div class="timeline-actions">
@@ -75,6 +85,7 @@
       <label><select id="speed-select" aria-label="播放速度"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
       <output id="demo-clock" aria-label="时间和 Tick"></output>
       <button id="landing-menu" type="button" aria-expanded="false" aria-controls="landing-panel">道具落点</button>
+      <button id="scoreboard-button" type="button" aria-pressed="false" aria-controls="scoreboard">战绩</button>
       <button id="hud-tools" type="button" aria-expanded="false">镜头与设置</button>
     </div>
     <input id="seek-demo" type="range" min="0" max="0" value="0" aria-label="跳转到 Tick">

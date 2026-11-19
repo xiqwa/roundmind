@@ -1,5 +1,6 @@
 import { GreaterDepth, Group, MathUtils, Mesh, MeshBasicMaterial } from 'three';
 import { bindLandings } from './landings.mjs';
+import { bindScoreboard, playerAvatar } from './scoreboard.mjs';
 
 const byId = id => document.getElementById(id);
 const teamColor = { 2: '#ffc17b', 3: '#8ac7ff' };
@@ -54,6 +55,8 @@ export function bindReplay(data, templates, controls, weaponLibrary) {
   const ctScore = byId('ct-score'), tScore = byId('t-score');
   const playerHud = byId('player-hud');
   const health = byId('player-health'), name = byId('player-name');
+  const armor = byId('player-armor'), avatar = byId('player-avatar');
+  const replayKeys = byId('replay-keys');
   const weaponText = byId('player-weapon'), ammo = byId('player-ammo'), money = byId('player-money');
   const tools = byId('hud-tools');
   const eventTrack = byId('event-track');
@@ -149,6 +152,8 @@ export function bindReplay(data, templates, controls, weaponLibrary) {
     return { root, models, morphs, button, outlines, hand, weaponId: null, viewWeapon: null };
   });
   const playerIndex = new Map(data.players.map((player, index) => [player.id, index]));
+  const scoreboard = bindScoreboard(data, playerIndex, options, slot => selectPlayer(players[slot].root));
+  let avatarSlot;
 
   function updateWeapon(player, name, side, amount) {
     if (!weaponLibrary) return;
@@ -226,12 +231,19 @@ export function bindReplay(data, templates, controls, weaponLibrary) {
       if (planted) cue(matchClock);
     }
     const row = selected && currentFrame[1].find(state => state[0] === selected.userData.slot);
+    scoreboard.update(currentFrame, roundIndex, tick, row?.[0]);
     playerHud.hidden = !row;
     money.hidden = !row || row[11] == null;
     if (row) {
       playerHud.style.setProperty('--player-color', teamColor[row[1]]);
       setText(health, row[2]);
       setText(name, selected.userData.name);
+      if (avatarSlot !== row[0]) {
+        avatarSlot = row[0];
+        playerAvatar(avatar, data.players[avatarSlot]);
+      }
+      armor.hidden = row[13] == null;
+      if (!armor.hidden) setText(armor, row[13]);
       setText(weaponText, row[2] > 0 ? row[9] ?? '' : '已阵亡');
       ammo.hidden = row[10] == null || !row[9] || /knife|dagger|bayonet|karambit|tanto/i.test(row[9]);
       if (!ammo.hidden) setText(ammo, row[10]);
@@ -266,7 +278,9 @@ export function bindReplay(data, templates, controls, weaponLibrary) {
     landings.paint(tick, radarContext, radarPoint, size);
     povStatus.hidden = !selected || view !== 'pov';
     if (!povStatus.hidden) {
-      const state = selected.visible ? (selected.userData.duck >= .5 ? ' · 蹲姿' : '') : ' · 已阵亡或当前缺少视角';
+      const state = selected.visible ? (selected.userData.duck >= .5 ? ' · 蹲姿' : '') :
+        playerPose() ? ' · 已阵亡，停在最后记录的位置' : ' · 此时刻缺少视角';
+      povStatus.toggleAttribute('data-unavailable', !selected.visible);
       const label = `第一人称 · ${selected.userData.name}${state}`;
       if (povStatus.textContent !== label) povStatus.textContent = label;
     }
@@ -317,12 +331,13 @@ export function bindReplay(data, templates, controls, weaponLibrary) {
     });
   }
 
-  function pov() {
-    if (!selected || view !== 'pov') return null;
+  function playerPose() {
+    if (!selected) return null;
     if (selected.visible) {
       return {
         x: selected.position.x, y: selected.position.y, z: selected.position.z,
         yaw: selected.rotation.z, pitch: selected.userData.pitch, duck: selected.userData.duck,
+        zoom: selected.userData.zoom, weapon: selected.userData.weapon,
       };
     }
     const slot = selected.userData.slot;
@@ -337,7 +352,7 @@ export function bindReplay(data, templates, controls, weaponLibrary) {
     const { frames } = lastAliveCache;
     if (!frames.length || tick < frames[0][0]) return null;
     const [, , , x, y, z, yaw, pitch, duck] = frames[floorIndex(frames, tick)][1];
-    return { x, y, z, yaw: MathUtils.degToRad(yaw), pitch: MathUtils.degToRad(pitch), duck };
+    return { x, y, z, yaw: MathUtils.degToRad(yaw), pitch: MathUtils.degToRad(pitch), duck, zoom: 0 };
   }
 
   function paint() {
@@ -355,7 +370,7 @@ export function bindReplay(data, templates, controls, weaponLibrary) {
         rosterList.replaceChildren(...ordered.map(row => players[row[0]].button));
       }
     }
-    for (const [slot, side, hp, x, y, z, yaw, pitch, duck, weapon] of frame[1]) {
+    for (const [slot, side, hp, x, y, z, yaw, pitch, duck, weapon, , , zoom] of frame[1]) {
       const { root, models, morphs, button } = players[slot];
       root.visible = hp > 0;
       models[2].visible = side === 2;
@@ -381,6 +396,8 @@ export function bindReplay(data, templates, controls, weaponLibrary) {
         root.rotation.z = MathUtils.degToRad(yaw);
       }
       root.userData.duck = amount;
+      root.userData.zoom = zoom ?? 0;
+      root.userData.weapon = weapon;
       updateWeapon(players[slot], weapon, side, amount);
       root.userData.pitch = MathUtils.degToRad(lookPitch);
       for (const mesh of morphs[side]) mesh.morphTargetInfluences[0] = amount;
@@ -594,6 +611,7 @@ export function bindReplay(data, templates, controls, weaponLibrary) {
   play.addEventListener('click', togglePlayback, options);
   roster.hidden = timeline.hidden = radar.hidden = false;
   matchHud.hidden = false;
+  replayKeys.hidden = false;
   document.body.classList.add('spectating');
   const eventResize = new ResizeObserver(drawEventTrack);
   eventResize.observe(eventTrack);
@@ -614,9 +632,25 @@ export function bindReplay(data, templates, controls, weaponLibrary) {
     get viewWeapon() {
       return selected?.visible && view === 'pov' ? players[selected.userData.slot].viewWeapon : null;
     },
-    pov,
+    playerPose,
+    cycleView() {
+      if (!selected) setView('pov');
+      else if (view === 'pov') setView('follow');
+      else controls.leaveFollow();
+    },
+    cyclePlayer(direction) {
+      const alive = currentFrame[1].filter(row => row[2] > 0).sort((a, b) => b[1] - a[1] || a[0] - b[0]);
+      if (!alive.length) return;
+      const index = alive.findIndex(row => row[0] === selected?.userData.slot);
+      const next = index < 0 ? (direction > 0 ? 0 : alive.length - 1) :
+        MathUtils.euclideanModulo(index + direction, alive.length);
+      selectPlayer(players[alive[next][0]].root);
+    },
     toggleView() { setView(view === 'pov' && selected ? 'follow' : 'pov'); },
     toggleXray,
+    toggleHud() { document.body.classList.toggle('hud-hidden'); },
+    holdScoreboard: scoreboard.hold,
+    closeScoreboard: scoreboard.close,
     freeCamera,
     togglePlayback,
     seekBy(seconds) { seekAt(MathUtils.clamp(tick + seconds * data.tickRate, matchStart, matchEnd)); },
@@ -641,6 +675,7 @@ export function bindReplay(data, templates, controls, weaponLibrary) {
     dispose() {
       abort.abort();
       landings.dispose();
+      scoreboard.dispose();
       eventResize.disconnect();
       closeEvents();
       rosterList.replaceChildren();
@@ -649,7 +684,8 @@ export function bindReplay(data, templates, controls, weaponLibrary) {
       feed.replaceChildren();
       roster.hidden = timeline.hidden = radar.hidden = feed.hidden = true;
       matchHud.hidden = playerHud.hidden = money.hidden = true;
-      document.body.classList.remove('spectating', 'tools-open');
+      replayKeys.hidden = true;
+      document.body.classList.remove('spectating', 'tools-open', 'hud-hidden');
       tools.setAttribute('aria-expanded', 'false');
       for (const material of Object.values(xrayMaterials)) material.dispose();
     },

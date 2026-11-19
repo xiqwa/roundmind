@@ -38,6 +38,10 @@ def main():
             source("landings.mjs"),
         ),
         (
+            "scoreboard",
+            source("scoreboard.mjs"),
+        ),
+        (
             "replay",
             source("replay.mjs"),
         ),
@@ -62,7 +66,8 @@ const withImports = (source) => source.replace("from 'three'", "from '" + three 
     .replace('./collision.mjs', collision);
 const official = url(withImports(modules.official));
 const landings = url(withImports(modules.landings));
-const replay = url(withImports(modules.replay).replace('./landings.mjs', landings));
+const scoreboard = url(modules.scoreboard);
+const replay = url(withImports(modules.replay).replace('./landings.mjs', landings).replace('./scoreboard.mjs', scoreboard));
 const weapons = url(withImports(modules.weapons));
 const scene = url(withImports(modules.scene).replace('./official-map.mjs', official).replace('./replay.mjs', replay)
     .replace('./weapons.mjs', weapons));

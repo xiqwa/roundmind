@@ -11,7 +11,9 @@ from pathlib import Path
 
 
 FIELDS = ["team_num", "is_alive", "X", "Y", "Z", "yaw", "pitch", "health", "duck_amount"]
-HUD_FIELDS = ["active_weapon_name", "active_weapon_ammo", "balance"]
+HUD_FIELDS = ["active_weapon_name", "active_weapon_ammo", "balance", "armor_value",
+              "kills_total", "deaths_total", "assists_total"]
+POV_FIELDS = ["is_scoped", "zoom_lvl"]
 LANDING_EVENTS = {
     "smokegrenade_detonate": "smoke",
     "flashbang_detonate": "flash",
@@ -19,7 +21,8 @@ LANDING_EVENTS = {
     "inferno_startburn": "fire",
     "decoy_started": "decoy",
 }
-EVENTS = ["round_start", "round_freeze_end", "round_end", "player_death", "bomb_planted", *LANDING_EVENTS]
+EVENTS = ["round_start", "round_freeze_end", "round_end", "player_death", "bomb_planted",
+          "weapon_zoom", "weapon_fire", *LANDING_EVENTS]
 TICK_RATE = 64
 SAMPLE_STEP = 4
 
@@ -49,7 +52,7 @@ def make_rounds(tables):
         ), start)
         rounds.append({
             "number": number, "start": start, "live": freeze, "end": end,
-            "winner": winner, "frames": [], "kills": [], "landings": [],
+            "winner": winner, "frames": [], "kills": [], "landings": [], "stats": [],
         })
     return rounds
 
@@ -67,6 +70,10 @@ def add_landings(rounds, boundaries, tables):
 
     for round_data in rounds:
         round_data["landings"].sort(key=lambda event: event["tick"])
+
+
+def nonnegative_int(value):
+    return int(value) if isinstance(value, (int, float)) and math.isfinite(value) and value >= 0 else None
 
 
 def parse(input_path, name):
@@ -103,24 +110,34 @@ def parse(input_path, name):
         ticks.add(tick)
         if tick < rounds[index]["end"]:
             ticks.add(tick + 1)
+    for event in ("weapon_zoom", "weapon_fire"):
+        for row in tables.get(event, ()):
+            tick = int(row["tick"])
+            index = bisect_right(boundaries, tick) - 1
+            if index >= 0 and tick <= rounds[index]["end"] and not row["is_warmup_period"]:
+                ticks.update((tick, min(tick + 1, rounds[index]["end"])))
     for round_data in rounds:
         ticks.update(range(round_data["start"], round_data["end"] + 1, SAMPLE_STEP))
         ticks.update((round_data["live"], round_data["end"]))
         round_data["kills"].sort(key=lambda event: event[0])
 
-    data = parser.parse_ticks(FIELDS + HUD_FIELDS, ticks=sorted(ticks)).sort_values("tick", kind="stable")
-    columns = ["tick", "steamid", "name", *FIELDS, *HUD_FIELDS]
+    data = parser.parse_ticks(FIELDS + HUD_FIELDS + POV_FIELDS, ticks=sorted(ticks)).sort_values("tick", kind="stable")
+    columns = ["tick", "steamid", "name", *FIELDS, *HUD_FIELDS, *POV_FIELDS]
     data = data.reindex(columns=columns)
     players = []
     slots = {}
+    last_stats = {}
     index = 0
     for tick, rows in groupby(data.itertuples(index=False, name=None), key=lambda row: row[0]):
         while index + 1 < len(rounds) and tick >= rounds[index + 1]["start"]:
             index += 1
+            last_stats.clear()
         if tick < rounds[index]["start"] or tick > rounds[index]["end"]:
             continue
         frame = {}
-        for _, steamid, player_name, team, alive, x, y, z, yaw, pitch, hp, duck, weapon, ammo, balance in rows:
+        for row in rows:
+            (_, steamid, player_name, team, alive, x, y, z, yaw, pitch, hp, duck,
+             weapon, ammo, balance, armor, kills, deaths, assists, scoped, zoom) = row
             if not steamid or team not in (2, 3):
                 continue
             player_id = str(steamid)
@@ -134,12 +151,17 @@ def parse(input_path, name):
                 for value, digits in zip((x, y, z, yaw, pitch), (2, 2, 2, 1, 1))
             ] if active else [0, 0, 0, 0, 0]
             crouch = round(min(1, max(0, float(duck))), 3) if active and duck is not None and math.isfinite(duck) else 0
+            zoom_level = (nonnegative_int(zoom) or 1) if active and scoped is True else 0
             frame[slot] = [
                 slot, int(team), int(hp) if active else 0, *pose, crouch,
                 weapon if active and isinstance(weapon, str) else "",
-                int(ammo) if active and ammo is not None and math.isfinite(ammo) and ammo >= 0 else None,
-                int(balance) if balance is not None and math.isfinite(balance) else None,
+                nonnegative_int(ammo) if active else None, nonnegative_int(balance),
+                min(zoom_level, 2), nonnegative_int(armor),
             ]
+            stats = tuple(nonnegative_int(value) for value in (kills, deaths, assists))
+            if stats != last_stats.get(slot):
+                rounds[index]["stats"].append([int(tick), slot, *stats])
+                last_stats[slot] = stats
         if frame:
             rounds[index]["frames"].append([int(tick), list(frame.values())])
 

@@ -14,6 +14,7 @@ const demoInput = document.querySelector('#demo-file');
 const openDemo = document.querySelector('#open-demo');
 const sampleDemo = document.querySelector('#sample-demo');
 const demoStatus = document.querySelector('#demo-status');
+const scope = document.querySelector('#scope');
 const spawnButtons = [...document.querySelectorAll('[data-spawn]')];
 const modeButtons = [...document.querySelectorAll('[data-mode]')];
 const scene = new THREE.Scene();
@@ -30,6 +31,17 @@ const keys = new Set();
 const movementKeys = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'ShiftLeft', 'ShiftRight', 'ControlLeft', 'KeyQ', 'KeyE']);
 const cameraMotionKeys = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE']);
 const eyeHeight = 63;
+const povEyeHeight = duck => 64 - 18 * duck;
+const defaultPovFov = 73.74;
+const zoomLevels = {
+  AWP: [40, 10], SSG08: [40, 15], SCAR20: [40, 15], G3SG1: [40, 15], AUG: [45], SG553: [45],
+};
+const viewOffsets = {
+  pistol: [3.7, -5.5, -9.4],
+  knife: [4.5, -8.8, -10],
+  grenade: [4.3, -5.7, -10.3],
+  long: [4.2, -6.6, -17.2],
+};
 const spawnViewpoints = { T: [-1448.58, 557.85, -64], CT: [2477.86, 2319.6, 128.12] };
 let mode = 'walk';
 let side = 'T';
@@ -146,6 +158,15 @@ function showHelp() {
     : '点画面锁定鼠标 · WASD 飞行 · E / Q 升降 · Shift 加速 · Esc 解锁';
 }
 
+function observedView(pose) {
+  const weapon = (pose?.weapon ?? '').replace(/[^a-z0-9]/gi, '').toUpperCase();
+  const levels = zoomLevels[weapon];
+  if (!pose?.zoom || !levels) return { fov: defaultPovFov, scope: false };
+  const horizontal = levels[Math.min(pose.zoom - 1, levels.length - 1)];
+  const vertical = 2 * Math.atan(.75 * Math.tan(THREE.MathUtils.degToRad(horizontal) / 2));
+  return { fov: THREE.MathUtils.radToDeg(vertical), scope: levels.length === 2 };
+}
+
 async function setup() {
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   const nativeRatio = Math.min(window.devicePixelRatio, 1.5);
@@ -171,6 +192,8 @@ async function setup() {
   });
   view.append(renderer.domElement);
   const canvas = renderer.domElement;
+  canvas.tabIndex = 0;
+  canvas.setAttribute('aria-label', '3D 观战画面');
   const povScene = new THREE.Scene();
   const povCamera = new THREE.PerspectiveCamera(68, 1, .18, 150);
   const povMount = new THREE.Group();
@@ -397,25 +420,32 @@ async function setup() {
   document.addEventListener('keydown', event => {
     const editing = event.target instanceof HTMLElement && event.target.matches('input,select,textarea,[contenteditable]');
     if (editing && document.pointerLockElement !== canvas) return;
-    if (event.code === 'Space' && document.pointerLockElement !== canvas) {
+    if (replay && event.code === 'Escape') replay.closeScoreboard();
+    if (event.ctrlKey || event.altKey || event.metaKey) return;
+    if (replay && event.code === 'Tab' && !event.shiftKey &&
+        (event.target === canvas || event.target === document.body || document.pointerLockElement === canvas)) {
+      event.preventDefault();
+      if (!event.repeat) replay.holdScoreboard(true);
+      return;
+    }
+    if (replay && event.code === 'Space') {
       if (event.target instanceof HTMLElement && event.target.matches('button')) return;
-      if (replay) {
-        event.preventDefault();
-        if (!event.repeat) replay.togglePlayback();
-        return;
-      }
+      event.preventDefault();
+      if (!event.repeat) replay.cycleView();
+      return;
     }
     if (replay && (event.code === 'ArrowLeft' || event.code === 'ArrowRight')) {
       event.preventDefault();
       replay.seekBy(event.code === 'ArrowLeft' ? -5 : 5);
       return;
     }
-    if (replay && !event.repeat && (event.code === 'KeyV' || event.code === 'KeyX')) {
+    if (replay && !event.repeat && (event.code === 'KeyV' || event.code === 'KeyX' || event.code === 'KeyH')) {
       if (event.code === 'KeyV') replay.toggleView();
-      else replay.toggleXray();
+      if (event.code === 'KeyX') replay.toggleXray();
+      if (event.code === 'KeyH') replay.toggleHud();
       return;
     }
-    if (replay && !event.repeat && !event.ctrlKey && !event.altKey && !event.metaKey && /^Digit[0-9]$/.test(event.code)) {
+    if (replay && !event.repeat && /^Digit[0-9]$/.test(event.code)) {
       const digit = Number(event.code.at(-1));
       replay.selectNumber(digit === 0 ? 9 : digit - 1);
       return;
@@ -426,15 +456,25 @@ async function setup() {
       keys.add(event.code);
     }
   });
-  document.addEventListener('keyup', event => keys.delete(event.code));
-  window.addEventListener('blur', () => keys.clear());
+  document.addEventListener('keyup', event => {
+    keys.delete(event.code);
+    if (event.code === 'Tab') replay?.holdScoreboard(false);
+  });
+  window.addEventListener('blur', () => {
+    keys.clear();
+    replay?.holdScoreboard(false);
+  });
   document.addEventListener('pointerlockchange', () => {
     keys.clear();
     drag = null;
   });
   canvas.addEventListener('pointerdown', event => {
+    canvas.focus({ preventScroll: true });
+    if (replay?.following && (event.button === 0 || event.button === 2)) {
+      replay.cyclePlayer(event.button === 0 ? 1 : -1);
+      return;
+    }
     if (event.button !== 0) return;
-    leaveFollow();
     if (document.pointerLockElement === canvas) return;
     drag = { distance: 0 };
     canvas.setPointerCapture(event.pointerId);
@@ -447,6 +487,9 @@ async function setup() {
     drag = null;
   });
   canvas.addEventListener('pointercancel', () => { drag = null; });
+  canvas.addEventListener('contextmenu', event => {
+    if (replay?.following) event.preventDefault();
+  });
   document.addEventListener('mousemove', event => {
     if (document.pointerLockElement !== canvas && !drag) return;
     if (drag) drag.distance += Math.hypot(event.movementX, event.movementY);
@@ -488,12 +531,16 @@ async function setup() {
     }
     const followed = replay?.following;
     const firstPerson = replay?.firstPerson;
-    const fov = firstPerson ? 73.74 : 68;
+    const pose = followed ? replay.playerPose() : null;
+    const lens = firstPerson ? observedView(pose) : null;
+    const fov = lens?.fov ?? 68;
+    scope.hidden = !lens?.scope;
+    document.body.classList.toggle('scoped', !scope.hidden);
     if (camera.fov !== fov) {
       camera.fov = fov;
       camera.updateProjectionMatrix();
     }
-    if (!followed) {
+    if (!pose) {
       lastFollowed = null;
       if (collisionToggle.checked) grounded = world.move(position, motion, mode === 'walk');
       else position.add(motion);
@@ -505,25 +552,22 @@ async function setup() {
       camera.lookAt(target.copy(camera.position).add(forward));
     } else if (firstPerson) {
       lastFollowed = null;
-      const pose = replay.pov();
-      if (pose) {
-        camera.position.set(pose.x, pose.y, pose.z + 64 - 18 * pose.duck);
-        const pitch = THREE.MathUtils.clamp(pose.pitch, -1.553, 1.553);
-        forward.set(Math.cos(pose.yaw) * Math.cos(pitch), Math.sin(pose.yaw) * Math.cos(pitch), -Math.sin(pitch));
-        camera.lookAt(target.copy(camera.position).add(forward));
-      }
-    } else if (followed.visible) {
-      if (lastFollowed !== followed || lastFollowPosition.distanceToSquared(followed.position) > 160 ** 2) {
-        followHeading = followed.rotation.z;
+      camera.position.set(pose.x, pose.y, pose.z + povEyeHeight(pose.duck));
+      const elevation = -THREE.MathUtils.clamp(pose.pitch, -1.553, 1.553);
+      forward.set(Math.cos(pose.yaw) * Math.cos(elevation), Math.sin(pose.yaw) * Math.cos(elevation), Math.sin(elevation));
+      camera.lookAt(target.copy(camera.position).add(forward));
+    } else {
+      followEye.set(pose.x, pose.y, pose.z);
+      if (lastFollowed !== followed || lastFollowPosition.distanceToSquared(followEye) > 160 ** 2) {
+        followHeading = pose.yaw;
       } else {
-        const delta = THREE.MathUtils.euclideanModulo(followed.rotation.z - followHeading + Math.PI, 2 * Math.PI) - Math.PI;
+        const delta = THREE.MathUtils.euclideanModulo(pose.yaw - followHeading + Math.PI, 2 * Math.PI) - Math.PI;
         followHeading += delta * (1 - Math.exp(-elapsed / .14));
       }
       lastFollowed = followed;
-      lastFollowPosition.copy(followed.position);
+      lastFollowPosition.copy(followEye);
       const heading = followHeading;
-      followEye.copy(followed.position);
-      followEye.z += 64 - 18 * followed.userData.duck;
+      followEye.z += povEyeHeight(pose.duck);
       followOffset.set(-Math.cos(heading) * 125 + Math.sin(heading) * 24,
         -Math.sin(heading) * 125 - Math.cos(heading) * 24, 26);
       camera.position.copy(followEye);
@@ -557,14 +601,11 @@ async function setup() {
         }
         const viewWeapon = model.weapon;
         sourceFrame.add(viewWeapon);
-        const category = viewWeapon.userData.category;
-        if (category === 'pistol') povMount.position.set(3.1, -5.4, -8.5);
-        else if (category === 'knife') povMount.position.set(4.5, -8.8, -10);
-        else if (category === 'grenade') povMount.position.set(4.5, -5.6, -9.5);
-        else povMount.position.set(4.6, -7.0, -18);
+        const offsets = viewOffsets[viewWeapon.userData.category] ?? viewOffsets.long;
+        povMount.position.set(...offsets);
       }
     }
-    if (displayedWeapon) {
+    if (displayedWeapon && !lens?.scope) {
       const autoClear = renderer.autoClear;
       renderer.autoClear = false;
       try {
