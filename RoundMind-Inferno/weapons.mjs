@@ -3,6 +3,75 @@ import * as THREE from 'three';
 const root = '/assets/weapons/';
 const normalize = name => String(name ?? '').normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g, '');
 
+function splitArms(model, bounds) {
+  const arms = new THREE.Group();
+  arms.userData = model.userData;
+  const span = bounds.max.z - bounds.min.z;
+  for (const side of [-1, 1]) {
+    const arm = new THREE.Group();
+    const palm = new THREE.Vector3();
+    const shoulder = new THREE.Vector3();
+    const point = new THREE.Vector3();
+    let palmCount = 0;
+    let shoulderCount = 0;
+    for (const mesh of model.children) {
+      const { position } = mesh.geometry.attributes;
+      const source = mesh.geometry.index.array;
+      const indices = [];
+      for (let i = 0; i < source.length; i += 3) {
+        const [a, b, c] = [source[i], source[i + 1], source[i + 2]];
+        if ((position.getY(a) + position.getY(b) + position.getY(c)) * side > 0) indices.push(a, b, c);
+      }
+      if (!indices.length) continue;
+      for (const vertex of new Set(indices)) {
+        point.fromBufferAttribute(position, vertex);
+        if (point.z <= bounds.min.z + span * .28) {
+          palm.add(point);
+          palmCount++;
+        }
+        if (point.z >= bounds.max.z - span * .22) {
+          shoulder.add(point);
+          shoulderCount++;
+        }
+      }
+      const geometry = new THREE.BufferGeometry();
+      for (const [name, attribute] of Object.entries(mesh.geometry.attributes)) geometry.setAttribute(name, attribute);
+      geometry.setIndex(indices);
+      arm.add(new THREE.Mesh(geometry, mesh.material));
+    }
+    if (!palmCount || !shoulderCount) continue;
+    palm.divideScalar(palmCount);
+    shoulder.divideScalar(shoulderCount);
+    arm.userData = { side, palm: palm.toArray(), direction: palm.clone().sub(shoulder).normalize().toArray() };
+    arms.add(arm);
+  }
+  return arms;
+}
+
+export function poseWeaponArms(arms, weapon) {
+  const { category, bounds } = weapon.userData;
+  const length = bounds.front - bounds.rear;
+  const height = bounds.top - bounds.bottom;
+  const grip = new THREE.Vector3();
+  const palm = new THREE.Vector3();
+  const direction = new THREE.Vector3();
+  const reach = new THREE.Vector3();
+  for (const arm of arms.children) {
+    const { side } = arm.userData;
+    const right = side < 0;
+    arm.visible = right || (category !== 'knife' && category !== 'grenade');
+    if (!arm.visible) continue;
+    const fraction = right ? .29 : category === 'pistol' ? .42 : .58;
+    grip.set(bounds.rear + length * fraction, bounds.lateral + side * .8, bounds.bottom + height * .37);
+    direction.fromArray(arm.userData.direction);
+    reach.set(1, -side * .28, .52).normalize();
+    arm.quaternion.setFromUnitVectors(direction, reach);
+    arm.scale.setScalar(.7);
+    palm.fromArray(arm.userData.palm).multiplyScalar(.7).applyQuaternion(arm.quaternion);
+    arm.position.copy(grip).sub(palm);
+  }
+}
+
 async function readModel(id, category) {
   const response = await fetch(root + id + '.rmwp');
   if (!response.ok) throw new Error(`武器模型 ${id} 读取失败`);
@@ -58,7 +127,12 @@ async function readModel(id, category) {
     geometry.setIndex(new THREE.BufferAttribute(new Uint32Array(buffer, part.index[0], part.count), 1));
     item.add(new THREE.Mesh(geometry, materials.get(part.material)));
   }
-  return item;
+  const bounds = new THREE.Box3().setFromObject(item);
+  item.userData.bounds = {
+    rear: bounds.min.x, front: bounds.max.x, bottom: bounds.min.z, top: bounds.max.z,
+    lateral: (bounds.min.y + bounds.max.y) / 2,
+  };
+  return category === 'arms' ? splitArms(item, bounds) : item;
 }
 
 export async function loadWeaponLibrary() {

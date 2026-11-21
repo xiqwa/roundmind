@@ -27,7 +27,7 @@
 
 原始 `.dem` 仅在本机解析，浏览器通过 `127.0.0.1` 把文件交给解析器。程序优先使用当前项目的 `.venv`，也可使用同一工作区里已有的 Python 3.11 解析环境。独立部署时在 Python 环境安装 `demoparser2==0.42.1`。没有官方地图包时，启动器可用内置预览地图和完整碰撞网格回放。直接打开 `Inferno.html` 后，可用「导入回放缓存」打开 `parse-demo.py` 生成的 `.json.gz`，也可读取解压后的 `.json`。导入原始录像需要运行启动器。
 
-官方地图包来自 CS2 的 `game/csgo/maps/de_inferno.vpk`。查看器使用竞技 5v5 布局。打包时依据地图实体数据排除搭档模式的可见路障和默认关闭的封路碰撞。双方各选五个已启用的标准出生点，使用实体的水平坐标和朝向，并依据同版本官方网格贴地。官方 Phoenix 和 SAS 第三人称模型及贴图随查看器提供，在预览地图上也可使用。
+官方地图包来自 Steam 上 CS2 构建 2000948（补丁 1.42.0.0）的 `game/csgo/maps/de_inferno.vpk`。仓库通过 Git LFS 保存 `assets/Inferno.rmin`。用 Git 检出后可运行 `git lfs pull --include="RoundMind-Inferno/assets/Inferno.rmin"` 取得完整地图包。查看器使用竞技 5v5 布局，打包时依据同版本的地图实体数据排除搭档模式特有的可见路障和封路碰撞。官方 Phoenix 和 SAS 模型及贴图随查看器提供，在预览地图上也可使用。
 
 地图几何按区域和材质合批，贴图随视角加载，渲染分辨率根据帧时间调整。行走时采用较近的绘制距离，飞行时扩大视野。颜色贴图保留最长边 1024 像素，法线贴图最长边 512 像素。灯光和脚下软阴影由查看器近似渲染，门和道具保持导出时的静态状态。Source 2 Viewer 的 glTF 导出没有包含原生烘焙灯光和 3D 天空盒。
 
@@ -39,9 +39,9 @@
 
 ## 武器素材
 
-本机武器素材位于 `assets/official/weapon-library`。其中 `game-files` 来自本机 Steam 的 CS2 `pak01_dir.vpk`，按 VPK 清单核验过文件和大小。目录包含武器模型、刀型、默认材质、皮肤纹理和 Valve 的物品定义。`models` 包含物品表所引用的 66 个武器和装备模型的 glTF 导出，`catalog.json` 记录模型、原始文件和涂装 ID。Valve [Workshop 资源页](https://www.counter-strike.net/workshop/workshopresources)另提供公开的武器几何 ZIP。
+启动器从 `assets/weapons` 读取 66 个官方武器和装备模型及一套官方手臂和手套。几何及默认贴图从 Steam 上的 CS2 VPK 导出，武器名称来自 Valve 的物品定义。回放中的皮肤涂装暂无重建。
 
-`pack-weapons.py` 将官方导出转换到 `assets/weapons`，并打包共享的官方第一人称手臂和手套。网页按 Demo 中每名选手当前装备的武器加载模型。第一人称独立绘制手臂和武器，第三人称按角色右手位置随蹲站移动。无本机模型库时，HUD 仍显示录像记录的武器。
+`pack-weapons.py` 可用 Source 2 Viewer 的 glTF 导出重建模型包。按游戏内的相对路径整理 glTF 文件后，运行 `python pack-weapons.py --exports <导出目录> --items <items_game.txt>`。第一人称按模型尺寸确定持握位置，第三人称以角色右手的位置定位武器。
 
 ## 验收存档
 
@@ -50,4 +50,4 @@
 - 原始录像读出 2,974 次枪械射击、1,467 次脚步、68 次换弹。浏览器验证了步态、阵亡、首发射击反馈、换弹动作和跳转静音。
 - 原始录像导入得到 586 条采样轨迹。浏览器核对了轨迹高度、时间裁剪、图层开关、压缩缓存导入及错误恢复。连续跨回合播放约 62 秒，回放时钟与实际时长一致。
 - Linux Chromium 软件 WebGL 在 960 × 600 下的 30 次随机跳转中位时间由 1,076 ms 降至 229 ms，回放帧时间中位数由 633 ms 降至 300 ms。职业缓存加载由 4.55 秒降至 1.30 秒，测得 JS 堆内存由 81 MB 增至 98 MB。可用 `.tools/bench-replay.py` 在同样的查看器入口复测。
-- 职业样例仍使用现有 FURIA vs Falcons 缓存。取得同场原始录像后可重新生成样例。官方地图包的同视角画面对照和 Windows 帧率待实机验证。
+- 职业样例仍使用现有 FURIA vs Falcons 缓存。取得同场原始录像后可重新生成样例。与游戏引擎的同视角光照对照和 Windows 帧率待实机验证。

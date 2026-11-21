@@ -19,12 +19,6 @@ export function prepareAgentMotion(character) {
 
 export function bindPlayerMotion(model) {
   const body = model.getObjectByName('player-body');
-  const joints = [
-    [model.getObjectByName('leg-left'), 1],
-    [model.getObjectByName('leg-right'), -1],
-    [model.getObjectByName('arm-left'), -.55],
-    [model.getObjectByName('arm-right'), .55],
-  ].filter(([joint]) => joint);
   const morphs = [];
   body?.traverse(mesh => {
     if (mesh.morphTargetInfluences) morphs.push(mesh.morphTargetInfluences);
@@ -39,10 +33,6 @@ export function bindPlayerMotion(model) {
     body.rotation.y = Math.PI * -.48 * falling + Math.abs(cycle) * .065 * (1 - falling);
     body.rotation.x = Math.PI * .17 * falling;
     body.position.z = airborne || falling ? 0 : Math.abs(cycle) * 1.65;
-    if (joints.length) body.position.z -= duck * 10;
-    for (const [joint, direction] of joints) {
-      joint.rotation.y = cycle * direction * .6 + stance * (joint.name.startsWith('leg') ? -.34 : .19);
-    }
     for (const influence of morphs) {
       influence[0] = stance;
       if (influence.length > 1) influence[1] = cycle;

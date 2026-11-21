@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { CollisionWorld, decodeMesh } from './collision.mjs';
 import { loadOfficialAgents, loadOfficialMap } from './official-map.mjs';
 import { bindReplay, validateReplay } from './replay.mjs';
-import { loadWeaponLibrary } from './weapons.mjs';
+import { loadWeaponLibrary, poseWeaponArms } from './weapons.mjs';
 import { prepareAgentMotion } from './motion.mjs';
 
 const view = document.querySelector('#view');
@@ -40,10 +40,11 @@ const zoomLevels = {
   AWP: [40, 10], SSG08: [40, 15], SCAR20: [40, 15], G3SG1: [40, 15], AUG: [45], SG553: [45],
 };
 const viewOffsets = {
-  pistol: [3.7, -5.5, -9.4],
-  knife: [4.5, -8.8, -10],
-  grenade: [4.3, -5.7, -10.3],
-  long: [4.2, -6.6, -17.2],
+  pistol: [3.0, 1.3, 8.8],
+  knife: [4.1, 1.9, 9.5],
+  grenade: [4.0, 2.0, 9.8],
+  long: [5.3, 1.6, 16.5],
+  sniper: [5.8, 1.9, 19.5],
 };
 const spawnViewpoints = { T: [-1448.58, 557.85, -64], CT: [2477.86, 2319.6, 128.12] };
 let mode = 'walk';
@@ -691,18 +692,15 @@ async function setup() {
       displayedWeapon = model;
       sourceFrame.clear();
       if (model) {
-        if (model.arms) {
-          model.arms.scale.setScalar(.46);
-          model.arms.position.set(-2.5, -22, -9);
-          model.arms.traverse(part => {
-            if (part.isMesh) part.renderOrder = 999;
-          });
-        }
-        if (model.arms) sourceFrame.add(model.arms);
         const viewWeapon = model.weapon;
+        if (model.arms) {
+          poseWeaponArms(model.arms, viewWeapon);
+          sourceFrame.add(model.arms);
+        }
         sourceFrame.add(viewWeapon);
-        const offsets = viewOffsets[viewWeapon.userData.category] ?? viewOffsets.long;
-        baseViewPosition.set(...offsets);
+        const { weaponId, category, bounds } = viewWeapon.userData;
+        const [side, drop, clearance] = viewOffsets[weaponId.startsWith('weapon_snip_') ? 'sniper' : category] ?? viewOffsets.long;
+        baseViewPosition.set(side + bounds.lateral, -bounds.top - drop, bounds.rear - clearance);
       }
     }
     if (displayedWeapon && !lens?.scope) {
