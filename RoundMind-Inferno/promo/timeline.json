@@ -1,0 +1,272 @@
+{
+  "fps": 24,
+  "duration": 42.0,
+  "width": 1920,
+  "height": 1080,
+  "sections": [
+    {
+      "name": "intro",
+      "start": 0.0,
+      "end": 4.0
+    },
+    {
+      "name": "attack",
+      "start": 4.0,
+      "end": 20.0,
+      "round": 19,
+      "demo_segments": [
+        [
+          77.5,
+          93.5
+        ]
+      ]
+    },
+    {
+      "name": "defense",
+      "start": 20.0,
+      "end": 36.0,
+      "round": 10,
+      "demo_segments": [
+        [
+          82.0,
+          88.0
+        ],
+        [
+          93.5,
+          98.5
+        ],
+        [
+          100.0,
+          105.0
+        ]
+      ]
+    },
+    {
+      "name": "outro",
+      "start": 36.0,
+      "end": 42.0
+    }
+  ],
+  "titles": [
+    {
+      "start": 0.6,
+      "end": 3.8,
+      "kind": "main",
+      "text": "ROUNDMIND",
+      "sub": "职业比赛 · 炼狱小镇 B 点"
+    },
+    {
+      "start": 4.0,
+      "end": 7.0,
+      "kind": "section",
+      "text": "进攻",
+      "sub": "第 19 回合 · Falcons 长枪打 B",
+      "side": "T"
+    },
+    {
+      "start": 20.0,
+      "end": 23.0,
+      "kind": "section",
+      "text": "防守",
+      "sub": "第 10 回合 · Falcons 守 B",
+      "side": "CT"
+    },
+    {
+      "start": 18.7,
+      "end": 20.0,
+      "kind": "callout",
+      "text": "C4 已安放"
+    },
+    {
+      "start": 36.3,
+      "end": 42.0,
+      "kind": "end",
+      "text": "ROUNDMIND",
+      "sub": "看懂每一个回合",
+      "credit": "广州真光 · 陈启豪同学 制作"
+    }
+  ],
+  "kills": [
+    {
+      "t": 6.4,
+      "killer": "KSCERATO",
+      "killer_side": "CT",
+      "victim": "TeSeS",
+      "victim_side": "T",
+      "weapon": "AWP"
+    },
+    {
+      "t": 11.6,
+      "killer": "kyousuke",
+      "killer_side": "T",
+      "victim": "FalleN",
+      "victim_side": "CT",
+      "weapon": "AK-47"
+    },
+    {
+      "t": 13.5,
+      "killer": "KSCERATO",
+      "killer_side": "CT",
+      "victim": "m0NESY",
+      "victim_side": "T",
+      "weapon": "AWP"
+    },
+    {
+      "t": 15.5,
+      "killer": "kyousuke",
+      "killer_side": "T",
+      "victim": "YEKINDAR",
+      "victim_side": "CT",
+      "weapon": "AK-47"
+    },
+    {
+      "t": 16.0,
+      "killer": "NiKo",
+      "killer_side": "T",
+      "victim": "KSCERATO",
+      "victim_side": "CT",
+      "weapon": "AK-47"
+    },
+    {
+      "t": 21.7,
+      "killer": "YEKINDAR",
+      "killer_side": "T",
+      "victim": "karrigan",
+      "victim_side": "CT",
+      "weapon": "Galil AR"
+    },
+    {
+      "t": 21.7,
+      "killer": "kyousuke",
+      "killer_side": "CT",
+      "victim": "YEKINDAR",
+      "victim_side": "T",
+      "weapon": "M4A4"
+    },
+    {
+      "t": 27.9,
+      "killer": "kyousuke",
+      "killer_side": "CT",
+      "victim": "molodoy",
+      "victim_side": "T",
+      "weapon": "M4A4"
+    },
+    {
+      "t": 28.7,
+      "killer": "FalleN",
+      "killer_side": "T",
+      "victim": "kyousuke",
+      "victim_side": "CT",
+      "weapon": "Galil AR"
+    },
+    {
+      "t": 34.1,
+      "killer": "NiKo",
+      "killer_side": "CT",
+      "victim": "FalleN",
+      "victim_side": "T",
+      "weapon": "AK-47"
+    }
+  ],
+  "voice": [
+    {
+      "id": "vo1",
+      "start": 0.4,
+      "end_by": 4.2,
+      "speaker": "male",
+      "text": "各位观众！炼狱小镇 B 点，好戏开场！"
+    },
+    {
+      "id": "vo2",
+      "start": 4.4,
+      "end_by": 8.0,
+      "speaker": "female",
+      "text": "Falcons 长枪压香蕉道！对面 AWP 已经架好了！"
+    },
+    {
+      "id": "vo2b",
+      "start": 8.3,
+      "end_by": 11.2,
+      "speaker": "male",
+      "text": "这波要硬碰硬了！"
+    },
+    {
+      "id": "vo3",
+      "start": 11.4,
+      "end_by": 15.6,
+      "speaker": "male",
+      "text": "狙击手连下两人！kyousuke 补枪！"
+    },
+    {
+      "id": "vo3b",
+      "start": 15.8,
+      "end_by": 19.8,
+      "speaker": "female",
+      "text": "NiKo 收掉狙击——下包了！"
+    },
+    {
+      "id": "vo4",
+      "start": 20.4,
+      "end_by": 24.6,
+      "speaker": "female",
+      "text": "防守端！交叉火力锁死香蕉道！"
+    },
+    {
+      "id": "vo4b",
+      "start": 24.8,
+      "end_by": 29.4,
+      "speaker": "male",
+      "text": "一换一！kyousuke 还站着！"
+    },
+    {
+      "id": "vo5",
+      "start": 29.6,
+      "end_by": 32.8,
+      "speaker": "male",
+      "text": "最后一人——NiKo！"
+    },
+    {
+      "id": "vo5b",
+      "start": 33.0,
+      "end_by": 36.0,
+      "speaker": "female",
+      "text": "B 点守住了！"
+    },
+    {
+      "id": "vo6",
+      "start": 36.4,
+      "end_by": 38.7,
+      "speaker": "female",
+      "text": "RoundMind，看懂每一个回合！"
+    },
+    {
+      "id": "vo7",
+      "start": 38.8,
+      "end_by": 41.9,
+      "speaker": "male",
+      "text": "未来中国的 AI 之光，广州真光，陈启豪同学出品！"
+    }
+  ],
+  "beats": {
+    "bpm": 128,
+    "hits": [
+      4.0,
+      20.0,
+      36.0
+    ],
+    "risers": [
+      [
+        2.5,
+        4.0
+      ],
+      [
+        18.5,
+        20.0
+      ],
+      [
+        34.5,
+        36.0
+      ]
+    ]
+  }
+}
