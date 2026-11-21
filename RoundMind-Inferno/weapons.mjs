@@ -140,11 +140,15 @@ export async function loadWeaponLibrary() {
   if (!response.ok) throw new Error('武器库索引读取失败');
   const { aliases, models, anchors } = await response.json();
   const cache = new Map();
+  function resolve(name, side) {
+    const id = aliases[normalize(name)];
+    return id === 'team-knife' ? `weapon_knife_default_${side === 2 ? 't' : 'ct'}` : id;
+  }
   return {
     anchors,
-    resolve(name, side) {
-      const id = aliases[normalize(name)];
-      return id === 'team-knife' ? `weapon_knife_default_${side === 2 ? 't' : 'ct'}` : id;
+    resolve,
+    category(name, side) {
+      return models[resolve(name, side)];
     },
     load(id) {
       if (!models[id]) return Promise.resolve(null);

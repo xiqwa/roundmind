@@ -23,7 +23,7 @@
 - 用「X 光」或 X 开关穿墙人物轮廓，颜色对应 T / CT。
 - 网页回放默认第一人称。底部时间轴覆盖整场，可点回合、击杀或安包标记。相近的事件合为带数字的标记，点开可选择单个事件并跳到原始 Tick。回合和安包倒计时使用标准竞技时长。
 
-解析器按 SteamID 绑定人物。常规每 4 tick 采样，击杀、开镜、开枪和换弹等事件使用额外采样。连续样本之间对位置、朝向和蹲伏量插值。步态按移动速度播放，跳跃和阵亡姿态使用对应的录像状态或事件。武器按事件触发后坐与换弹动作，有换弹结束状态时与对应录像区间同步。录像和地图补丁有差异时会在比赛标题下提示。
+解析器按 SteamID 绑定人物。常规每 4 tick 采样，击杀、开镜、开枪和换弹等事件使用额外采样。连续样本之间对位置、朝向和蹲伏量插值。Phoenix 和 SAS 使用原版骨架和 Steam CS2 动作片段。回放按记录的位移、速度、运动方向、蹲伏量和离地状态混合走、跑、侧移、蹲行和跳跃姿态，步态相位随路程累计，反复跳到同一个 Tick 可复现姿态。阵亡片段按击杀 Tick 播放。武器按事件触发后坐与换弹动作，有换弹结束状态时与对应录像区间同步。录像和地图补丁有差异时会在比赛标题下提示。
 
 原始 `.dem` 仅在本机解析，浏览器通过 `127.0.0.1` 把文件交给解析器。程序优先使用当前项目的 `.venv`，也可使用同一工作区里已有的 Python 3.11 解析环境。独立部署时在 Python 环境安装 `demoparser2==0.42.1`。没有官方地图包时，启动器可用内置预览地图和完整碰撞网格回放。直接打开 `Inferno.html` 后，可用「导入回放缓存」打开 `parse-demo.py` 生成的 `.json.gz`，也可读取解压后的 `.json`。导入原始录像需要运行启动器。
 
@@ -33,7 +33,7 @@
 
 使用 Python 3 运行 `build-offline.py` 可重建 `Inferno.html`。使用装有 NumPy、Pillow 的 Python 运行 `pack-map.py assets/official .tools/entities.txt assets/Inferno.rmin` 可根据本机的 Source 2 Viewer 导出重建地图包。Three.js 许可见 `vendor/LICENSE`。原版游戏资产保存在本机，用于本机试用。
 
-用 `python pack-map.py --agents-only assets/official assets/Inferno-agents.rmin` 可根据仓库里的角色导出重建内置角色包。
+用 `python pack-map.py --agents-only --motion-exports <动作导出目录> assets/official assets/Inferno-agents.rmin` 重建内置角色包。动作来自 Steam CS2 构建 2000948 的 `animation/anims/world/`。使用 Source 2 Viewer 将 `.vnmclip_c` 及对应 `.vnmskel_c` 导出为 glTF，保留 `world/` 下的目录结构。查看器重建了动作混合和部分武器的握持位置。
 
 预览网格只用于绘制。重建时安装 `meshoptimizer@1.0.1` 并运行 `node pack-preview.mjs`，再重建离线 HTML。回放坐标和行走碰撞仍使用完整的 `de_inferno.mesh`。
 
@@ -41,7 +41,7 @@
 
 启动器从 `assets/weapons` 读取 66 个官方武器和装备模型及一套官方手臂和手套。几何及默认贴图从 Steam 上的 CS2 VPK 导出，武器名称来自 Valve 的物品定义。回放中的皮肤涂装暂无重建。
 
-`pack-weapons.py` 可用 Source 2 Viewer 的 glTF 导出重建模型包。按游戏内的相对路径整理 glTF 文件后，运行 `python pack-weapons.py --exports <导出目录> --items <items_game.txt>`。第一人称按模型尺寸确定持握位置，第三人称以角色右手的位置定位武器。
+`pack-weapons.py` 可用 Source 2 Viewer 的 glTF 导出重建模型包。按游戏内的相对路径整理 glTF 文件后，运行 `python pack-weapons.py --exports <导出目录> --items <items_game.txt>`。第一人称按模型尺寸确定持握位置，第三人称将武器挂到角色骨架的装备节点。
 
 ## 验收存档
 

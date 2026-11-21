@@ -76,10 +76,10 @@ const three = url(modules.three.replaceAll('./three.core.min.js', core));
 const collision = url(modules.collision.replace('./vendor/three.module.min.js', three));
 const withImports = (source) => source.replace("from 'three'", "from '" + three + "'")
     .replace('./collision.mjs', collision);
-const official = url(withImports(modules.official));
+const motion = url(withImports(modules.motion));
+const official = url(withImports(modules.official).replace('./motion.mjs', motion));
 const landings = url(withImports(modules.landings));
 const scoreboard = url(modules.scoreboard);
-const motion = url(withImports(modules.motion));
 const actions = url(withImports(modules.actions));
 const replay = url(withImports(modules.replay).replace('./landings.mjs', landings).replace('./scoreboard.mjs', scoreboard)
     .replace('./motion.mjs', motion).replace('./replay-actions.mjs', actions));

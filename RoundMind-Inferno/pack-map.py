@@ -11,6 +11,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
+from motion_pack import pack_world_motion
+
 
 SOURCE_UNITS = 1 / 0.0254
 IDENTITY = np.eye(4, dtype=np.float32)
@@ -283,7 +285,27 @@ def tiles(part):
         )
 
 
-def pack(source, entities, out, *, build=2000943, patch=None):
+def agent_rig(assets, floor):
+    nodes = assets.data["nodes"]
+    joints = assets.data["skins"][0]["joints"]
+    indices = {node: index for index, node in enumerate(joints)}
+    parents = {child: index for index, node in enumerate(nodes) for child in node.get("children", ())}
+    rig = []
+    for joint in joints:
+        node = nodes[joint]
+        parent = indices.get(parents.get(joint), -1)
+        if parent == -1:
+            if node["name"] != "root_motion" or "translation" in node or "rotation" in node:
+                raise ValueError("Unexpected root of the official agent skeleton")
+            translation, rotation = [0, 0, -floor], [.5, .5, .5, .5]
+        else:
+            translation = [value * SOURCE_UNITS for value in node.get("translation", [0, 0, 0])]
+            rotation = node.get("rotation", [0, 0, 0, 1])
+        rig.append([node["name"], parent, translation, rotation])
+    return rig
+
+
+def pack(source, entities, out, *, build=2000943, patch=None, motion_exports=None):
     export = Export(source / "de_inferno.gltf") if entities is not None else None
     map_entities = parse_entities(entities) if entities is not None else None
     layout = CompetitiveLayout(map_entities) if map_entities is not None else None
@@ -382,26 +404,41 @@ def pack(source, entities, out, *, build=2000943, patch=None):
                 parts.append(write_part(batch, material))
 
         agents = {}
+        rigs = {}
+        animation = pack_world_motion(motion_exports, Export, write) if motion_exports else None
         for team in ("T", "CT"):
             assets = Export(source / "agents" / team / "agent.gltf")
             offset = append_materials(assets, team)
-            standing, crouched = agent_skins(assets, 0)
+            standing, crouched = (None, None) if animation else agent_skins(assets, 0)
             models = []
             for node, transform in assets.nodes():
                 if not any(tag in node["name"] for tag in (".thirdperson_body", ".thirdperson_default_gloves")):
                     continue
                 for part in assets.data["meshes"][node["mesh"]]["primitives"]:
                     geometry = extract_part(assets, part, transform, False, standing)
-                    bend = extract_part(assets, part, transform, False, crouched)
-                    models.append((geometry, bend, offset + part["material"]))
+                    models.append((geometry, part, transform))
             minimum_z = min(geometry[0][:, 2].min() for geometry, _, _ in models)
+            if animation:
+                rigs[team] = agent_rig(assets, float(minimum_z))
             agents[team] = []
-            for geometry, bend, material in models:
+            for geometry, part, transform in models:
                 geometry[0][:, 2] -= minimum_z
-                bend[0][:, 2] -= minimum_z
-                packed = write_part(geometry, material)
-                packed["crouchPositions"] = write((bend[0] - geometry[0]).astype("<f4").tobytes())
-                packed["crouchNormals"] = write(((bend[1].astype("<f4") - geometry[1]) / 127).tobytes())
+                packed = write_part(geometry, offset + part["material"])
+                if animation:
+                    if not np.array_equal(transform, IDENTITY):
+                        raise ValueError("Expected the agent meshes to share their skeleton's coordinates")
+                    used = np.unique(assets.accessor(part["indices"]))
+                    joint_ids = assets.accessor(part["attributes"]["JOINTS_0"])[used]
+                    weight_accessor = part["attributes"]["WEIGHTS_0"]
+                    weights = assets.accessor(weight_accessor)[used].astype(np.float32)
+                    weights /= np.maximum(weights.sum(axis=1, keepdims=True), 1e-8)
+                    packed["joints"] = write(joint_ids.astype("u1").tobytes())
+                    packed["weights"] = write(weights.astype("<f4").tobytes())
+                else:
+                    bend = extract_part(assets, part, transform, False, crouched)
+                    bend[0][:, 2] -= minimum_z
+                    packed["crouchPositions"] = write((bend[0] - geometry[0]).astype("<f4").tobytes())
+                    packed["crouchNormals"] = write(((bend[1].astype("<f4") - geometry[1]) / 127).tobytes())
                 agents[team].append(packed)
 
         if layout is not None:
@@ -412,6 +449,7 @@ def pack(source, entities, out, *, build=2000943, patch=None):
             "mode": "competitive" if layout is not None else "agents",
             "collision": collision, "spawns": get_spawns(map_entities) if layout is not None else None,
             "textures": textures, "materials": materials, "parts": parts, "agents": agents,
+            **({"agentRigs": rigs, "animation": animation} if animation else {}),
         }, separators=(",", ":"), allow_nan=False).encode()
         with out.with_suffix(".tmp").open("wb") as output:
             output.write(struct.pack("<4sI", b"RMIN", len(manifest)))
@@ -432,7 +470,10 @@ if __name__ == "__main__":
     parser.add_argument("--agents-only", action="store_true")
     parser.add_argument("--build", type=int, default=2000943)
     parser.add_argument("--patch")
+    parser.add_argument("--motion-exports", type=Path)
     args = parser.parse_args()
     if args.agents_only == (args.entities is not None):
         parser.error("Specify an entity export for a map or --agents-only for a character pack")
-    pack(args.source, args.entities, args.output, build=args.build, patch=args.patch)
+    if args.motion_exports and not args.agents_only:
+        parser.error("Ship optional native animation data in the standalone character pack")
+    pack(args.source, args.entities, args.output, build=args.build, patch=args.patch, motion_exports=args.motion_exports)

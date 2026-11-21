@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { decodeMesh } from './collision.mjs';
+import { makeRiggedAgent, readWorldMotion } from './motion.mjs';
 
 const signature = 0x524d494e;
 const textureConcurrency = 6;
@@ -83,6 +84,10 @@ async function loadPack(file, invalidate, mode) {
     if (part.colors) {
       geometry.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(data, part.colors[0], part.vertices * 4), 4, true));
     }
+    if (part.joints) {
+      geometry.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint8Array(data, part.joints[0], part.vertices * 4), 4));
+      geometry.setAttribute('skinWeight', new THREE.BufferAttribute(new Float32Array(data, part.weights[0], part.vertices * 4), 4));
+    }
     if (part.crouchPositions) {
       geometry.morphTargetsRelative = true;
       geometry.morphAttributes.position = [
@@ -106,13 +111,15 @@ async function loadPack(file, invalidate, mode) {
     if (i && i % 512 === 0) await new Promise(resolve => setTimeout(resolve, 0));
   }
   const characters = {};
+  const animation = readWorldMotion(manifest.animation, data);
   for (const [team, modelParts] of Object.entries(agents)) {
-    const character = new THREE.Group();
-    for (const part of modelParts) {
-      const mesh = makeMesh(part);
-      character.add(mesh);
-      priorityMaterials.add(mesh.userData.materialId);
-    }
+    const meshes = modelParts.map(makeMesh);
+    const surfaces = meshes.map(({ geometry, material, userData: { materialId } }) => {
+      priorityMaterials.add(materialId);
+      return { geometry, material, materialId };
+    });
+    const rig = manifest.agentRigs?.[team];
+    const character = rig ? makeRiggedAgent(rig, surfaces, animation) : new THREE.Group().add(...meshes);
     characters[team] = character;
   }
   let collision;

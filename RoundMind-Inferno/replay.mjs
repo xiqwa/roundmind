@@ -1,8 +1,8 @@
-import { GreaterDepth, Group, MathUtils, Mesh, MeshBasicMaterial } from 'three';
+import { GreaterDepth, Group, MathUtils, Mesh, MeshBasicMaterial, SkinnedMesh } from 'three';
 import { bindLandings } from './landings.mjs';
 import { bindScoreboard, playerAvatar } from './scoreboard.mjs';
 import { bindActions } from './replay-actions.mjs';
-import { bindPlayerMotion } from './motion.mjs';
+import { bindPlayerMotion, canInterpolateRow, clonePlayerModel, disposePlayerSkins, poseWeaponBone, trackPlayerMotion } from './motion.mjs';
 
 const byId = id => document.getElementById(id);
 const teamColor = { 2: '#ffc17b', 3: '#8ac7ff' };
@@ -87,6 +87,7 @@ export function bindReplay(data, templates, controls, weaponLibrary) {
   let playing = false;
   let currentFrame;
   let followingRows = new Map();
+  let motionTrack;
   let selected = null;
   let previousPlayer = null;
   let view = 'pov';
@@ -131,10 +132,12 @@ export function bindReplay(data, templates, controls, weaponLibrary) {
     root.userData.playerId = id;
     root.userData.slot = slot;
     root.userData.name = name;
-    const models = { 2: templates.T.clone(), 3: templates.CT.clone() };
+    const models = { 2: clonePlayerModel(templates.T), 3: clonePlayerModel(templates.CT) };
     const hand = new Group();
     root.add(hand);
     const animate = { 2: bindPlayerMotion(models[2]), 3: bindPlayerMotion(models[3]) };
+    const grip = { 2: poseWeaponBone(models[2]), 3: poseWeaponBone(models[3]) };
+    const ground = Object.values(models).flatMap(model => [model.getObjectByName('foot-shadow'), model.getObjectByName('foot-ring')]);
     const outlines = [];
     for (const model of Object.values(models)) {
       model.position.set(0, 0, 0);
@@ -144,11 +147,14 @@ export function bindReplay(data, templates, controls, weaponLibrary) {
     for (const team of [2, 3]) {
       const surfaces = [];
       models[team].traverse(mesh => {
-        if (mesh.morphTargetInfluences) surfaces.push(mesh);
+        if (mesh.isSkinnedMesh || mesh.morphTargetInfluences) surfaces.push(mesh);
       });
       for (const mesh of surfaces) {
-        const overlay = new Mesh(mesh.geometry, xrayMaterials[team]);
-        overlay.morphTargetInfluences = mesh.morphTargetInfluences;
+        const overlay = mesh.isSkinnedMesh ? new SkinnedMesh(mesh.geometry, xrayMaterials[team]) : new Mesh(mesh.geometry, xrayMaterials[team]);
+        if (mesh.isSkinnedMesh) {
+          overlay.bind(mesh.skeleton, mesh.bindMatrix);
+          overlay.boundingSphere = mesh.boundingSphere;
+        } else overlay.morphTargetInfluences = mesh.morphTargetInfluences;
         overlay.matrixAutoUpdate = false;
         overlay.matrix.copy(mesh.matrix);
         overlay.renderOrder = 30;
@@ -166,7 +172,7 @@ export function bindReplay(data, templates, controls, weaponLibrary) {
       selectPlayer(root);
       if (event.detail > 0) button.blur();
     }, { signal: abort.signal });
-    return { root, models, animate, button, outlines, hand, weaponId: null, viewWeapon: null };
+    return { root, models, animate, button, outlines, hand, grip, ground, weaponId: null, viewWeapon: null };
   });
   const playerIndex = new Map(data.players.map((player, index) => [player.id, index]));
   const scoreboard = bindScoreboard(data, playerIndex, options, slot => selectPlayer(players[slot].root));
@@ -175,6 +181,9 @@ export function bindReplay(data, templates, controls, weaponLibrary) {
   function updateWeapon(player, name, side, amount) {
     if (!weaponLibrary) return;
     const id = weaponLibrary.resolve(name, side);
+    const grip = player.grip[side];
+    const mount = grip ?? player.root;
+    if (player.hand.parent !== mount) mount.add(player.hand);
     if (id !== player.weaponId) {
       player.weaponId = id;
       player.hand.clear();
@@ -182,8 +191,14 @@ export function bindReplay(data, templates, controls, weaponLibrary) {
       if (id) Promise.all([weaponLibrary.load(id), weaponLibrary.loadArms()]).then(([model, arms]) => {
         if (!model || player.weaponId !== id || abort.signal.aborted) return;
         const world = model.clone();
-        const category = model.userData.category;
-        world.rotation.y = category === 'knife' ? 1.35 : .62;
+        const { category, bounds } = model.userData;
+        if (player.hand.parent === player.root) world.rotation.y = category === 'knife' ? 1.35 : .62;
+        else {
+          const gripX = MathUtils.lerp(bounds.rear, bounds.front, category === 'long' ? .3 : .28);
+          const gripZ = MathUtils.lerp(bounds.bottom, bounds.top, .3);
+          world.position.set((category === 'long' || category === 'pistol' ? -5 : -2) - gripX,
+            -bounds.lateral, (category === 'long' || category === 'pistol' ? -3 : 0) - gripZ);
+        }
         player.hand.add(world);
         player.viewWeapon = {
           weapon: model.clone(),
@@ -191,6 +206,10 @@ export function bindReplay(data, templates, controls, weaponLibrary) {
         };
         controls.invalidate();
       }).catch(error => console.warn(error.message));
+    }
+    if (grip) {
+      player.hand.position.set(0, 0, 0);
+      return;
     }
     const [stand, crouch] = weaponLibrary.anchors[side === 2 ? 'T' : 'CT'];
     player.hand.position.set(
@@ -396,11 +415,13 @@ export function bindReplay(data, templates, controls, weaponLibrary) {
         rosterList.replaceChildren(...ordered.map(row => players[row[0]].button));
       }
     }
-    for (const [slot, side, hp, x, y, z, yaw, pitch, duck, weapon, , , zoom, , airborne] of frame[1]) {
-      const { root, models, animate, button, hand } = players[slot];
+    for (const row of frame[1]) {
+      const [slot, side, hp, x, y, z, yaw, pitch, duck, weapon, , , zoom, , airborne] = row;
+      const { root, models, animate, button, hand, ground } = players[slot];
       root.visible = root.userData.alive = hp > 0;
       models[2].visible = side === 2;
       models[3].visible = side === 3;
+      for (const marker of ground) marker.visible = root.userData.alive && !airborne;
       const team = side === 2 ? 'T' : 'CT';
       const alive = String(root.userData.alive);
       if (button.dataset.side !== team) button.dataset.side = team;
@@ -409,30 +430,41 @@ export function bindReplay(data, templates, controls, weaponLibrary) {
         const deathTick = roundDeaths.get(slot);
         const death = (tick - deathTick) / data.tickRate;
         if (death >= 0 && death < 1.65) {
-          const row = lastAliveRow(slot, deathTick);
-          if (row) {
+          const lastPose = lastAliveRow(slot, deathTick);
+          if (lastPose) {
             root.visible = true;
-            root.position.set(row[3], row[4], row[5]);
-            root.rotation.z = MathUtils.degToRad(row[6]);
-            updateWeapon(players[slot], '', side, row[8]);
-            animate[side]({ seconds: tick / data.tickRate, speed: 0, duck: row[8], death });
+            root.position.set(lastPose[3], lastPose[4], lastPose[5]);
+            root.rotation.z = MathUtils.degToRad(lastPose[6]);
+            updateWeapon(players[slot], '', side, lastPose[8]);
+            const category = weaponLibrary?.category(lastPose[9], side);
+            animate[side]({ seconds: tick / data.tickRate, speed: 0, duck: lastPose[8], death, category });
           }
         }
         continue;
       }
       const following = followingRows.get(slot);
+      const motion = motionTrack[frameIndex].get(slot);
+      const nextMotion = motionTrack[frameIndex + 1]?.get(slot);
       let amount = duck;
       let lookPitch = pitch;
-      let moveSpeed = 0;
-      if (following?.[1] === side && following[2] > 0 && next[0] - frame[0] <= data.sampleStep * 2 &&
-          Math.hypot(x - following[3], y - following[4], z - following[5]) < 96) {
+      let phase = motion.phase;
+      let vx = motion.vx, vy = motion.vy;
+      if (canInterpolateRow(row, following, next?.[0] - frame[0], data.sampleStep)) {
         root.position.set(MathUtils.lerp(x, following[3], fraction), MathUtils.lerp(y, following[4], fraction),
           MathUtils.lerp(z, following[5], fraction));
         const difference = MathUtils.euclideanModulo(following[6] - yaw + 180, 360) - 180;
         root.rotation.z = MathUtils.degToRad(yaw + difference * fraction);
         amount = MathUtils.lerp(duck, following[8], fraction);
         lookPitch = MathUtils.lerp(pitch, following[7], fraction);
-        moveSpeed = Math.hypot(x - following[3], y - following[4]) * data.tickRate / (next[0] - frame[0]);
+        phase = MathUtils.lerp(phase, nextMotion.phase, fraction);
+        // The velocity estimate at an endpoint is the mean of the adjacent intervals.
+        const ahead = motionTrack[frameIndex + 2]?.get(slot);
+        const endX = ahead && canInterpolateRow(following, ahead.row, ahead.time - nextMotion.time, data.sampleStep) ?
+          (nextMotion.vx + ahead.vx) / 2 : nextMotion.vx;
+        const endY = ahead && canInterpolateRow(following, ahead.row, ahead.time - nextMotion.time, data.sampleStep) ?
+          (nextMotion.vy + ahead.vy) / 2 : nextMotion.vy;
+        vx = MathUtils.lerp((vx + nextMotion.vx) / 2, endX, fraction);
+        vy = MathUtils.lerp((vy + nextMotion.vy) / 2, endY, fraction);
       } else {
         root.position.set(x, y, z);
         root.rotation.z = MathUtils.degToRad(yaw);
@@ -442,7 +474,13 @@ export function bindReplay(data, templates, controls, weaponLibrary) {
       root.userData.weapon = weapon;
       updateWeapon(players[slot], weapon, side, amount);
       root.userData.pitch = MathUtils.degToRad(lookPitch);
-      animate[side]({ seconds: tick / data.tickRate, speed: moveSpeed, duck: amount, airborne });
+      const speed = Math.hypot(vx, vy);
+      root.userData.walkPhase = phase % 1;
+      root.userData.moveSpeed = speed;
+      const category = weaponLibrary?.category(weapon, side);
+      animate[side]({ seconds: tick / data.tickRate, speed, duck: amount, airborne, category,
+        angle: Math.atan2(vy, vx) - root.rotation.z, phase: phase % 1,
+        airTime: (tick - motion.airStart) / data.tickRate, pitch: root.userData.pitch });
       const { shot, reload } = actions.motion(slot, tick, weapon);
       const kick = Math.max(0, 1 - (shot ?? 1) / .15);
       const lowering = Math.sin(Math.PI * Math.min(1, reload ?? 1));
@@ -465,6 +503,7 @@ export function bindReplay(data, templates, controls, weaponLibrary) {
   function showRound(index, requestedTick) {
     roundIndex = index;
     round = data.rounds[index];
+    motionTrack = trackPlayerMotion(round, data.tickRate, data.sampleStep);
     tick = requestedTick ?? round.live;
     currentFrame = null;
     paintedTick = NaN;
@@ -745,6 +784,7 @@ export function bindReplay(data, templates, controls, weaponLibrary) {
       landings.dispose();
       scoreboard.dispose();
       actions.dispose();
+      disposePlayerSkins(group);
       eventResize.disconnect();
       closeEvents();
       rosterList.replaceChildren();

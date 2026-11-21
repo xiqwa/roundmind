@@ -3,7 +3,7 @@ import { CollisionWorld, decodeMesh } from './collision.mjs';
 import { loadOfficialAgents, loadOfficialMap } from './official-map.mjs';
 import { bindReplay, validateReplay } from './replay.mjs';
 import { loadWeaponLibrary, poseWeaponArms } from './weapons.mjs';
-import { prepareAgentMotion } from './motion.mjs';
+import { clonePlayerModel, disposePlayerSkins, prepareAgentMotion, standAtSpawn } from './motion.mjs';
 
 const view = document.querySelector('#view');
 const assetStatus = document.querySelector('#asset');
@@ -140,13 +140,16 @@ function makePlayers(spawns, characters = {}) {
       player.position.set(x, y, z);
       player.rotation.z = THREE.MathUtils.degToRad(heading);
       const shadow = new THREE.Mesh(shadowGeometry, shadowMaterial);
+      shadow.name = 'foot-shadow';
       shadow.position.z = .3;
       const ring = new THREE.Mesh(ringGeometry, ringMaterial);
+      ring.name = 'foot-ring';
       ring.position.z = 1.2;
       const body = new THREE.Group();
       body.name = 'player-body';
-      if (characters[team]) body.add(characters[team].clone());
+      if (characters[team]) body.add(clonePlayerModel(characters[team]));
       player.add(shadow, ring, body);
+      standAtSpawn(player);
       players.add(player);
     }
   }
@@ -362,6 +365,7 @@ async function setup() {
         });
       }
       scene.remove(level, players);
+      disposePlayerSkins(players);
       let previewMaterial;
       level.traverse(mesh => {
         if (!mesh.isMesh) return;
@@ -372,7 +376,7 @@ async function setup() {
       world = newWorld;
       spawns = groundedSpawns;
       level = imported.group;
-      players = makePlayers(spawns, { ...characters, ...imported.characters });
+      players = makePlayers(spawns, { ...imported.characters, ...characters });
       players.visible = !replay;
       scene.add(level, players);
       officialMap = imported;
