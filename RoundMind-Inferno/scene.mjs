@@ -21,8 +21,8 @@ const scope = document.querySelector('#scope');
 const spawnButtons = [...document.querySelectorAll('[data-spawn]')];
 const modeButtons = [...document.querySelectorAll('[data-mode]')];
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xaab9c3);
-scene.fog = new THREE.Fog(0xaab9c3, 1750, 2800);
+scene.background = new THREE.Color(0x9bb8ce);
+scene.fog = new THREE.Fog(0x9bb8ce, 1940, 2800);
 const camera = new THREE.PerspectiveCamera(68, 1, 1, 2800);
 camera.up.set(0, 0, 1);
 const position = new THREE.Vector3();
@@ -237,6 +237,7 @@ async function setup() {
   const povCamera = new THREE.PerspectiveCamera(68, 1, .18, 150);
   const povMount = new THREE.Group();
   const baseViewPosition = new THREE.Vector3();
+  const worldToView = new THREE.Quaternion();
   const sourceFrame = new THREE.Group();
   sourceFrame.quaternion.setFromRotationMatrix(new THREE.Matrix4().set(
     0, -1, 0, 0,
@@ -245,10 +246,9 @@ async function setup() {
     0, 0, 0, 1,
   ));
   povMount.add(sourceFrame);
-  povScene.add(povMount, new THREE.HemisphereLight(0xf7faff, 0xb6a38c, 2.8));
-  const weaponKey = new THREE.DirectionalLight(0xffefe0, 2);
-  weaponKey.position.set(-4, 6, -3);
-  povScene.add(weaponKey);
+  const povAmbient = new THREE.HemisphereLight(0xe5efff, 0xa29686, 1.32);
+  const weaponKey = new THREE.DirectionalLight(0xfff7eb, 1.76);
+  povScene.add(povMount, povAmbient, weaponKey);
   let displayedWeapon = null;
   const lastRenderPosition = new THREE.Vector3();
   const lastRenderRotation = new THREE.Quaternion();
@@ -263,12 +263,15 @@ async function setup() {
   };
   window.addEventListener('resize', resize);
   resize();
-  scene.add(new THREE.HemisphereLight(0xf6faff, 0xb8b5ac, 2.15));
-  const sun = new THREE.DirectionalLight(0xffefda, 2.5);
-  sun.position.set(-450, -200, 900);
-  const fill = new THREE.DirectionalLight(0xdaebff, .85);
-  fill.position.set(650, 370, 380);
-  scene.add(sun, fill);
+  // Inferno light_environment uses Source pitch 63°, yaw 218° and RGB 255/247/235.
+  const elevation = THREE.MathUtils.degToRad(63);
+  const azimuth = THREE.MathUtils.degToRad(218);
+  const sun = new THREE.DirectionalLight(0xfff7eb, 2.55);
+  sun.position.set(-Math.cos(elevation) * Math.cos(azimuth),
+    -Math.cos(elevation) * Math.sin(azimuth), Math.sin(elevation));
+  const skyLight = new THREE.HemisphereLight(0xc3d8ef, 0xb6a490, 1.47);
+  skyLight.position.set(0, 0, 1);
+  scene.add(sun, skyLight);
 
   const packed = document.querySelector('#packed-map');
   const canReplay = location.protocol !== 'file:';
@@ -472,7 +475,7 @@ async function setup() {
     mode = next;
     camera.far = mode === 'walk' ? 2800 : 7300;
     camera.updateProjectionMatrix();
-    scene.fog.near = mode === 'walk' ? 1750 : 3900;
+    scene.fog.near = mode === 'walk' ? 1940 : 4800;
     scene.fog.far = camera.far;
     fallSpeed = 0;
     grounded = false;
@@ -704,6 +707,8 @@ async function setup() {
       }
     }
     if (displayedWeapon && !lens?.scope) {
+      // The view model is drawn in camera space, so transform the map's sunlight too.
+      weaponKey.position.copy(sun.position).applyQuaternion(worldToView.copy(camera.quaternion).invert());
       const { shot, reload } = replay.viewMotion();
       const kick = (1 - Math.min(1, (shot ?? 1) / .16)) ** 2;
       const lower = Math.sin(Math.PI * Math.min(1, reload ?? 1));

@@ -8,7 +8,7 @@
 - 行走时空格跳跃。切到飞行时用 E / Q 升降。Shift 加速。
 - 地图碰撞默认开启，行走和飞行都受墙面与地面阻挡。关闭碰撞后可以飞出去查看地图外围。
 - 点击 T 或 CT 出生点查看该阵营的五个静止人物。
-- 用右侧的「光照」和「饱和度」滑块调整观感。默认亮度 122%，饱和度 100%。
+- 用右侧的「光照」和「饱和度」滑块调整观感。默认亮度 104%，饱和度 100%。
 
 从 `Open-Inferno.cmd` 启动后，可以点击「载入职业样例」打开 FURIA vs Falcons 的 Inferno，或点「导入 .dem」解析本机的 CS2 Inferno 录像。底部可切回合、拖时间轴、播放暂停和变速。左右方向键回退或前进 5 秒。
 
@@ -29,7 +29,7 @@
 
 官方地图包来自 Steam 上 CS2 构建 2000948（补丁 1.42.0.0）的 `game/csgo/maps/de_inferno.vpk`。仓库通过 Git LFS 保存 `assets/Inferno.rmin`。用 Git 检出后可运行 `git lfs pull --include="RoundMind-Inferno/assets/Inferno.rmin"` 取得完整地图包。查看器使用竞技 5v5 布局，打包时依据同版本的地图实体数据排除搭档模式特有的可见路障和封路碰撞。官方 Phoenix 和 SAS 模型及贴图随查看器提供，在预览地图上也可使用。
 
-地图几何按区域和材质合批，贴图随视角加载，渲染分辨率根据帧时间调整。行走时采用较近的绘制距离，飞行时扩大视野。颜色贴图保留最长边 1024 像素，法线贴图最长边 512 像素。灯光和脚下软阴影由查看器近似渲染，门和道具保持导出时的静态状态。Source 2 Viewer 的 glTF 导出没有包含原生烘焙灯光和 3D 天空盒。
+地图几何按区域和材质合批，贴图随视角加载，渲染分辨率根据帧时间调整。行走时采用较近的绘制距离，飞行时扩大视野。颜色贴图保留最长边 1024 像素，法线贴图最长边 512 像素。太阳方向和颜色取自 Inferno 的 `light_environment`，第一人称枪模的受光方向随镜头变化。环境光和脚下软阴影由查看器近似渲染，门和道具保持导出时的静态状态。Source 2 Viewer 的 glTF 导出没有包含原生烘焙灯光和 3D 天空盒。
 
 使用 Python 3 运行 `build-offline.py` 可重建 `Inferno.html`。使用装有 NumPy、Pillow 的 Python 运行 `pack-map.py assets/official .tools/entities.txt assets/Inferno.rmin` 可根据本机的 Source 2 Viewer 导出重建地图包。Three.js 许可见 `vendor/LICENSE`。原版游戏资产保存在本机，用于本机试用。
 
