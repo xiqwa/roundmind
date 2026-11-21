@@ -17,6 +17,7 @@ import webbrowser
 ROOT = Path(__file__).resolve().parent
 PUBLIC = {
     "/", "/Inferno.html", "/assets/Inferno.rmin", "/assets/demo-sample.json.gz", "/assets/inferno-radar.png",
+    "/assets/Inferno-agents.rmin",
 }
 DEMO_LIMIT = 2 * 1024 ** 3
 PARSE_LOCK = Lock()

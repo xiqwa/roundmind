@@ -283,10 +283,10 @@ def tiles(part):
         )
 
 
-def pack(source, entities, out):
-    export = Export(source / "de_inferno.gltf")
-    map_entities = parse_entities(entities)
-    layout = CompetitiveLayout(map_entities)
+def pack(source, entities, out, *, build=2000943, patch=None):
+    export = Export(source / "de_inferno.gltf") if entities is not None else None
+    map_entities = parse_entities(entities) if entities is not None else None
+    layout = CompetitiveLayout(map_entities) if map_entities is not None else None
     textures = {}
     parts = []
     materials = []
@@ -297,10 +297,12 @@ def pack(source, entities, out):
             payload.write(data)
             return span
 
-        collision = write(build_collision([
-            source / "world_physics_physics.gltf", source / "de_inferno_physics.gltf"
-        ], layout))
-        print(f"Collision bytes: {collision[1]:,}", flush=True)
+        collision = None
+        if layout is not None:
+            collision = write(build_collision([
+                source / "world_physics_physics.gltf", source / "de_inferno_physics.gltf"
+            ], layout))
+            print(f"Collision bytes: {collision[1]:,}", flush=True)
 
         def texture(assets, prefix, definition, kind, preserve_alpha=False):
             if definition is None:
@@ -351,32 +353,33 @@ def pack(source, entities, out):
                 span["colors"] = write(colors.tobytes())
             return span
 
-        append_materials(export, "map")
-        batches = defaultdict(list)
+        if export is not None:
+            append_materials(export, "map")
+            batches = defaultdict(list)
 
-        for node, transform in export.nodes():
-            if "matrix" in node and layout.excludes(node, transform, "visual"):
-                continue
-            for part in export.data["meshes"][node["mesh"]]["primitives"]:
-                if part.get("mode", 4) != 4:
-                    raise ValueError("Expected triangle-list primitives")
-                material = part["material"]
-                definition = materials[material]
-                geometry = extract_part(export, part, transform, definition["overlay"])
-                if definition["alpha"] == "BLEND" or definition["overlay"]:
-                    parts.append(write_part(geometry, material))
-                else:
-                    for address, tile in tiles(geometry):
-                        batches[(material, address)].append(tile)
+            for node, transform in export.nodes():
+                if "matrix" in node and layout.excludes(node, transform, "visual"):
+                    continue
+                for part in export.data["meshes"][node["mesh"]]["primitives"]:
+                    if part.get("mode", 4) != 4:
+                        raise ValueError("Expected triangle-list primitives")
+                    material = part["material"]
+                    definition = materials[material]
+                    geometry = extract_part(export, part, transform, definition["overlay"])
+                    if definition["alpha"] == "BLEND" or definition["overlay"]:
+                        parts.append(write_part(geometry, material))
+                    else:
+                        for address, tile in tiles(geometry):
+                            batches[(material, address)].append(tile)
 
-        for (material, _), group in batches.items():
-            positions, normals, uvs, indices, _ = zip(*group)
-            offsets = np.cumsum([0, *(len(pos) for pos in positions[:-1])], dtype=np.uint32)
-            batch = (
-                np.concatenate(positions), np.concatenate(normals), np.concatenate(uvs),
-                np.concatenate([index + offset for index, offset in zip(indices, offsets)]), None,
-            )
-            parts.append(write_part(batch, material))
+            for (material, _), group in batches.items():
+                positions, normals, uvs, indices, _ = zip(*group)
+                offsets = np.cumsum([0, *(len(pos) for pos in positions[:-1])], dtype=np.uint32)
+                batch = (
+                    np.concatenate(positions), np.concatenate(normals), np.concatenate(uvs),
+                    np.concatenate([index + offset for index, offset in zip(indices, offsets)]), None,
+                )
+                parts.append(write_part(batch, material))
 
         agents = {}
         for team in ("T", "CT"):
@@ -401,11 +404,13 @@ def pack(source, entities, out):
                 packed["crouchNormals"] = write(((bend[1].astype("<f4") - geometry[1]) / 127).tobytes())
                 agents[team].append(packed)
 
-        print(f"Competitive filter removed nodes: {layout.skipped}", flush=True)
+        if layout is not None:
+            print(f"Competitive filter removed nodes: {layout.skipped}", flush=True)
         print(f"Textures packed: {len(textures):,}", flush=True)
         manifest = json.dumps({
-            "version": 3, "build": 2000943, "mode": "competitive",
-            "collision": collision, "spawns": get_spawns(map_entities),
+            "version": 3, "build": build, "patch": patch,
+            "mode": "competitive" if layout is not None else "agents",
+            "collision": collision, "spawns": get_spawns(map_entities) if layout is not None else None,
             "textures": textures, "materials": materials, "parts": parts, "agents": agents,
         }, separators=(",", ":"), allow_nan=False).encode()
         with out.with_suffix(".tmp").open("wb") as output:
@@ -422,7 +427,12 @@ def pack(source, entities, out):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("source", type=Path)
-    parser.add_argument("entities", type=Path)
+    parser.add_argument("entities", type=Path, nargs="?")
     parser.add_argument("output", type=Path)
+    parser.add_argument("--agents-only", action="store_true")
+    parser.add_argument("--build", type=int, default=2000943)
+    parser.add_argument("--patch")
     args = parser.parse_args()
-    pack(args.source, args.entities, args.output)
+    if args.agents_only == (args.entities is not None):
+        parser.error("Specify an entity export for a map or --agents-only for a character pack")
+    pack(args.source, args.entities, args.output, build=args.build, patch=args.patch)

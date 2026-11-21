@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { CollisionWorld, decodeMesh } from './collision.mjs';
-import { loadOfficialMap } from './official-map.mjs';
+import { loadOfficialAgents, loadOfficialMap } from './official-map.mjs';
 import { bindReplay, validateReplay } from './replay.mjs';
-import { loadWeaponLibrary, previewWeaponLibrary } from './weapons.mjs';
+import { loadWeaponLibrary } from './weapons.mjs';
 import { prepareAgentMotion } from './motion.mjs';
 
 const view = document.querySelector('#view');
@@ -114,18 +114,6 @@ function makePreview(vertices, indices) {
 
 function makePlayers(spawns, characters = {}) {
   const players = new THREE.Group();
-  const bodyMaterial = {
-    T: new THREE.MeshStandardMaterial({ color: '#b17c4b', roughness: .86 }),
-    CT: new THREE.MeshStandardMaterial({ color: '#527d9b', roughness: .82 }),
-  };
-  const gear = new THREE.MeshStandardMaterial({ color: '#252c31', roughness: .94 });
-  const joints = new THREE.MeshStandardMaterial({ color: '#727263', roughness: .95 });
-  const headGeometry = new THREE.SphereGeometry(8, 12, 8);
-  const torsoGeometry = new THREE.BoxGeometry(14, 22, 25);
-  const vestGeometry = new THREE.BoxGeometry(6, 20, 21);
-  const legGeometry = new THREE.CapsuleGeometry(4.4, 19, 3, 7).rotateX(Math.PI / 2);
-  const armGeometry = new THREE.CapsuleGeometry(3.6, 15, 3, 7).rotateX(Math.PI / 2);
-  const bootGeometry = new THREE.BoxGeometry(12, 8, 6);
   const shadowCanvas = document.createElement('canvas');
   shadowCanvas.width = shadowCanvas.height = 64;
   const shadowContext = shadowCanvas.getContext('2d');
@@ -150,36 +138,14 @@ function makePlayers(spawns, characters = {}) {
       player.userData.team = team;
       player.position.set(x, y, z);
       player.rotation.z = THREE.MathUtils.degToRad(heading);
-      const part = (geometry, material, x, y, z, parent = player) => {
-        const mesh = new THREE.Mesh(geometry, material);
-        mesh.position.set(x, y, z);
-        parent.add(mesh);
-        return mesh;
-      };
-      part(shadowGeometry, shadowMaterial, 0, 0, .3);
-      part(ringGeometry, ringMaterial, 0, 0, 1.2);
+      const shadow = new THREE.Mesh(shadowGeometry, shadowMaterial);
+      shadow.position.z = .3;
+      const ring = new THREE.Mesh(ringGeometry, ringMaterial);
+      ring.position.z = 1.2;
       const body = new THREE.Group();
       body.name = 'player-body';
-      player.add(body);
-      if (characters[team]) {
-        body.add(characters[team].clone());
-      } else {
-        part(torsoGeometry, bodyMaterial[team], 0, 0, 43, body);
-        part(vestGeometry, gear, 6, 0, 45, body);
-        part(headGeometry, team === 'CT' ? gear : joints, 1, 0, 62, body);
-        for (const [direction, side] of [[-1, 'right'], [1, 'left']]) {
-          const leg = new THREE.Group();
-          leg.name = 'leg-' + side;
-          leg.position.set(0, direction * 6.5, 31);
-          part(legGeometry, gear, 0, 0, -13, leg);
-          part(bootGeometry, gear, 2, 0, -27, leg);
-          const arm = new THREE.Group();
-          arm.name = 'arm-' + side;
-          arm.position.set(1, direction * 13.5, 50);
-          part(armGeometry, bodyMaterial[team], 1, 0, -8, arm).rotation.y = -.23;
-          body.add(leg, arm);
-        }
-      }
+      if (characters[team]) body.add(characters[team].clone());
+      player.add(shadow, ring, body);
       players.add(player);
     }
   }
@@ -327,7 +293,22 @@ async function setup() {
   const visual = previewBuffer ? decodeMesh(previewBuffer) : mesh;
   let world = new CollisionWorld(mesh.vertices, mesh.indices);
   let level = makePreview(visual.vertices, visual.indices);
-  let players = makePlayers(spawns);
+  let characters = {};
+  try {
+    const embedded = document.querySelector('#packed-agents');
+    const file = embedded ? new Blob([unpackMesh(embedded)]) :
+      await fetch('assets/Inferno-agents.rmin').then(response => {
+        if (!response.ok) throw new Error('找不到官方角色资源包');
+        return response.blob();
+      });
+    characters = await loadOfficialAgents(file, invalidate);
+    for (const character of Object.values(characters)) prepareAgentMotion(character);
+  } catch (error) {
+    console.warn(error.message);
+  }
+  const previewStatus = Object.keys(characters).length ? '官方 Phoenix / SAS 角色 · 碰撞网格预览' :
+    '碰撞网格预览 · 官方角色资源暂不可用';
+  let players = makePlayers(spawns, characters);
   let officialMap;
   let installingMap = false;
   let replay;
@@ -339,7 +320,7 @@ async function setup() {
   let lastFollowed;
   let followHeading = 0;
   scene.add(level, players);
-  setStatus(assetStatus, '碰撞网格预览 · 原版模型与贴图待导入');
+  setStatus(assetStatus, previewStatus);
   openCache.hidden = false;
   if (canReplay && !autoLoadOfficial) openDemo.hidden = sampleDemo.hidden = false;
 
@@ -387,7 +368,7 @@ async function setup() {
       world = newWorld;
       spawns = groundedSpawns;
       level = imported.group;
-      players = makePlayers(spawns, imported.characters);
+      players = makePlayers(spawns, { ...characters, ...imported.characters });
       players.visible = !replay;
       scene.add(level, players);
       officialMap = imported;
@@ -422,16 +403,11 @@ async function setup() {
         replay = null;
       }
       const templates = Object.fromEntries(players.children.map(model => [model.userData.team, model]));
-      if (!weaponLibrary) {
-        if (!canReplay) {
-          weaponLibrary = previewWeaponLibrary();
-        } else {
-          try {
-            weaponLibrary = await loadWeaponLibrary();
-          } catch (error) {
-            console.warn(error.message);
-            weaponLibrary = previewWeaponLibrary();
-          }
+      if (!weaponLibrary && canReplay) {
+        try {
+          weaponLibrary = await loadWeaponLibrary();
+        } catch (error) {
+          console.warn(error.message);
         }
       }
       replay = bindReplay(data, templates, {
@@ -458,9 +434,10 @@ async function setup() {
       help.hidden = true;
       const readable = data.patch?.length === 5
         ? `${data.patch[0]}.${data.patch.slice(1, 3)}.${data.patch[3]}.${data.patch[4]}` : data.patch;
+      const mapPatch = officialMap && (officialMap.patch ?? (officialMap.build === 2000943 ? '1.41.9.7' : null));
       setStatus(demoStatus, `${data.name} · ${data.rounds.length} 回合` +
-        (data.patch && data.patch !== '14197' ? ` · 录像补丁 ${readable}，地图补丁 1.41.9.7` : '') +
-        (weaponLibrary.preview ? ' · 武器简模' : ''));
+        (mapPatch && readable && readable !== mapPatch ? ` · 录像补丁 ${readable}，地图补丁 ${mapPatch}` : '') +
+        (weaponLibrary ? ' · CS2 官方枪模' : ' · 官方枪模需本机武器资源'));
     } catch (error) {
       setStatus(demoStatus, `加载录像失败 · ${error.message}`, 'error');
     } finally {
@@ -714,7 +691,7 @@ async function setup() {
       displayedWeapon = model;
       sourceFrame.clear();
       if (model) {
-        if (model.arms && !model.weapon.userData.preview) {
+        if (model.arms) {
           model.arms.scale.setScalar(.46);
           model.arms.position.set(-2.5, -22, -9);
           model.arms.traverse(part => {
@@ -759,7 +736,7 @@ async function setup() {
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       await installOfficialMap(await response.blob());
     } catch {
-      if (!officialMap) setStatus(assetStatus, '碰撞网格预览 · 官方地图包暂不可用，可手动导入');
+      if (!officialMap) setStatus(assetStatus, previewStatus + ' · 可导入官方地图包');
     } finally {
       openDemo.hidden = sampleDemo.hidden = false;
     }

@@ -27,11 +27,13 @@
 
 原始 `.dem` 仅在本机解析，浏览器通过 `127.0.0.1` 把文件交给解析器。程序优先使用当前项目的 `.venv`，也可使用同一工作区里已有的 Python 3.11 解析环境。独立部署时在 Python 环境安装 `demoparser2==0.42.1`。没有官方地图包时，启动器可用内置预览地图和完整碰撞网格回放。直接打开 `Inferno.html` 后，可用「导入回放缓存」打开 `parse-demo.py` 生成的 `.json.gz`，也可读取解压后的 `.json`。导入原始录像需要运行启动器。
 
-官方地图包来自本机 CS2 的 `game/csgo/maps/de_inferno.vpk`（构建 2000943，补丁 1.41.9.7）。查看器使用竞技 5v5 布局。打包时依据地图实体数据排除搭档模式的可见路障和默认关闭的封路碰撞。双方各选五个已启用的标准出生点，使用实体的水平坐标和朝向，并依据同版本官方网格贴地。人物使用 CS2 官方 Phoenix 和 SAS 第三人称模型及贴图。
+官方地图包来自 CS2 的 `game/csgo/maps/de_inferno.vpk`。查看器使用竞技 5v5 布局。打包时依据地图实体数据排除搭档模式的可见路障和默认关闭的封路碰撞。双方各选五个已启用的标准出生点，使用实体的水平坐标和朝向，并依据同版本官方网格贴地。官方 Phoenix 和 SAS 第三人称模型及贴图随查看器提供，在预览地图上也可使用。
 
 地图几何按区域和材质合批，贴图随视角加载，渲染分辨率根据帧时间调整。行走时采用较近的绘制距离，飞行时扩大视野。颜色贴图保留最长边 1024 像素，法线贴图最长边 512 像素。灯光和脚下软阴影由查看器近似渲染，门和道具保持导出时的静态状态。Source 2 Viewer 的 glTF 导出没有包含原生烘焙灯光和 3D 天空盒。
 
 使用 Python 3 运行 `build-offline.py` 可重建 `Inferno.html`。使用装有 NumPy、Pillow 的 Python 运行 `pack-map.py assets/official .tools/entities.txt assets/Inferno.rmin` 可根据本机的 Source 2 Viewer 导出重建地图包。Three.js 许可见 `vendor/LICENSE`。原版游戏资产保存在本机，用于本机试用。
+
+用 `python pack-map.py --agents-only assets/official assets/Inferno-agents.rmin` 可根据仓库里的角色导出重建内置角色包。
 
 预览网格只用于绘制。重建时安装 `meshoptimizer@1.0.1` 并运行 `node pack-preview.mjs`，再重建离线 HTML。回放坐标和行走碰撞仍使用完整的 `de_inferno.mesh`。
 
@@ -39,7 +41,7 @@
 
 本机武器素材位于 `assets/official/weapon-library`。其中 `game-files` 来自本机 Steam 的 CS2 `pak01_dir.vpk`，按 VPK 清单核验过文件和大小。目录包含武器模型、刀型、默认材质、皮肤纹理和 Valve 的物品定义。`models` 包含物品表所引用的 66 个武器和装备模型的 glTF 导出，`catalog.json` 记录模型、原始文件和涂装 ID。Valve [Workshop 资源页](https://www.counter-strike.net/workshop/workshopresources)另提供公开的武器几何 ZIP。
 
-`pack-weapons.py` 将官方导出转换到 `assets/weapons`，并打包共享的官方第一人称手臂和手套。网页按 Demo 中每名选手当前装备的武器加载模型。第一人称独立绘制手臂和武器，第三人称按角色右手位置随蹲站移动。无本机模型库时，查看器用简模显示动作和持握位置。
+`pack-weapons.py` 将官方导出转换到 `assets/weapons`，并打包共享的官方第一人称手臂和手套。网页按 Demo 中每名选手当前装备的武器加载模型。第一人称独立绘制手臂和武器，第三人称按角色右手位置随蹲站移动。无本机模型库时，HUD 仍显示录像记录的武器。
 
 ## 验收存档
 

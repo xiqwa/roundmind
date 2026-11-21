@@ -4,17 +4,27 @@ import { decodeMesh } from './collision.mjs';
 const signature = 0x524d494e;
 const textureConcurrency = 6;
 
-export async function loadOfficialMap(file, invalidate) {
+export function loadOfficialMap(file, invalidate) {
+  return loadPack(file, invalidate, 'competitive');
+}
+
+export async function loadOfficialAgents(file, invalidate) {
+  const { characters } = await loadPack(file, invalidate, 'agents');
+  if (!characters.T || !characters.CT) throw new Error('角色包缺少 T 或 CT 模型');
+  return characters;
+}
+
+async function loadPack(file, invalidate, mode) {
   const header = new DataView(await file.slice(0, 8).arrayBuffer());
   if (header.byteLength !== 8 || header.getUint32(0) !== signature) throw new Error('地图包格式无效');
   const length = header.getUint32(4, true);
   if (length < 1 || length > 8_000_000 || 8 + length >= file.size) throw new Error('地图包索引无效');
   const manifest = JSON.parse(await file.slice(8, 8 + length).text());
   if (manifest.version !== 3) throw new Error('请选择支持蹲姿的新版地图包');
-  if (manifest.mode !== 'competitive') throw new Error('请选择更新后的竞技 5v5 地图包');
+  if (manifest.mode !== mode) throw new Error('资源包用途不匹配');
   const base = Math.ceil((8 + length) / 4) * 4;
   const data = await file.slice(base).arrayBuffer();
-  const { build, spawns, materials, textures, parts, agents } = manifest;
+  const { build, patch, spawns, materials, textures, parts, agents } = manifest;
   const group = new THREE.Group();
   const textureCache = new Map();
   const frustum = new THREE.Frustum();
@@ -105,8 +115,31 @@ export async function loadOfficialMap(file, invalidate) {
     }
     characters[team] = character;
   }
-  const [offset, bytes] = manifest.collision;
-  const collision = decodeMesh(data.slice(offset, offset + bytes));
+  let collision;
+  if (mode === 'competitive') {
+    const [offset, bytes] = manifest.collision;
+    collision = decodeMesh(data.slice(offset, offset + bytes));
+  }
+
+  async function loadMaterialTextures(id) {
+    const material = renderMaterials.get(id);
+    const definition = materials[Math.floor(id / 2)];
+    const [map, normalMap] = await Promise.all([
+      definition.color ? readTexture(definition.color, false) : null,
+      definition.normal ? readTexture(definition.normal, true) : null,
+    ]);
+    material.map = map;
+    material.normalMap = normalMap;
+    material.needsUpdate = true;
+    invalidate();
+  }
+
+  if (mode === 'agents') {
+    const ids = Array.from(priorityMaterials);
+    for (let index = 0; index < ids.length; index += textureConcurrency) {
+      await Promise.all(ids.slice(index, index + textureConcurrency).map(loadMaterialTextures));
+    }
+  }
 
   function updateTextures(camera, now) {
     if (now - lastRefresh < 75 || pending >= textureConcurrency || !queuedMaterials.size) return;
@@ -124,19 +157,11 @@ export async function loadOfficialMap(file, invalidate) {
       if (pending >= textureConcurrency) break;
       queuedMaterials.delete(id);
       pending++;
-      const material = renderMaterials.get(id);
-      const definition = materials[Math.floor(id / 2)];
-      const jobs = [];
-      if (definition.color) jobs.push(readTexture(definition.color, false).then(texture => { material.map = texture; }));
-      if (definition.normal) jobs.push(readTexture(definition.normal, true).then(texture => { material.normalMap = texture; }));
-      Promise.allSettled(jobs).then(results => {
-        for (const result of results) if (result.status === 'rejected') console.error(result.reason);
-        material.needsUpdate = true;
+      void loadMaterialTextures(id).catch(error => console.error(error)).finally(() => {
         pending--;
-        invalidate();
       });
     }
   }
 
-  return { group, collision, spawns, build, characters, updateTextures };
+  return { group, collision, spawns, build, patch, characters, updateTextures };
 }

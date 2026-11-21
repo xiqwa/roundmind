@@ -1,5 +1,6 @@
 """Prepare compact browser models from the local official weapon library."""
 
+import argparse
 import io
 import json
 from pathlib import Path
@@ -30,8 +31,8 @@ def properties(block):
     return dict(re.findall(r'^\t{3}"([^"]+)"[ \t]+"([^"\r\n]*)"', block, re.M))
 
 
-def item_aliases():
-    schema = (LIBRARY / "game-files/scripts/items/items_game.txt").read_text(encoding="utf-8-sig")
+def item_aliases(schema_path):
+    schema = schema_path.read_text(encoding="utf-8-sig")
     localization_file = ROOT / ".tools/resource/csgo_english.txt"
     raw = localization_file.read_bytes()
     language = raw.decode("utf-16" if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else "utf-8-sig", errors="replace")
@@ -91,7 +92,7 @@ def hand_anchors():
     return result
 
 
-def pack_weapon(model, ident, source_path):
+def pack_weapon(model, ident, source_path, output=OUTPUT):
     asset = Export(model)
     data = bytearray()
 
@@ -152,7 +153,7 @@ def pack_weapon(model, ident, source_path):
         "/grenade/" in source_path or ident in {"weapon_c4", "weapon_healthshot"}
     ) else "long"
     header = json.dumps({"parts": parts, "materials": materials}, separators=(",", ":")).encode()
-    with (OUTPUT / f"{ident}.rmwp").open("wb") as file:
+    with (output / f"{ident}.rmwp").open("wb") as file:
         file.write(struct.pack("<4sI", b"RMWP", len(header)))
         file.write(header)
         file.write(b"\0" * (-file.tell() % 4))
@@ -161,18 +162,25 @@ def pack_weapon(model, ident, source_path):
 
 
 if __name__ == "__main__":
-    OUTPUT.mkdir(exist_ok=True)
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--exports", type=Path, help="Source 2 Viewer glTF exports with game-relative paths")
+    parser.add_argument("--output", type=Path, default=OUTPUT)
+    parser.add_argument("--items", type=Path, default=LIBRARY / "game-files/scripts/items/items_game.txt")
+    options = parser.parse_args()
+    options.output.mkdir(parents=True, exist_ok=True)
     library = json.loads((LIBRARY / "catalog.json").read_text(encoding="utf-8"))
     models = {}
     for name, relative in library["models"].items():
         ident = Path(name.removesuffix("_c")).stem
-        models[ident] = pack_weapon(LIBRARY / relative, ident, name)
-    arms = LIBRARY / "models" / "weapon_arms" / "model.gltf"
+        model = options.exports / Path(name).with_suffix(".gltf") if options.exports else LIBRARY / relative
+        models[ident] = pack_weapon(model, ident, name, options.output)
+    arms = (options.exports / "weapons/models/shared/arms/weapon_arms.gltf" if options.exports
+            else LIBRARY / "models" / "weapon_arms" / "model.gltf")
     if arms.is_file():
-        models["weapon_arms"] = pack_weapon(arms, "weapon_arms", "weapons/models/shared/arms")
+        pack_weapon(arms, "weapon_arms", "weapons/models/shared/arms", options.output)
         models["weapon_arms"] = "arms"
-    aliases = {name: value for name, value in item_aliases().items() if value in models or value == "team-knife"}
-    (OUTPUT / "catalog.json").write_text(json.dumps({
+    aliases = {name: value for name, value in item_aliases(options.items).items() if value in models or value == "team-knife"}
+    (options.output / "catalog.json").write_text(json.dumps({
         "models": models, "aliases": aliases, "anchors": hand_anchors(),
     }, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"Packed {len(models)} official models and mapped {len(aliases)} names.")

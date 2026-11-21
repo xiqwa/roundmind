@@ -183,7 +183,7 @@ export function bindReplay(data, templates, controls, weaponLibrary) {
         if (!model || player.weaponId !== id || abort.signal.aborted) return;
         const world = model.clone();
         const category = model.userData.category;
-        world.rotation.y = world.userData.preview ? .12 : category === 'knife' ? 1.35 : .62;
+        world.rotation.y = category === 'knife' ? 1.35 : .62;
         player.hand.add(world);
         player.viewWeapon = {
           weapon: model.clone(),
