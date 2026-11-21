@@ -141,8 +141,20 @@ async function loadPack(file, invalidate, mode) {
     }
   }
 
+  function streamVisibleTextures() {
+    for (const id of projectedMaterials) {
+      if (pending >= textureConcurrency) break;
+      if (!queuedMaterials.delete(id)) continue;
+      pending++;
+      void loadMaterialTextures(id).catch(error => console.error(error)).finally(() => {
+        pending--;
+        streamVisibleTextures();
+      });
+    }
+  }
+
   function updateTextures(camera, now) {
-    if (now - lastRefresh < 75 || pending >= textureConcurrency || !queuedMaterials.size) return;
+    if (now - lastRefresh < 75 || !queuedMaterials.size) return;
     lastRefresh = now;
     frustum.setFromProjectionMatrix(cameraProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     projectedMaterials.clear();
@@ -153,14 +165,7 @@ async function loadPack(file, invalidate, mode) {
       const id = mesh.userData.materialId;
       if (queuedMaterials.has(id) && frustum.intersectsSphere(mesh.geometry.boundingSphere)) projectedMaterials.add(id);
     }
-    for (const id of projectedMaterials) {
-      if (pending >= textureConcurrency) break;
-      queuedMaterials.delete(id);
-      pending++;
-      void loadMaterialTextures(id).catch(error => console.error(error)).finally(() => {
-        pending--;
-      });
-    }
+    streamVisibleTextures();
   }
 
   return { group, collision, spawns, build, patch, characters, updateTextures };
