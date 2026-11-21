@@ -25,6 +25,7 @@
 | [roundmind-collector](roundmind-collector/README.md) | 当前项目、指标口径和测试说明；保留原有下载队列与 Windows 下载器 |
 | `demos/test_demo.dem` | 真实 Mirage 样本，可用来试手动导入 |
 | [RoundMind-Inferno](RoundMind-Inferno/README.md) | Inferno 三维回放：官方第一人称动画、体积烟雾、燃烧/闪光/HE/诱饵/C4 与枪火效果 |
+| [RoundMind-Inferno/promo](RoundMind-Inferno/promo/README.md) | 42 秒宣传片成片与 Blender 渲染脚本 |
 | [reference/cs-lens](reference/cs-lens/README.md) | 旧原型、原报告样本、开源调研与 HLTV 取样记录 |
 
 当前验证了 Inferno 和 Mirage。小镇样例有 307 次记录的道具投掷和 305 条带坐标的轨迹，23 回合均可 2D 复盘。阵亡复盘可分开核对静态遮挡与参考烟区。职业片段索引已接入，综合职业对标、精细道具效果、完整团队战术和 AI 教练仍在后续计划中。
