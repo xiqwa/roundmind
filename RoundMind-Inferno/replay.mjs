@@ -832,6 +832,38 @@ export function bindReplay(data, templates, controls, weaponLibrary) {
     collectViewEvents,
     pov,
     toggleView() { setView(view === 'pov' && selected ? 'follow' : 'pov'); },
+    /**
+     * 深链定位：跳到含该 tick 的回合与 tick，选中选手并切换视角。
+     * 找不到的项保持默认状态并写进 problems，不抛错。
+     */
+    openAt({ tick: wantedTick, player: wantedName, view: wantedView, paused = true }) {
+      const problems = [];
+      if (Number.isInteger(wantedTick)) {
+        seekAt(MathUtils.clamp(wantedTick, matchStart, matchEnd));
+        if (Math.floor(tick) !== wantedTick) {
+          problems.push(`Tick ${wantedTick} 不在任何回合内（本场 ${matchStart}–${matchEnd}），已停在第 ${round.number} 回合 Tick ${Math.floor(tick)}`);
+        }
+      } else if (wantedTick !== undefined) {
+        problems.push('tick 参数不是整数，停在第 1 回合开局');
+      }
+      if (wantedName) {
+        const lower = wantedName.toLowerCase();
+        const found = players.find(player => player.root.userData.name === wantedName) ??
+          players.find(player => player.root.userData.name.toLowerCase() === lower);
+        if (found) selectPlayer(found.root);
+        else problems.push(`找不到选手「${wantedName}」，可选：${data.players.map(player => player.name).join('、')}`);
+      }
+      if (wantedView === 'pov' || wantedView === 'follow') setView(wantedView);
+      else if (wantedView) problems.push(`view 参数只支持 pov 或 follow，收到「${wantedView}」`);
+      if (selected && !currentFrame[1].some(row => row[0] === selected.userData.slot && row[2] > 0)) {
+        problems.push(`${selected.userData.name} 在这一刻已阵亡或不在场`);
+      }
+      setPlaying(!paused);
+      return {
+        round: round.number, tick: Math.floor(tick), player: selected?.userData.name ?? null,
+        view: selected ? view : 'free', paused: !playing, problems,
+      };
+    },
     toggleXray,
     freeCamera,
     togglePlayback,

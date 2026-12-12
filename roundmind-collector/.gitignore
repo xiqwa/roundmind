@@ -15,3 +15,6 @@ data/
 data/*
 !data/validation/
 !data/validation/demo-validation.json
+
+# Generated previews and reports built from local demos
+tests/out/

@@ -21,6 +21,12 @@ const spawnButtons = [...document.querySelectorAll('[data-spawn]')];
 const scope = document.querySelector('#scope');
 const trailsToggle = document.querySelector('#grenade-trails');
 let inspectRequested = false;
+// 深链参数：?replay=<slug>&tick=<int>&player=<选手名>&view=pov|follow&paused=1，可加 &embed=1 和 official=1。
+const query = new URLSearchParams(location.search);
+const linkStatus = document.querySelector('#link-status');
+const embed = query.get('embed') === '1';
+document.body.classList.toggle('embed', embed);
+linkStatus.addEventListener('click', () => { linkStatus.hidden = true; });
 const modeButtons = [...document.querySelectorAll('[data-mode]')];
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xaab9c3);
@@ -360,6 +366,7 @@ async function setup() {
     setStatus(demoStatus, label, 'loading');
     try {
       const response = await fetch(url, options);
+      if (response.status === 404) throw new Error('找不到这份录像');
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
       if (replay) {
@@ -400,8 +407,10 @@ async function setup() {
         (data.patch && data.patch !== '14197' ? ` · 录像补丁 ${readable}，地图补丁 1.41.9.7` : '') +
         (weaponLibrary ? '' : ' · 武器模型库暂不可用') +
         (data.version < 3 ? ' · 此录像数据为旧版，没有道具与开火特效；重新导入 .dem 即可生成' : ''));
+      return true;
     } catch (error) {
       setStatus(demoStatus, `加载录像失败 · ${error.message}`, 'error');
+      return false;
     } finally {
       openDemo.disabled = sampleDemo.disabled = false;
       demoInput.value = '';
@@ -501,7 +510,8 @@ async function setup() {
     drag = null;
   });
   canvas.addEventListener('pointerdown', event => {
-    if (event.button !== 0) return;
+    // 内嵌小窗里误点画面不应丢掉深链定位好的视角。
+    if (event.button !== 0 || (embed && replay?.following)) return;
     leaveFollow();
     if (document.pointerLockElement === canvas) return;
     drag = { distance: 0 };
@@ -689,14 +699,14 @@ async function setup() {
     window.requestAnimationFrame(frame);
   }
 
-  if (new URLSearchParams(location.search).has('debug')) {
+  if (query.has('debug')) {
     // Test hook for automated checks; not used by the page itself.
     window.roundmindDebug = { get replay() { return replay; }, get effects() { return effects; }, viewModel, camera };
   }
   showHelp();
   teleport('T');
   window.requestAnimationFrame(frame);
-  if (new URLSearchParams(location.search).has('official') && location.protocol !== 'file:') {
+  if (query.has('official') && location.protocol !== 'file:') {
     setStatus(assetStatus, '正在读取官方地图包…', 'loading');
     try {
       const response = await fetch('assets/Inferno.rmin', { cache: 'no-store' });
@@ -705,6 +715,40 @@ async function setup() {
     } catch (error) {
       setStatus(assetStatus, `官方地图包读取失败 · ${error.message}`, 'error');
     }
+  }
+  await openDeepLink();
+
+  /** 按查询参数加载录像并定位。任何一步不成立都只给出提示，查看器照常可用。 */
+  async function openDeepLink() {
+    const slug = query.get('replay');
+    const show = (text, state) => {
+      linkStatus.hidden = false;
+      setStatus(linkStatus, text, state);
+    };
+    if (slug === null) {
+      if (['tick', 'player', 'view'].some(name => query.has(name))) show('深链缺少 replay 参数，未加载录像', 'error');
+      else if (embed) show('内嵌模式需要 replay 参数才有录像可看', 'error');
+      return;
+    }
+    if (location.protocol === 'file:') return show('深链需要从本机查看器服务（serve.py）打开', 'error');
+    if (!/^[a-z0-9-]{1,80}$/.test(slug)) return show('replay 参数只能包含小写字母、数字和连字符', 'error');
+    show('正在加载录像…', 'loading');
+    if (!await loadReplay(`/replays/${slug}.json.gz`, {}, '正在读取录像…')) {
+      return show(`${demoStatus.textContent}（replay=${slug}）`, 'error');
+    }
+    const tickText = query.get('tick');
+    const located = replay.openAt({
+      tick: tickText === null ? undefined : (/^\d+$/.test(tickText) ? Number(tickText) : NaN),
+      player: query.get('player')?.trim(),
+      view: query.get('view') ?? undefined,
+      paused: query.get('paused') !== '0',
+    });
+    const viewName = { pov: '第一人称', follow: '跟随', free: '自由镜头' }[located.view];
+    const summary = `第 ${located.round} 回合 · Tick ${located.tick}` +
+      (located.player ? ` · ${located.player}` : '') + ` · ${viewName} · ${located.paused ? '已暂停' : '播放中'}`;
+    if (located.problems.length) return show(`${located.problems.join('；')}。当前：${summary}`, 'error');
+    show(`已定位 · ${summary}`, 'ready');
+    window.setTimeout(() => { linkStatus.hidden = true; }, 6000);
   }
 }
 

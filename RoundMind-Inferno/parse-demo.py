@@ -81,6 +81,12 @@ def make_rounds(tables):
         row for row in tables["round_end"]
         if not row["is_warmup_period"] and row["winner"] in ("T", "CT") and row["round"] is not None
     ]
+    # Some demos number `round_end` one ahead of the matching `round_start` (the counter has already
+    # advanced). Trust tick order: an end belongs to the latest start before it.
+    for end in ends:
+        before = [number for tick, number in starts if tick < end["tick"]]
+        if before:
+            end["round"] = before[-1]
     # Older demos flag the first round's start as warmup. Start such a round at its freeze period instead.
     known = {number for _, number in starts}
     for end in ends:
@@ -250,7 +256,7 @@ def parse(input_path, name, any_map=False):
             ] if active else [0, 0, 0, 0, 0]
             crouch = round(min(1, max(0, float(duck))), 3) if active and duck is not None and math.isfinite(duck) else 0
             punch_pitch = punch_yaw = 0
-            if active and punch is not None and len(punch) >= 2 and finite(punch[0], punch[1]):
+            if active and punch is not None and hasattr(punch, "__len__") and len(punch) >= 2 and finite(punch[0], punch[1]):
                 punch_pitch, punch_yaw = round(float(punch[0]), 2), round(float(punch[1]), 2)
             frame[slot] = [
                 slot, int(team), int(hp) if active else 0, *pose, crouch,

@@ -19,6 +19,9 @@ PUBLIC = {
     "/", "/Inferno.html", "/assets/Inferno.rmin", "/assets/demo-sample.json.gz", "/assets/inferno-radar.png",
 }
 DEMO_LIMIT = 2 * 1024 ** 3
+DEFAULT_PORT = 8777
+# 深链录像：/replays/<slug>.json.gz 对应 assets/replays/<slug>.json.gz，slug 只允许小写字母、数字和连字符。
+REPLAY_PATH = re.compile(r"/replays/([a-z0-9-]{1,80})\.json\.gz")
 PARSE_LOCK = Lock()
 
 
@@ -42,20 +45,28 @@ class ViewerHandler(http.server.SimpleHTTPRequestHandler):
         path = urlsplit(self.path).path
         weapon_asset = re.fullmatch(r"/assets/weapons/(catalog\.json|[a-z0-9_]+\.rmwp)", path)
         viewmodel_asset = re.fullmatch(r"/assets/viewmodels/(catalog\.json|[a-z0-9_]+\.glb)", path)
-        if path not in PUBLIC and not weapon_asset and not viewmodel_asset:
+        replay_asset = REPLAY_PATH.fullmatch(path)
+        self.gzip_file = False
+        if path not in PUBLIC and not weapon_asset and not viewmodel_asset and not replay_asset:
             self.send_error(404)
             return None
         if path == "/":
             self.path = "/Inferno.html"
+        elif replay_asset:
+            # 仍是白名单：只映射到 assets/replays/ 下固定格式的文件名，不接受任何路径片段。
+            self.path = f"/assets/replays/{replay_asset[1]}.json.gz"
+        served = urlsplit(self.path).path
+        self.gzip_file = served.endswith(".json.gz") and (ROOT / served.lstrip("/")).is_file()
         return super().send_head()
 
     def guess_type(self, path):
-        if str(path).endswith("demo-sample.json.gz"):
+        if str(path).endswith(".json.gz"):
             return "application/json; charset=utf-8"
         return super().guess_type(path)
 
     def end_headers(self):
-        if urlsplit(self.path).path == "/assets/demo-sample.json.gz" and (ROOT / "assets/demo-sample.json.gz").is_file():
+        # 不发送 X-Frame-Options / frame-ancestors：本机报告页（file:// 等）需要用 iframe 内嵌查看器。
+        if getattr(self, "gzip_file", False):
             self.send_header("Content-Encoding", "gzip")
         super().end_headers()
 
@@ -142,12 +153,29 @@ class ViewerHandler(http.server.SimpleHTTPRequestHandler):
                 shutil.copyfileobj(handle, self.wfile, 256 * 1024)
 
 
+class ViewerServer(http.server.ThreadingHTTPServer):
+    # Windows 上 SO_REUSEADDR 会让两个进程同时绑定同一端口，关掉后才能可靠地发现端口被占用。
+    allow_reuse_address = os.name != "nt"
+
+
+def open_server(port, handler):
+    """固定端口让报告里的深链长期有效；被占用时退回随机端口并在控制台说明。"""
+    try:
+        return ViewerServer(("127.0.0.1", port), handler)
+    except OSError:
+        if not port:
+            raise
+        print(f"端口 {port} 已被占用，改用随机端口；报告里指向 {port} 的深链本次不可用。", file=sys.stderr, flush=True)
+        return ViewerServer(("127.0.0.1", 0), handler)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--no-browser", action="store_true")
+    parser.add_argument("--port", type=int, default=DEFAULT_PORT, help=f"监听端口，默认 {DEFAULT_PORT}；0 为随机端口")
     options = parser.parse_args()
     handler = functools.partial(ViewerHandler, directory=str(ROOT))
-    with http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
+    with open_server(options.port, handler) as server:
         url = f"http://127.0.0.1:{server.server_port}/?official=1"
         print(url, flush=True)
         if not options.no_browser:

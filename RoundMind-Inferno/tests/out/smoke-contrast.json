@@ -1,0 +1,318 @@
+{
+  "kind": "合成测试",
+  "note": "地图碰撞网格是真实的 de_inferno.mesh；烟的落点、时间与观察者朝向是人为摆放的，不对应任何真实比赛中的烟。两个观察位取自 demo-sample.json.gz（FURIA vs Falcons）里选手真实站过的坐标，只为保证位置可站人。透射率为估算（噪声取平均、未计 HE 洞与子弹通道），占比是采样方向占比，不是看见对手的概率。",
+  "map": "de_inferno",
+  "tickRate": 64,
+  "smoke": {
+    "center": {
+      "x": 790.84,
+      "y": 2370.51,
+      "z": 136.03
+    },
+    "startTick": 1000,
+    "endTick": 2408,
+    "endMeasured": true,
+    "filledVoxels": 2600
+  },
+  "cases": {
+    "front": {
+      "label": "眼前烟",
+      "tick": 1640,
+      "feet": {
+        "x": 877.6,
+        "y": 2662.25,
+        "z": 140.08
+      },
+      "duck": 0,
+      "eye": [
+        877.6,
+        2662.25,
+        204.08
+      ],
+      "yawDeg": -106.56,
+      "pitchDeg": 0,
+      "distanceToSmokeCenter": 304.4,
+      "smoke": {
+        "index": 0,
+        "id": "synthetic-1",
+        "status": "ok",
+        "exists": true,
+        "inFov": true,
+        "beforeSurface": true,
+        "centerTransmittance": 0.0036,
+        "centerTransmittanceRange": [
+          0.0041,
+          0.0049
+        ],
+        "affectedFraction": 0.4179,
+        "blockedFraction": 0.3731,
+        "fractionNote": "采样方向占比（周边采样视线中透射率低于阈值的比例），不是看见对手的概率",
+        "phase": "stable",
+        "phaseLabel": "稳定",
+        "endKind": "measured",
+        "endKindLabel": "实测结束",
+        "ageSeconds": 10,
+        "remainingSeconds": 12,
+        "detail": {
+          "filledVoxels": 2600,
+          "bodyVoxels": 4723,
+          "fovVoxels": 4523,
+          "sightChecked": 566,
+          "sightVisible": 398,
+          "raysTouched": 65
+        }
+      },
+      "combined": {
+        "center": {
+          "level": "blocked",
+          "label": "中心方向被烟雾遮住",
+          "transmittance": 0.0036,
+          "surfaceDistance": 850.4
+        },
+        "periphery": {
+          "level": "partial",
+          "label": "周边仍有部分视野",
+          "affectedFraction": 0.4179,
+          "blockedFraction": 0.3731,
+          "samples": 134
+        },
+        "summary": "中心方向被烟雾遮住，周边仍有部分视野"
+      }
+    },
+    "behindWall": {
+      "label": "墙后烟",
+      "tick": 1640,
+      "feet": {
+        "x": 443.33,
+        "y": 2468.13,
+        "z": 202.47
+      },
+      "duck": 0,
+      "eye": [
+        443.33,
+        2468.13,
+        266.47
+      ],
+      "yawDeg": -15.69,
+      "pitchDeg": 0,
+      "distanceToSmokeCenter": 361,
+      "smoke": {
+        "index": 0,
+        "id": "synthetic-1",
+        "status": "ok",
+        "exists": true,
+        "inFov": true,
+        "beforeSurface": false,
+        "centerTransmittance": 1,
+        "centerTransmittanceRange": [
+          1,
+          1
+        ],
+        "affectedFraction": 0,
+        "blockedFraction": 0,
+        "fractionNote": "采样方向占比（周边采样视线中透射率低于阈值的比例），不是看见对手的概率",
+        "phase": "stable",
+        "phaseLabel": "稳定",
+        "endKind": "measured",
+        "endKindLabel": "实测结束",
+        "ageSeconds": 10,
+        "remainingSeconds": 12,
+        "detail": {
+          "filledVoxels": 2600,
+          "bodyVoxels": 4723,
+          "fovVoxels": 4701,
+          "sightChecked": 588,
+          "sightVisible": 0,
+          "raysTouched": 0
+        }
+      },
+      "combined": {
+        "center": {
+          "level": "clear",
+          "label": "中心方向基本不受烟雾影响",
+          "transmittance": 1,
+          "surfaceDistance": 77.2
+        },
+        "periphery": {
+          "level": "none",
+          "label": "周边视野未受影响",
+          "affectedFraction": 0,
+          "blockedFraction": 0,
+          "samples": 134
+        },
+        "summary": "中心方向基本不受烟雾影响，周边视野未受影响"
+      }
+    },
+    "outOfView": {
+      "label": "视野外",
+      "tick": 1640,
+      "feet": {
+        "x": 877.6,
+        "y": 2662.25,
+        "z": 140.08
+      },
+      "duck": 0,
+      "eye": [
+        877.6,
+        2662.25,
+        204.08
+      ],
+      "yawDeg": 73.44,
+      "pitchDeg": 0,
+      "distanceToSmokeCenter": 304.4,
+      "smoke": {
+        "index": 0,
+        "id": "synthetic-1",
+        "status": "ok",
+        "exists": true,
+        "inFov": false,
+        "beforeSurface": false,
+        "centerTransmittance": 1,
+        "centerTransmittanceRange": [
+          1,
+          1
+        ],
+        "affectedFraction": 0,
+        "blockedFraction": 0,
+        "fractionNote": "采样方向占比（周边采样视线中透射率低于阈值的比例），不是看见对手的概率",
+        "phase": "stable",
+        "phaseLabel": "稳定",
+        "endKind": "measured",
+        "endKindLabel": "实测结束",
+        "ageSeconds": 10,
+        "remainingSeconds": 12,
+        "detail": {
+          "filledVoxels": 2600,
+          "bodyVoxels": 4723,
+          "fovVoxels": 0,
+          "sightChecked": 0,
+          "sightVisible": 0,
+          "raysTouched": 0
+        }
+      },
+      "combined": {
+        "center": {
+          "level": "clear",
+          "label": "中心方向基本不受烟雾影响",
+          "transmittance": 1,
+          "surfaceDistance": 152.1
+        },
+        "periphery": {
+          "level": "none",
+          "label": "周边视野未受影响",
+          "affectedFraction": 0,
+          "blockedFraction": 0,
+          "samples": 134
+        },
+        "summary": "中心方向基本不受烟雾影响，周边视野未受影响"
+      }
+    },
+    "dissipating": {
+      "label": "临近消散",
+      "tick": 2400,
+      "feet": {
+        "x": 877.6,
+        "y": 2662.25,
+        "z": 140.08
+      },
+      "duck": 0,
+      "eye": [
+        877.6,
+        2662.25,
+        204.08
+      ],
+      "yawDeg": -106.56,
+      "pitchDeg": 0,
+      "distanceToSmokeCenter": 304.4,
+      "smoke": {
+        "index": 0,
+        "id": "synthetic-1",
+        "status": "ok",
+        "exists": true,
+        "inFov": true,
+        "beforeSurface": true,
+        "centerTransmittance": 0.0092,
+        "centerTransmittanceRange": [
+          0.0079,
+          0.0096
+        ],
+        "affectedFraction": 0.2985,
+        "blockedFraction": 0.1493,
+        "fractionNote": "采样方向占比（周边采样视线中透射率低于阈值的比例），不是看见对手的概率",
+        "phase": "dissipating",
+        "phaseLabel": "临近消散",
+        "endKind": "measured",
+        "endKindLabel": "实测结束",
+        "ageSeconds": 21.875,
+        "remainingSeconds": 0.125,
+        "detail": {
+          "filledVoxels": 2600,
+          "bodyVoxels": 2602,
+          "fovVoxels": 2568,
+          "sightChecked": 514,
+          "sightVisible": 475,
+          "raysTouched": 48
+        }
+      },
+      "combined": {
+        "center": {
+          "level": "blocked",
+          "label": "中心方向被烟雾遮住",
+          "transmittance": 0.0092,
+          "surfaceDistance": 850.4
+        },
+        "periphery": {
+          "level": "small",
+          "label": "周边小部分方向受影响",
+          "affectedFraction": 0.2985,
+          "blockedFraction": 0.1493,
+          "samples": 134
+        },
+        "summary": "中心方向被烟雾遮住，周边小部分方向受影响"
+      }
+    }
+  },
+  "meta": {
+    "estimate": true,
+    "estimateNote": "估算：噪声项取平均值，未计 HE 炸洞与子弹通道，场景遮挡用碰撞网格而非渲染网格；不是逐像素还原",
+    "angleUnit": "度（录像帧原值；查看器内部转成弧度）",
+    "yawConvention": "yaw 0° 朝 +X，逆时针为正",
+    "pitchConvention": "pitch 为正是低头，夹取到 ±1.553 弧度",
+    "eyeHeight": "z + 64 − 18×duck",
+    "eye": [
+      877.6,
+      2662.25,
+      204.08
+    ],
+    "duck": 0,
+    "fovVerticalDeg": 73.74,
+    "fovHorizontalDeg": 106.26,
+    "aspect": 1.7778,
+    "fovSource": "查看器第一人称未开镜：verticalFov(90)",
+    "aspectSource": "离线默认 16:9（查看器取窗口实际比例）",
+    "grid": {
+      "cols": 15,
+      "rows": 9
+    },
+    "samples": 135,
+    "centerSample": "第 0 条为相机中心视线，其余为屏幕空间均匀网格格心",
+    "thresholds": {
+      "affected": 0.5,
+      "blocked": 0.1
+    },
+    "noise": {
+      "treatment": "常数平均值",
+      "mean": 0.6814,
+      "p10": 0.5165,
+      "p90": 0.8467
+    },
+    "march": {
+      "extinction": 0.17,
+      "maxSteps": 90,
+      "minStep": 5,
+      "jitter": "固定半步"
+    },
+    "aliveAssumed": false,
+    "futureNote": "phase / remainingSeconds / endKind 用到了烟的结束 tick，属于答后复盘信息，不能写进暂停题面"
+  }
+}

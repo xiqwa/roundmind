@@ -197,3 +197,16 @@ body.scoped #crosshair{display:none}
 .kill-entry .headshot{display:inline-block;width:12px;height:12px;margin:0 2px;border:2px solid currentColor;border-radius:50%;position:relative;vertical-align:-2px;opacity:.9}
 .kill-entry .headshot::after{content:"";position:absolute;inset:2px;border-radius:50%;background:currentColor}
 .kill-entry .wallbang{font-size:10px;opacity:.8;margin:0 2px}
+/* 深链提示：定位成功几秒后自动收起，参数有问题时一直显示，点击关闭。 */
+.link-status{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:3;max-width:min(560px,calc(100% - 24px));padding:6px 12px;border:1px solid var(--hud-edge);border-radius:8px;background:#101820f0;color:var(--hud-text);font-size:12px;line-height:1.5;overflow-wrap:anywhere;cursor:pointer}
+.link-status[data-state=error]{border-color:#c9776c;color:#ffd0c9}
+/* 内嵌模式（?embed=1）：只留画面、当前选手、播放键和一条时间条，适合 16:9 小窗 iframe。 */
+.embed .left-rail,.embed .right-rail,.embed .help,.embed #kill-feed,.embed .match-hud,.embed .player-money,.embed .event-track,.embed .event-details,.embed #hud-tools,.embed .timeline label{display:none!important}
+.embed .link-status{top:8px;font-size:11px;padding:4px 9px}
+.embed.spectating .timeline{display:flex;align-items:center;gap:8px;padding:4px 10px}
+.embed .timeline-actions{display:contents}
+.embed #seek-demo{flex:1;min-width:0;order:1}
+.embed .timeline-actions output{order:2;margin:0;font-size:11px}
+.embed.spectating .player-hud{bottom:38px;min-height:0;border-radius:6px}
+.embed .player-hud output{min-width:38px;padding:3px 5px;font-size:15px}
+.embed .player-card{width:auto;max-width:60vw;padding:3px 8px}
