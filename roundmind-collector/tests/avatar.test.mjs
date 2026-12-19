@@ -78,6 +78,25 @@ test('Only an explicit kill can create a fallen pose, anchored to the event or l
   assert.deepEqual(frames[2][1][0].slice(3,6),[16,18,3]);
 });
 
+test('Head follows the neck through every stage of a standing or crouched fall',()=>{
+  const rig=makeFieldRig(fieldKit('T'),new THREE.MeshStandardMaterial());
+  const {vest,head}=rig.joints;
+  for(const duck of [0,.5,1]) for(const pitch of [-89,0,89]){
+    const input=row(20,duck);
+    input[7]=pitch;
+    let previous;
+    for(let i=0;i<=64;i++){
+      poseFieldRig(rig,input,{fall:i/64});
+      const neck=new THREE.Vector3(0,0,28.2*vest.scale.z)
+        .applyQuaternion(vest.quaternion).add(vest.position);
+      assert.ok(head.position.distanceTo(neck)<5);
+      if(i===0) assert.equal(head.position.z,64-18*duck);
+      if(previous) assert.ok(head.position.distanceTo(previous)<1.7);
+      previous=head.position.clone();
+    }
+  }
+});
+
 test('Wall between shoulder and camera forces another camera angle',()=>{
   const replay=Object.create(Replay3D.prototype);
   replay.followRay=new THREE.Ray();

@@ -458,11 +458,12 @@ def index():
 
 @app.get('/assets/{name}')
 def asset(name: str):
-    if name not in {'roundmind-icon.png', 'board.jpg', 'studio.css'}:
+    surface = re.fullmatch(r'stone(?:[0-2]-(?:Diffuse|nor_gl|arm)|[34]-Diffuse)\.jpg', name)
+    if not surface and name not in {'roundmind-icon.png', 'board.jpg', 'court.png', 'studio.css', 'font.css'}:
         raise HTTPException(404)
     return FileResponse(
         Path(__file__).with_name('assets') / name,
-        media_type={'board.jpg':'image/jpeg', 'studio.css':'text/css'}.get(name,'image/png'),
+        media_type='image/jpeg' if name.endswith('.jpg') else { 'studio.css':'text/css', 'font.css':'text/css'}.get(name,'image/png'),
         headers={'Cache-Control': 'private, max-age=3600'},
     )
 

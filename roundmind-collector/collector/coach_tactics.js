@@ -246,7 +246,7 @@
         if (this.match !== match || this.routeTag !== token) return;
         this.tactics = data;
         status.textContent = (data.map_name_zh || data.map) + ' · ' + data.replay_coverage.label +
-          '。阵型和打法是可能的解释。点击时间可以核对原始采样。';
+          '。阵型为推测，可点时间回看。';
         const body = el('tactics-match-body');
         body.replaceChildren();
         for (const r of data.rounds) {
@@ -257,11 +257,16 @@
           const tick = t?.evidence?.demo_record?.plant_tick;
           if (tick != null) line.append(this.jump({round:r.round,tick},null,'下包'));
           if (ct?.snapshot_12s?.tick != null) line.append(this.jump({round:r.round,tick:ct.snapshot_12s.tick},null,'防守快照'));
+          const alternatives=fold('其他可能的打法');
+          const summary=[];
           for (const [side, obj] of [['T',t],['CT',ct]]) {
             if (!obj) continue;
-            line.append(note(side + ' · ' + (obj.economy?.label_zh || '经济未知') + ' · 推断置信度' +
-              confidence(obj.confidence_level) + '　' + (obj.alternative_hypothesis || '样本有限，保留其他可能。')));
+            summary.push(side + ' ' + (obj.economy?.label_zh || '经济未知') + ' · 置信度' +
+              confidence(obj.confidence_level));
+            if(obj.alternative_hypothesis) alternatives.append(note(side+' · '+obj.alternative_hypothesis));
           }
+          if(summary.length) line.append(note(summary.join('　/　')));
+          if(alternatives.childElementCount>1) line.append(alternatives);
           for (const util of seq(r.utility_lineups?.items).filter(x => x.status === 'matched')) {
             const rec = util.evidence?.demo_record;
             if (rec?.landing_tick != null) line.append(this.jump({round:r.round,tick:rec.landing_tick},
@@ -346,8 +351,14 @@
         }
         target.append(group);
       }
-      el('tactics-kb-status').textContent = book.name_zh + ' · ' + count + ' 条符合条件 · ' +
-        (book.geometry_basis_note || '点位为近似估计，需回看实际落点。');
+      el('tactics-kb-status').textContent = book.name_zh + (count
+        ? ' · ' + count + ' 条 · 点位仅供参考，请回看实际落点。'
+        : ' · 未找到匹配条目，请调整筛选条件。');
+      if(book.geometry_basis_note){
+        const basis=fold('点位来源与校准方法');
+        basis.append(note(book.geometry_basis_note));
+        target.append(basis);
+      }
     }
   }
   window.CoachAndTacticsView = CoachAndTacticsView;

@@ -63,48 +63,55 @@
   .active-row{background:rgba(33,230,170,.08)}.kbd-hint{display:block;margin:6px 0;font-size:12px;color:var(--muted)}
   @media(max-width:640px){.feature-row{grid-template-columns:1fr}.feature-val{text-align:left}}
 </style>
+<link rel="stylesheet" href="/assets/font.css">
 <link rel="stylesheet" href="/assets/studio.css">
 <main class="studio">
 <header class="app-header">
-  <img class="app-logo" src="/assets/roundmind-icon.png" alt="">
-  <div class="app-brand"><h1>RoundMind</h1><div class="app-kicker">CS2 REPLAY</div></div>
+  <a class="app-brand" id="brand-home" href="#home"><svg class="app-logo" viewBox="0 0 40 40" fill="#94efcd" stroke="#1e1e1f" stroke-width="1.25" aria-hidden="true"><path transform="rotate(0 20 20)" d="M6.25 7.72A18.45 18.45 0 0 1 18.4 1.62L28.64 11.86H10.4Z"/><path transform="rotate(45 20 20)" d="M6.25 7.72A18.45 18.45 0 0 1 18.4 1.62L28.64 11.86H10.4Z"/><path transform="rotate(90 20 20)" d="M6.25 7.72A18.45 18.45 0 0 1 18.4 1.62L28.64 11.86H10.4Z"/><path transform="rotate(135 20 20)" d="M6.25 7.72A18.45 18.45 0 0 1 18.4 1.62L28.64 11.86H10.4Z"/><path transform="rotate(180 20 20)" d="M6.25 7.72A18.45 18.45 0 0 1 18.4 1.62L28.64 11.86H10.4Z"/><path transform="rotate(225 20 20)" d="M6.25 7.72A18.45 18.45 0 0 1 18.4 1.62L28.64 11.86H10.4Z"/><path transform="rotate(270 20 20)" d="M6.25 7.72A18.45 18.45 0 0 1 18.4 1.62L28.64 11.86H10.4Z"/><path transform="rotate(315 20 20)" d="M6.25 7.72A18.45 18.45 0 0 1 18.4 1.62L28.64 11.86H10.4Z"/></svg><h1>RoundMind</h1></a>
+  <nav class="app-nav" aria-label="主导航">
+    <a href="#home" aria-current="location">比赛库</a>
+    <button type="button" data-module="results" disabled>数据</button>
+    <button type="button" data-module="replay" disabled>回放</button>
+    <button type="button" data-module="coach" title="教练报告 · 选手位置定位与短板诊断" disabled>选手</button>
+    <a href="#tactics" id="nav-tactics" title="地图战术">战术</a>
+    <details class="nav-more" id="nav-more">
+      <summary>更多<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9L12 15L18 9"/></svg></summary>
+      <div class="nav-menu">
+        <button type="button" data-module="combat" disabled>个人与团队</button>
+        <button type="button" data-module="aim" disabled>枪法与对枪</button>
+        <button type="button" data-module="utility" disabled>道具分析</button>
+        <a href="#inferno-library">Inferno 点位库</a>
+        <a href="#professional-catalog">职业比赛</a>
+        <a href="#map-support">地图资源</a>
+        <a href="#agent">AI 助手</a>
+      </div>
+    </details>
+  </nav>
+  <div class="desk-bar"><span id="desk-label" class="sr-only">比赛库</span><span id="desk-match">本机分析</span></div>
 </header>
-<nav class="app-nav" aria-label="主导航">
-  <span>工作台</span>
-  <a href="#home" aria-current="location">比赛中心</a>
-  <a href="#tactics" id="nav-tactics">地图战术</a>
-  <a href="#inferno-library">Inferno 点位库</a>
-  <span>本场复盘</span>
-  <button type="button" data-module="results" disabled>比赛数据</button>
-  <button type="button" data-module="coach" disabled>位置与短板</button>
-  <button type="button" data-module="replay" disabled>回放室</button>
-  <button type="button" data-module="combat" disabled>个人与团队</button>
-  <button type="button" data-module="aim" disabled>枪法与对枪</button>
-  <button type="button" data-module="utility" disabled>道具实验室</button>
-  <span>更多</span>
-  <a href="#professional-catalog">职业比赛</a><a href="#agent">AI 助手</a><a href="#map-support">地图资源</a>
-</nav>
-<div class="desk-bar"><strong id="desk-label">比赛中心</strong><span id="desk-match">本机分析</span></div>
 <section id="home" class="active-screen">
-  <div class="eyebrow">ROUND REVIEW　 /　 01</div>
-  <h2>从一个回合开始<span>.</span></h2>
-  <p class="hero-copy">选中你的名字，回看一次漂亮的配合，再找一个能改的细节。</p>
-  <form class="dropzone" id="import-form">
-    <label for="demo" class="choose-demo">＋　选择录像<input id="demo" type="file" accept=".dem" multiple></label>
-    <button id="submit">开始分析</button>
-    <span id="picked-demo">也可将 .dem 文件拖到这里</span>
-  </form>
-  <p class="privacy-note">录像在本机解析，支持批量导入和离线复盘。</p>
+  <div class="welcome">
+    <h2 id="shelf-heading" class="ts-title">导入比赛录像</h2>
+    <p id="shelf-meta">拖入 CS2 的 .dem 文件，在本机分析整场比赛。</p>
+    <form class="dropzone" id="import-form">
+      <button id="shelf-play" class="ts-button" type="button" hidden><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4L20 12L6 20Z"/></svg>看回放</button>
+      <label for="demo" class="choose-demo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4V20M4 12H20"/></svg>导入录像<input id="demo" type="file" accept=".dem" multiple></label>
+      <button type="submit" class="ts-button" id="submit" hidden>开始分析</button>
+      <span id="picked-demo"></span>
+    </form>
+  </div>
   <p id="status" class="status" role="status"></p>
   <progress id="import-progress" aria-label="导入进度" hidden></progress>
   <ul id="import-results" hidden></ul>
 </section>
 <section id="matches" class="active-screen">
-  <h2>我的比赛</h2>
-  <div class="toolbar">
-    <label>搜索比赛<input id="match-search" type="search" placeholder="文件名、地图或选手"></label>
-    <label>地图<select id="match-map"><option value="">全部</option></select></label>
-    <label>缓存日期<input id="match-date" type="date"></label>
+  <div class="library-head"><h2>我的比赛</h2>
+    <div class="library-search"><input id="match-search" type="search" aria-label="搜索比赛" placeholder="搜索地图、选手或文件">
+    <details class="filter-menu"><summary><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7H8M12 7H21M3 17H13M17 17H21M8 5H12V9H8ZM13 15H17V19H13Z"/></svg>筛选</summary><div class="filter-sheet">
+      <label>地图<select id="match-map"><option value="">全部</option></select></label>
+      <label>录入日期<input id="match-date" type="date"></label>
+      <button type="button" id="reset-search">清除筛选</button>
+    </div></details></div>
   </div>
   <p id="library-status" class="status" role="status"></p>
   <div id="match-list" class="match-list"></div>
@@ -117,8 +124,25 @@
   <p><small>“资源可用”只代表对应地图文件可加载；“真实 Demo 验证”才代表解析、统计和回放已经用实际录像完整跑通。</small></p>
 </section>
 <section id="results" hidden>
-  <h2 id="match"></h2>
-  <p class="lead">点选手旁的「复盘」，看位置倾向、做得好的回合和可以再练的细节。</p>
+  <div class="match-heading"><div><h2 id="match"></h2><p id="match-detail"></p></div>
+    <div class="match-actions"><button type="button" id="open-replay" class="ts-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4L20 12L6 20Z"/></svg>看回放</button>
+    <button type="button" id="open-coach">选手分析</button></div>
+  </div>
+  <div id="filters">
+    <label>玩家<select id="player"></select></label>
+    <label>武器<select id="weapon"></select></label>
+    <label>阵营<select id="side"><option value="">全部</option><option>T</option><option>CT</option></select></label>
+    <label>回合<select id="round_number"></select></label>
+  </div>
+<p id="stats-status" class="status" role="status"></p>
+  <div class="scroll" tabindex="0" aria-label="枪法统计表"><table><thead><tr><th>玩家</th><th>回合</th><th>K</th><th>D</th><th>K/D</th><th>ADR</th><th>爆头率</th><th>首杀</th><th>首死</th><th>开枪</th><th>开枪平均速度</th></tr></thead><tbody id="stats"></tbody></table></div>
+  <details id="match-more"><summary>更多分析与时间轴</summary><div class="match-tools">  <button type="button" id="open-timeline">查看回合时间轴</button>
+  <button type="button" id="open-c4">C4 时间轴</button>
+  <button type="button" id="open-combat">个人与队伍分析</button>
+  <button type="button" id="open-aim">枪法与对枪复盘</button>
+  <button type="button" id="open-tactics">本场地图战术</button>
+  <a class="section-link" href="#utility">跳到道具实验室</a>
+  <p id="match-source"></p></div></details>
   <details id="quality"><summary>Demo 数据覆盖</summary><p id="quality-status" role="status"></p></details>
   <details id="history"><summary>同选手跨场枪法</summary>
     <p>沿用选手、枪械和阵营，按比赛分别列出最近 20 份缓存中的记录。</p>
@@ -126,24 +150,8 @@
     <div class="scroll"><table><thead><tr><th>比赛</th><th>地图</th><th>参赛回合</th><th>K / D</th><th>ADR</th><th>爆头率</th></tr></thead><tbody id="history-rows"></tbody></table></div>
   </details>
   <details id="review-queue"><summary>本场训练清单</summary><p id="review-status" role="status"></p><ul id="review-items"></ul></details>
-  <div id="filters">
-    <label>玩家<select id="player"></select></label>
-    <label>武器<select id="weapon"></select></label>
-    <label>阵营<select id="side"><option value="">全部</option><option>T</option><option>CT</option></select></label>
-    <label>回合<select id="round_number"></select></label>
-  </div>
-  <button type="button" id="open-timeline">查看回合时间轴</button>
-  <button type="button" id="open-c4">C4 时间轴</button>
-  <button type="button" id="open-replay">打开 2D 复盘</button>
-  <button type="button" id="open-combat">个人与队伍分析</button>
-  <button type="button" id="open-aim">枪法与对枪复盘</button>
-  <button type="button" id="open-coach">教练报告 · 位置与短板</button>
-  <button type="button" id="open-tactics">本场地图战术</button>
-  <a class="section-link" href="#utility">跳到道具实验室</a>
-  <p id="match-source"></p><p id="stats-status" class="status" role="status"></p>
-  <div class="scroll" tabindex="0" aria-label="枪法统计表"><table><thead><tr><th>玩家</th><th>回合</th><th>K</th><th>D</th><th>K/D</th><th>ADR</th><th>爆头率</th><th>首杀</th><th>首死</th><th>开枪</th><th>开枪平均速度</th></tr></thead><tbody id="stats"></tbody></table></div>
   <div id="arsenal-chart" class="arsenal-chart" aria-label="筛选结果的武器击杀分布"></div>
-  <details open><summary>武器击杀、伤害与命中部位</summary><div id="breakdown"></div></details>
+  <details><summary>武器击杀、伤害与命中部位</summary><div id="breakdown"></div></details>
   <details><summary>统计口径与来源</summary><p>只统计有冻结结束和胜负的回合，从冻结结束到回合结束。击杀计敌方击杀，死亡含自杀、队杀和环境死亡。K/D 为击杀除以死亡。ADR 为对敌生命伤害除以参赛回合，含道具且排除护甲伤害。已知此前血量时，扣除致死过量伤害。爆头率为爆头击杀除以敌方击杀。首杀为整回合第一起敌方击杀，首死为该事件的受害者。</p><p>选武器后，死亡按对方使用的武器筛选，ADR 分母仍是筛选后的参赛回合。平均开枪速度为有速度采样的枪械开火事件中，水平速度的平均值（单位/秒）。没有分母或样本的指标显示为不可计算。Demo 伤害事件无法可靠与单发子弹一一对应，命中率暂不展示。</p></details>
 </section>
 <section id="inferno-library">
@@ -161,7 +169,7 @@
 </section>
 <section id="professional-catalog"><h2>职业比赛目录</h2><p id="catalog-status" role="status">正在读取本机目录…</p><ul id="catalog-rows"></ul></section>
 <section id="agent">
-  <h2>AI Agent</h2><p>连接兼容 OpenAI Chat Completions 的模型中转站，调整推理强度后开始对话。API Key 仅保存在此 Windows 用户的本机浏览器存储中。</p>
+  <h2>AI 助手</h2><p>连接兼容 OpenAI Chat Completions 的服务后即可提问。密钥保存在当前 Windows 用户的浏览器中，发送消息时用于访问所选服务。</p>
   <div class="agent-layout">
     <aside class="agent-settings">
       <h3>模型连接</h3>
@@ -175,20 +183,20 @@
       <small>首次使用前，请确认中转站提供 Chat Completions 地址并允许桌面端请求。强度通过推理参数传递，具体支持情况取决于中转站。</small>
     </aside>
     <div class="agent-chat">
-      <div id="agent-messages" class="agent-messages" aria-live="polite"><div class="agent-message assistant">你好，我是 RoundMind AI Agent。可以直接提问；后续可把比赛分析数据作为上下文接入。</div></div>
+      <div id="agent-messages" class="agent-messages" aria-live="polite"><div class="agent-message assistant">想复盘哪个回合？把当时的站位、交火经过和疑问写在这里。助手不会自动读取比赛录像。</div></div>
       <div class="agent-compose"><textarea id="agent-input" placeholder="输入消息…（Enter 发送，Shift+Enter 换行）"></textarea><button id="agent-send" type="button">发送</button></div>
       <p id="agent-status" class="agent-status" role="status"></p>
     </div>
   </div>
 </section>
 <section id="coach" hidden>
-  <h2>教练报告 · 位置与短板</h2>
+  <h2>选手分析</h2>
   <div class="toolbar">
-    <label>诊断选手<select id="coach-player" aria-label="选择要诊断职业位置与短板的选手"></select></label>
+    <label>选手<select id="coach-player" aria-label="选择要诊断职业位置与短板的选手"></select></label>
     <button type="button" id="coach-refresh">刷新报告</button>
   </div>
   <div id="coach-role-panel" class="subpanel" role="region" aria-label="选手位置定位与短板诊断">
-    <h3>选手位置定位与短板诊断</h3>
+
     <p id="coach-role-status" class="status" role="status" aria-live="polite"></p>
     <div id="coach-roster-roles"></div>
     <div id="coach-role-card"></div>
@@ -206,35 +214,38 @@
   </div>
 </section>
 <section id="tactics">
-  <h2>地图战术 · 本场识别与公共战术库</h2>
-  <div id="tactics-match-panel" class="subpanel" role="region" aria-label="本场地图战术识别">
-    <h3>本场回合战术识别</h3>
-    <p id="tactics-match-status" class="status" role="status" aria-live="polite">导入或打开一场本机比赛后，可在此查看逐回合攻防战术识别与回放证据。</p>
+  <div class="section-heading"><h2>地图战术</h2>
+    <div class="switcher" id="tactics-switch"><button type="button" data-panel="match" aria-pressed="false" disabled>本场回合</button><button type="button" data-panel="kb" aria-pressed="true">战术库</button></div></div>
+  <div hidden id="tactics-match-panel" class="subpanel" role="region" aria-label="本场地图战术识别">
+
+    <p id="tactics-match-status" class="status" role="status" aria-live="polite"></p>
     <div id="tactics-match-body"></div>
   </div>
   <div id="tactics-kb-panel" class="subpanel" role="region" aria-label="公共地图战术知识库">
-    <h3>CS2 地图战术知识库</h3>
+
     <div class="toolbar">
       <label>地图<select id="tactics-map-select"><option value="">加载中…</option></select></label>
       <label>阵营<select id="tactics-side-filter"><option value="">全部</option><option value="T">T 进攻</option><option value="CT">CT 防守</option></select></label>
       <label>战术分类<select id="tactics-category-filter"><option value="">全部类型</option><option value="默认">默认控图</option><option value="爆弹">爆弹进攻</option><option value="防守">防守站位</option><option value="回防">回防残局</option><option value="经济">经济局 / 手枪局</option><option value="道具">关键道具</option><option value="时机">到位时间</option><option value="点位">地图点位</option></select></label>
       <label>搜索词条<input id="tactics-search" type="search" placeholder="包点、道具或战术名"></label>
-      <button type="button" id="tactics-refresh">刷新战术库</button>
+      <button type="button" id="tactics-refresh">刷新</button>
     </div>
-    <p id="tactics-kb-status" class="status" role="status" aria-live="polite">点击导航栏「地图战术」或刷新按钮加载战术知识库。</p>
+    <p id="tactics-kb-status" class="status" role="status" aria-live="polite">选择地图查看战术。</p>
     <div id="tactics-kb-body"></div>
   </div>
 </section>
 <section id="utility" hidden>
-  <h2>道具实验室</h2>
+  <h2>道具分析</h2>
   <p id="utility-status" role="status"></p>
   <div id="utility-results" hidden>
+    <div class="toolbar" role="group" aria-label="道具筛选与复盘">
     <label>道具类型<select id="utility-type"><option value="">全部</option><option value="smokegrenade">烟雾弹</option><option value="flashbang">闪光弹</option><option value="fire">燃烧弹 / 燃烧瓶</option><option value="hegrenade">高爆手雷</option><option value="decoy">诱饵弹</option></select></label>
-    <button type="button" id="open-utility">查看道具时间轴</button>
-    <button type="button" id="open-throws">查看投掷证据卡</button>
+    <button type="button" id="open-utility">道具时间轴</button>
+    <button type="button" id="open-throws">投掷证据卡</button>
     <button type="button" id="open-coordination">多人道具配合</button>
+    </div>
     <div class="scroll"><table><thead><tr><th>道具</th><th>投掷</th><th>爆开 / 生效</th><th>对敌 HP 伤害</th><th>同阵营 HP 伤害</th><th>敌闪次数</th><th>队闪次数</th><th>自闪次数</th><th>敌闪时长合计</th></tr></thead><tbody id="utility-stats"></tbody></table></div>
-    <p><small>沿用上方的玩家、阵营和回合筛选。伤害按录像记录的武器归类。受闪次数按事件计，同一个人可多次受闪。关系未知的受闪保留在时间轴。时长为事件报告秒数之和，重叠时间未去重。</small></p>
+    <p><small>伤害按录像记录的武器归类。受闪次数按事件计，同一个人可多次受闪。关系未知的受闪保留在时间轴。时长为事件报告秒数之和，重叠时间未去重。</small></p>
   </div>
   <div id="throws-panel" hidden><p id="throws-status" role="status"></p><ul id="throws-rows"></ul>
     <details id="lineups" hidden><summary>Inferno A/B 点位库</summary><p id="lineups-status" role="status"></p><ul id="lineups-rows"></ul></details>
@@ -247,7 +258,7 @@
   <p id="coordination-status" role="status"></p>
   <p id="coordination-totals"></p>
   <div class="scroll"><table><thead><tr><th>回合 / tick</th><th>组合</th><th>参与玩家</th><th>观察结果与证据</th></tr></thead><tbody id="coordination-rows"></tbody></table></div>
-  <details><summary>匹配口径</summary><p>沿用上方的玩家、阵营和回合筛选。闪后交火按录像报告的受闪时段配对，同 tick 只表明共现。双闪要求同队不同投掷者在 1.5 秒内影响同一对手。烟火要求同队不同投掷者的落点相距最多 300 单位，生效相隔最多 3 秒且时段重叠。双雷按 1 秒、350 单位匹配，伤害只计同 tick 唯一关联的爆点。这些组合可用于回看投掷、推进和跟枪时机。</p></details>
+  <details><summary>匹配口径</summary><p>闪后交火按录像报告的受闪时段配对，同 tick 只表明共现。双闪要求同队不同投掷者在 1.5 秒内影响同一对手。烟火要求同队不同投掷者的落点相距最多 300 单位，生效相隔最多 3 秒且时段重叠。双雷按 1 秒、350 单位匹配，伤害只计同 tick 唯一关联的爆点。这些组合可用于回看投掷、推进和跟枪时机。</p></details>
 </section>
 <section id="timeline" hidden>
   <h2 tabindex="-1" id="timeline-title">回合时间轴</h2>
@@ -259,10 +270,12 @@
 </section>
 <section id="combat" hidden>
   <h2 id="combat-title" tabindex="-1">个人与队伍分析</h2>
+  <div class="toolbar" role="group" aria-label="队伍与选手筛选">
   <label>队伍<select id="combat-team"></select></label>
   <label>玩家<select id="combat-player"></select></label>
   <label>阵营<select id="combat-side"><option value="">全部</option><option value="T">T</option><option value="CT">CT</option></select></label>
   <label>回合<select id="combat-round"></select></label>
+  </div>
   <p id="combat-status" role="status"></p>
   <div id="combat-report" hidden>
     <h3>队伍汇总</h3>
@@ -280,12 +293,14 @@
     <div class="scroll"><table><thead><tr><th>玩家</th><th>参赛回合</th><th>KAST</th><th>首杀 / 首死</th><th>获回击 / 可识别阵亡</th><th>回击击杀</th><th>最近队友距离</th><th>闪光铺垫击杀</th><th>接闪击杀</th><th>游戏闪光助攻</th></tr></thead><tbody id="combat-players"></tbody></table></div>
     <p><small>距离是阵亡 tick 最近存活队友的三维直线距离中位数，括号是有距离的样本数。队伍行统计完整阵容。闪光窗口按录像记录的受闪时长推算。</small></p>
     <h3>回合证据</h3>
+    <div class="toolbar" role="group" aria-label="交火筛选与排序">
     <label>只看<select id="combat-kind">
       <option value="">全部敌方击杀</option><option value="opening">首杀</option><option value="trade">5 秒内有回击</option>
       <option value="no-trade">未记录到回击</option>
       <option value="position">有队友距离</option><option value="flash">闪光窗口内的枪杀</option><option value="flash-assist">游戏闪光助攻</option>
     </select></label>
     <label>排序<select id="combat-sort"><option value="">按回合</option><option value="distance">最近队友距离从远到近</option></select></label>
+    </div>
     <p id="combat-evidence-status"></p>
     <div class="scroll"><table><thead><tr><th>回合 / tick</th><th>交火</th><th>最近存活队友</th><th>队友回击</th><th>闪光证据</th><th>复盘</th></tr></thead><tbody id="combat-evidence"></tbody></table></div>
     <details><summary>统计口径</summary><p>KAST 为有敌方击杀、游戏助攻、存活或获回击至少一项的参赛回合占比。回合结果覆盖不全时显示已确认的样本数。获回击指阵亡后 5 秒内，且在同一回合中，原击杀者被队友击杀。一次回击可以对应多次阵亡，回击击杀按唯一击杀事件计数。首杀后胜率只在取得首杀的回合计算。</p></details>
@@ -297,7 +312,7 @@
   <div id="aim-report" hidden>
     <h3>开枪与伤害配对</h3>
     <div class="scroll"><table><thead><tr><th>枪械</th><th>开枪关联伤害</th><th>伤害配对覆盖</th><th>别名关联</th><th>分段首枪关联</th><th>首枪速度中位数</th><th>对敌伤害部位</th></tr></thead><tbody id="aim-weapons"></tbody></table></div>
-    <p><small>沿用上方的玩家、武器、阵营和回合筛选。配对依据同回合、同 tick、同玩家和阵营中唯一的兼容枪型。未关联的开枪不能据此判定为打空。</small></p>
+    <p><small>配对依据同回合、同 tick、同玩家和阵营中唯一的兼容枪型。未关联的开枪不能据此判定为打空。</small></p>
     <h3>对枪汇总</h3>
     <div class="scroll"><table><thead><tr><th>玩家</th><th>交火段</th><th>先打伤 / 先受伤</th><th>双方同 tick / 起手未知</th><th>直接胜 / 负</th><th>互相击杀</th><th>其他阵亡打断</th><th>只见伤害</th></tr></thead><tbody id="aim-players"></tbody></table></div>
     <label>交火结果<select id="aim-outcome"><option value="">全部</option><option value="decided">直接胜负</option><option value="interrupted">其他阵亡打断</option><option value="damage_only">只见伤害</option></select></label>
@@ -314,32 +329,49 @@
   </div>
 </section>
 <section id="replay" hidden>
-  <div class="replay-heading">
-    <h2 id="replay-title" tabindex="-1">回合复盘</h2>
-    <p id="replay-status" role="status"></p>
-    <button type="button" id="replay-fullscreen">全屏回放</button>
-  </div>
+  <h2 id="replay-title" tabindex="-1" class="sr-only">回合复盘</h2>
+  <p id="replay-status" role="status"></p>
   <div id="replay-controls" class="replay-controls" hidden>
     <div class="replay-pickers">
-    <label>回合<select id="replay-round"></select></label>
-    <label>2D 轨迹<select id="replay-trails"><option value="">关闭</option><option value="T">T 方</option><option value="CT">CT 方</option><option value="both">双方</option></select></label>
-    <label>关键事件<select id="replay-moment"></select></label>
-    <label>关注玩家<select id="replay-player"></select></label>
-    <label id="replay-layer-label" hidden>雷达楼层<select id="replay-layer"></select></label>
-    <label>播放速度<select id="replay-speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
-    <label>道具图层<input type="checkbox" id="replay-effects-toggle" checked></label>
-    <label>画面<select id="replay-view"><option value="2d">2D 雷达</option><option value="orbit">3D 自由观察</option><option value="follow">3D 跟随</option><option value="pov">重建玩家视角</option></select></label>
+      <button type="button" id="replay-back" class="surface-icon" aria-label="返回上一页" title="返回上一页" hidden><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4M11 5L4 12L11 19"/></svg></button>
+    <label><span class="sr-only">回合</span><select id="replay-round"></select></label>
+    <label><span class="sr-only">关键事件</span><select id="replay-moment"></select></label>
+    <label><span class="sr-only">关注玩家</span><select id="replay-player"></select></label>
+    <label><span class="sr-only">画面</span><select id="replay-view"><option value="2d">2D 雷达</option><option value="orbit">3D 自由</option><option value="follow">3D 跟随</option><option value="pov">第一视角</option></select></label>
+
+
+      <button type="button" id="replay-tools-btn" class="surface-icon" aria-expanded="false" aria-controls="replay-tools" title="画面设置" aria-label="画面设置"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7H8M12 7H21M3 17H13M17 17H21M8 5H12V9H8ZM13 15H17V19H13Z"/></svg></button>
+      <button type="button" id="replay-inspect" class="surface-icon" aria-expanded="false" aria-controls="replay-facts" title="回合详情" aria-label="回合详情"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4H20V20H4ZM14 4V20"/></svg></button>
+      <button type="button" id="replay-fullscreen" class="surface-icon" title="全屏" aria-label="全屏"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H3V8M16 3H21V8M21 16V21H16M3 16V21H8"/></svg></button>
     </div>
+    <div class="replay-layout">
+      <div class="replay-work">
+        <div class="replay-picture">
+        <canvas id="replay-canvas" width="720" height="720" aria-label="俯视位置图。金色是 T，蓝色是 CT，短线是面朝方向。"></canvas>
+        <div id="replay-3d-host" hidden><span id="replay-3d-crosshair" hidden aria-hidden="true">+</span></div>
+          <p id="player-strip" hidden></p>
+          <p id="view-notice" role="status" hidden></p>
+        </div>
     <div class="replay-transport">
     <button type="button" id="replay-play">播放</button>
-    <input type="range" id="replay-tick" class="replay-range" aria-label="复盘进度 tick">
-    <button type="button" id="replay-prev-tick">前一 tick</button>
-    <button type="button" id="replay-next-tick">后一 tick</button>
+    <div class="time-track"><input type="range" id="replay-tick" class="replay-range" aria-label="复盘进度 tick"><div id="time-markers" aria-hidden="true"></div></div>
+    <span id="time-total"></span>
+    <button type="button" id="replay-prev-tick" title="后退一个 tick" aria-label="后退一个 tick">‹</button>
+    <button type="button" id="replay-next-tick" title="前进一个 tick" aria-label="前进一个 tick">›</button>
+
+        <p id="replay-clock"></p>
+    <label><span class="sr-only">播放速度</span><select id="replay-speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
     </div>
-    <small class="kbd-hint">空格 播放或暂停　·　← → 按采样步进　·　Shift + ← → 逐 tick　·　数字键 切换选手</small>
+      </div>
+      <aside id="replay-tools" hidden class="replay-sidebar">
+        <h3>画面设置</h3>
+    <label>2D 轨迹<select id="replay-trails"><option value="">关闭</option><option value="T">T 方</option><option value="CT">CT 方</option><option value="both">双方</option></select></label>
+    <label id="replay-layer-label" hidden>雷达楼层<select id="replay-layer"></select></label>
+    <label>道具图层<input type="checkbox" id="replay-effects-toggle" checked></label>
     <div id="replay-3d-controls" hidden>
       <div class="mirror-3d-bar">
         <button type="button" id="replay-3d-reset">重置镜头</button>
+        <label id="lens-row" hidden>跟随距离<select id="follow-lens"><option value="87">肩后</option><option value="148">中景</option><option value="247">远景</option></select></label>
         <label>水平剖切<input type="range" id="replay-3d-cut" aria-label="3D 水平剖切高度"></label>
         <button type="button" id="replay-3d-mirror" aria-pressed="false">镜面 3D</button>
         <label id="replay-3d-mirror-mode-wrap" hidden>镜面轴<select id="replay-3d-mirror-mode">
@@ -351,19 +383,17 @@
         <button type="button" id="replay-3d-rev-play" aria-pressed="false" hidden>倒放时间轴</button>
       </div>
     </div>
-    <div class="replay-layout">
-      <div>
-        <canvas id="replay-canvas" width="720" height="720" aria-label="俯视位置图。金色是 T，蓝色是 CT，短线是面朝方向。"></canvas>
-        <div id="replay-3d-host" hidden><span id="replay-3d-crosshair" hidden aria-hidden="true">+</span></div>
-      </div>
-      <div class="replay-sidebar">
-        <p id="replay-clock"></p>
-        <p id="replay-sample"></p>
       <div id="replay-mirror-hud" class="mirror-3d-hud" role="region" aria-label="镜面位置与轨迹对照" hidden>
         <strong>对称平面</strong> · <span id="col-mirror-plane">等待选手位置</span>
         <p>青色线记录实战轨迹，橙色线显示镜像轨迹。半透明人物只用于对照。点击「倒放时间轴」切换播放方向。</p>
       </div>
+    <small class="kbd-hint">空格 播放或暂停　·　← → 按采样步进　·　Shift + ← → 逐 tick　·　数字键 切换选手</small>
+      </aside>
+      <aside id="replay-facts" hidden class="replay-sidebar">
+        <h3>回合详情</h3>
       <p id="replay-3d-status" role="status"></p>
+
+        <p id="replay-sample"></p>
         <p><small>金色 T · 蓝色 CT · 短线为朝向</small></p>
         <p id="replay-effects-status"></p>
         <p><small>灰圈烟雾 · 橙圈燃烧区 · 白圈受闪 · 黄点近期爆点。范围为参考模型。</small></p>
@@ -400,7 +430,7 @@
           <ol id="replay-pro-scenes"></ol>
           <p><small>筛选同地图、击杀方阵营、枪械及首杀状态，再按双方位置与交火距离找片段。可回看站位和接敌路线，比较时请留意版本、经济、道具和人数。</small></p>
         </div>
-      </div>
+      </aside>
     </div>
   </div>
 </section>
@@ -499,7 +529,7 @@ function render(rows) {
         const diag = document.createElement('button');
         diag.type = 'button';
         diag.className = 'mini-btn';
-        diag.textContent = '复盘 ↗';
+        diag.textContent = '复盘';
         diag.onclick = () => coachTactics?.openPlayerDiagnosis(row.id);
         cell.append(diag);
       } else {
@@ -517,7 +547,7 @@ function render(rows) {
     tableFrag.append(tr);
     const line = document.createElement('p');
     const weapons = Object.entries(row.weapons).map(([name, w]) => `${name} · ${w.kills} 击杀 / ${w.hp} HP / ${w.shots} 开枪`);
-    const hitgroups = Object.entries(row.hitgroups).map(([name, count]) => `${name} ${count}`);
+    const hitgroups = Object.entries(row.hitgroups).map(([name, count]) => `${hitgroupLabel(name)} ${count}`);
     line.textContent = `${row.name}　${weapons.join('，') || '无武器事件'}　命中部位 ${hitgroups.join('，') || '无'}`;
     breakdownFrag.append(line);
     for (const [name, totals] of Object.entries(row.weapons)) {
@@ -571,7 +601,16 @@ document.addEventListener('roundmind:review-saved', () => {
   if (el('review-queue').open) refreshReviewQueue();
 });
 
+function mapTitle(map) {
+  const name = (map || 'Demo').replace(/^de_/, '');
+  return name.charAt(0).toUpperCase() + name.slice(1);
+}
 function displayMatch(result, status) {
+  document.body.classList.add('has-match');
+  replayReturn = null;
+  el('replay-back').hidden = true;
+  el('tactics-switch').querySelector('[data-panel=match]').disabled = false;
+  pickTactics('match');
   ++filterRevision;
   ++utilityRevision;
   ++timelineRevision;
@@ -580,12 +619,13 @@ function displayMatch(result, status) {
   matchId = result.id;
   el('coach').hidden = true;
   el('throws-panel').hidden = true;
-  options('player', result.players.map(p => [`${p.name} (${p.id})`, p.id]));
+  options('player', result.players.map(p => [p.name, p.id]));
   options('weapon', result.weapons.map(w => [w, w]));
   options('round_number', result.rounds.map(r => [`第 ${r.number} 回合 · ${r.winner_side} 胜`, r.number]));
   el('side').value = '';
   el('utility-type').value = '';
-  el('match').textContent = `${result.filename || result.map || '未知地图'} · ${result.map || '未知地图'} · ${result.rounds.length} 回合 · ${result.players.length} 名玩家`;
+  el('match').textContent = mapTitle(result.map);
+  el('match-detail').textContent = [result.filename, result.rounds.length + ' 回合', result.players.length + ' 人'].filter(Boolean).join('  ·  ');
   setStatus('status', status);
   el('match-source').textContent = `来源为本机 Demo · 数据模型 v${result.schema_version ?? '未知'} · 游戏补丁 ${result.patch || '未知'}`;
   setStatus('stats-status', '');
@@ -597,7 +637,7 @@ function displayMatch(result, status) {
   coordination?.setMatch(result);
   coachTactics?.setMatch(result);
   el('results').hidden = false;
-  el('desk-match').textContent = (result.map || 'Demo') + ' · ' + result.rounds.length + ' 回合';
+  el('desk-match').textContent = mapTitle(result.map) + ' · ' + result.rounds.length + ' 回合';
   activatePanel('results');
   if (el('quality').open) loadQuality();
   if (el('history').open) loadHistory();
@@ -796,7 +836,7 @@ function renderTimeline(names) {
     const positionLabel = isUtility && !['throw', 'blind'].includes(event.action) ? '事件位置' : '出手位置';
     const fields = [`原始 tick ${event.tick}`, `${positionLabel} ${coordinates(event.position)}`];
     if (hasVictim) fields.push(`受影响位置 ${coordinates(event.victim_position)}`);
-    if (hasVictim && !isUtility) fields.push(`命中部位 ${event.hitgroup || '无记录'}`);
+    if (hasVictim && !isUtility) fields.push(`命中部位 ${hitgroupLabel(event.hitgroup)}`);
     if (event.kind === 'damage') fields.push(`生命伤害 ${event.hp}`, `护甲伤害 ${event.armor}`);
     if (event.kind === 'shots') fields.push(`水平速度 ${format(event.speed)}`);
     if (isUtility) fields.push(`录像事件 ${event.source_event}`);
@@ -871,14 +911,94 @@ function setStatus(id, message, state = 'ready') {
 let library = [];
 let libraryWarnings = 0;
 let libraryPage = 0;
+let replayReturn = null;
+const panelChoice = el('tactics-switch');
+function pickTactics(tab) {
+  for (const btn of panelChoice.querySelectorAll('button')) {
+    const active = tab === btn.dataset.panel;
+    btn.setAttribute('aria-pressed',String(active));
+    el('tactics-' + btn.dataset.panel + '-panel').hidden = !active;
+  }
+}
+for (const btn of panelChoice.querySelectorAll('button')) btn.onclick = () => pickTactics(btn.dataset.panel);
+el('brand-home').onclick = e => { e.preventDefault(); goTo('home'); };
+el('reset-search').onclick = () => {
+  for (const id of ['match-map','match-date','match-search']) el(id).value = '';
+  libraryPage = 0; renderLibrary();
+  const menu = el('reset-search').closest('details');
+  menu.open = false; menu.querySelector('summary').focus();
+};
+const popups = [...document.querySelectorAll('.nav-more,.filter-menu')];
+const filters=document.querySelector('.filter-menu');
+function fitFilters(){
+  if (!filters.open) return;
+  const {top,bottom}=filters.getBoundingClientRect();
+  const sheet=filters.querySelector('.filter-sheet');
+  const up=innerHeight-bottom<sheet.scrollHeight+16 && top>innerHeight-bottom;
+  sheet.style.top=up?'auto':'calc(100% + 6px)';
+  sheet.style.bottom=up?'calc(100% + 6px)':'auto';
+  sheet.style.maxHeight=Math.max(90,(up?top:innerHeight-bottom)-14)+'px';
+}
+filters.addEventListener('toggle',fitFilters);
+window.addEventListener('resize',fitFilters);
+document.addEventListener('click',e => {
+  for (const menu of popups) if (menu.open && !menu.contains(e.target)) menu.open=false;
+});
+document.addEventListener('keydown',e => {
+  const menu = popups.find(m=>m.open);
+  if (menu && e.key === 'Escape') {
+    menu.open=false; menu.querySelector('summary').focus(); e.preventDefault(); return;
+  }
+  if (menu?.id === 'nav-more' && ['ArrowUp','ArrowDown'].includes(e.key) && menu.contains(e.target)) {
+    const items=[...menu.querySelectorAll('a,button:not(:disabled)')];
+    const prev=items.indexOf(e.target);
+    items[(prev<0 ? (e.key==='ArrowUp'?items.length-1:0) : prev+items.length+(e.key==='ArrowUp'?-1:1))%items.length].focus();
+    e.preventDefault();
+  }
+});
+for (const menu of popups) menu.addEventListener('focusout',e=>{
+  if (e.relatedTarget && !menu.contains(e.relatedTarget)) menu.open=false;
+});
+el('replay-back').onclick = () => {
+  const old = replayReturn;
+  if (!old) return;
+  activatePanel(old.id);
+  if (old.focus?.isConnected && old.focus.offsetParent) old.focus.focus({preventScroll:true});
+  window.scrollTo(0,old.y);
+};
+function updateScopes() {
+  for (const id of ['utility','coordination','aim']) {
+    const section=el(id);
+    const vals = ['player','side','round_number',...(id==='aim'?['weapon']:[])].filter(k=>el(k).value)
+      .map(k=>el(k).selectedOptions[0]?.textContent);
+    let scope=section.querySelector('.current-scope');
+    if (!scope) {
+      scope=document.createElement('button');
+      scope.type='button'; scope.className='current-scope';
+      scope.onclick=()=> {goTo('results'); el('player').focus();};
+      section.querySelector('h2')?.after(scope);
+    }
+    scope.textContent=(vals.join(' · ') || '全场') + '　更改筛选';
+  }
+}
 let openRevision = 0;
 function renderLibrary() {
+  const last = library[0];
+  el('shelf-play').hidden = !last || !el('submit').hidden;
+  el('home').classList.toggle('with-matches',!!last);
+  el('matches').classList.toggle('empty-library',!last && !libraryWarnings);
+  if (last) {
+    el('shelf-heading').textContent = mapTitle(last.map);
+    el('shelf-meta').textContent = ['最近导入', last.round_count + ' 回合', last.score?.join(' : ')].filter(Boolean).join('  ·  ');
+    el('shelf-play').onclick = () => openMatch(last,true);
+  }
   const query = el('match-search').value.trim().toLowerCase();
   const map = el('match-map').value;
   const date = el('match-date').value;
   const localDate = value => new Date(value).toLocaleDateString('sv-SE');
   const rows = library.filter(row => (!map || row.map === map) && (!date || localDate(row.cache_date) === date) &&
     [row.filename, row.map, ...row.players.map(p => p.name)].some(value => value?.toLowerCase().includes(query)));
+  el('reset-search').closest('details').classList.toggle('filtered',Boolean(map || date));
   const pages = Math.max(1, Math.ceil(rows.length / 8));
   libraryPage = Math.min(libraryPage, pages - 1);
   el('match-list').replaceChildren();
@@ -892,39 +1012,64 @@ function renderLibrary() {
     const card = document.createElement('article');
     card.className = 'match-card';
     const title = document.createElement('h3');
-    title.textContent = row.filename || ('本机录像 · ' + row.id.slice(0, 8));
+    title.textContent = row.filename?.replace(/\.dem$/i, '') || mapTitle(row.map) + ' · 本机录像';
     const score = document.createElement('p');
-    score.textContent = `${row.map || '未知地图'} · ${row.round_count} 回合 · ${row.score ? '队伍 A / B ' + row.score.join(' : ') : '比分不可确认'}`;
+    score.textContent = row.score ? row.score.join('   :   ') : '—';
+    score.setAttribute('aria-label','比分 ' + score.textContent);
     const meta = document.createElement('small');
     meta.className = 'match-meta';
-    meta.textContent = `本机${row.source === 'demo' ? ' Demo' : '缓存'} · 模型 v${row.schema_version ?? '未知'} · ${localDate(row.cache_date)} · 补丁 ${row.patch || '未知'}`;
+    meta.textContent = [mapTitle(row.map), row.round_count + ' 回合',localDate(row.cache_date)].join('   ·   ');
     const players = document.createElement('p');
     players.textContent = row.players.map(player => player.name).join('、') || '选手缺失';
     const open = document.createElement('button');
-    open.textContent = '打开复盘  →';
+    open.textContent = '打开复盘';
     open.dataset.match = row.id;
-    open.onclick = async () => {
-      const revision = ++openRevision;
-      setStatus('library-status', '正在读取比赛…', 'loading');
-      try {
-        const result = await fetch(`/api/analysis/${row.id}/overview`).then(jsonResponse);
-        if (revision !== openRevision) return;
-        displayMatch(result, '已打开本机比赛');
-        goTo('results', open);
-        renderLibrary();
-      } catch (error) {
-        if (revision === openRevision) setStatus('library-status', error.message, 'error');
-      }
-    };
-    const mapLabel = document.createElement('span');
+    open.onclick = () => openMatch(row,false);
+    const mapLabel = document.createElement('div');
     mapLabel.className = 'map-label';
-    mapLabel.textContent = (row.map || '未知地图').replace(/^de_/, '').toUpperCase();
-    players.className = 'lineup';
-    card.append(mapLabel, title, score, meta, players, open);
+    if (/^[a-z0-9_]+$/i.test(row.map || '')) {
+      const radar = new Image();
+      radar.alt = '';
+      radar.loading = 'lazy';
+      radar.onerror = () => radar.remove();
+      radar.src = '/api/maps/' + row.map + '/radar/default';
+      mapLabel.append(radar);
+    }
+    const caption = document.createElement('div');
+    caption.className = 'match-caption';
+    caption.title = players.textContent;
+    caption.append(title,meta);
+    card.append(mapLabel,caption,score,open);
     el('match-list').append(card);
   }
 }
 
+async function openMatch(row, direct) {
+  const rev = ++openRevision;
+  const origin = direct ? {id:'home', y:window.scrollY, focus:el('shelf-play')} : null;
+  setStatus('library-status','正在读取比赛…','loading');
+  try {
+    const result = await fetch('/api/analysis/' + row.id + '/overview').then(jsonResponse);
+    if (rev !== openRevision) return;
+    displayMatch(result,'');
+    renderLibrary();
+    if (direct && replay && result.replay_rounds?.length) {
+      await replay.open(result.replay_rounds[0],null,true);
+      if (rev !== openRevision || !replay.data || !el('replay').classList.contains('active-screen')) return;
+      replayReturn = origin;
+      el('replay-back').hidden = true;
+      const first = replay.moments.find(m => m.kind === 'kills');
+      if (first && first.actor_id && replay.data.players[first.actor_id]) {
+        el('replay-player').value = first.actor_id;
+        replay.seek(Math.max(replay.data.live_tick,first.tick - Math.round(.4 * replay.data.tick_rate)));
+      }
+      if (result.geometry) {
+        el('replay-view').value = 'follow';
+        await replay.changeView();
+      }
+    } else goTo('results');
+  } catch (err) { if (rev === openRevision) setStatus('library-status',err.message,'error'); }
+}
 async function refreshLibrary() {
   try {
     const result = await fetch('/api/matches').then(jsonResponse);
@@ -945,7 +1090,15 @@ function activatePanel(id) {
   const group = {timeline:'results',coordination:'utility'};
   const navId = group[id] || id;
   const active = document.querySelector('.app-nav a[href="#' + navId + '"], .app-nav button[data-module="' + navId + '"]');
+  const prior=document.querySelector('.studio > .active-screen');
+  if (id === 'replay' && prior && prior.id!=='replay') {
+    replayReturn={id:prior.id,y:window.scrollY,focus:document.activeElement};
+    el('replay-back').hidden=false;
+  }
+  for (const menu of popups) menu.open=false;
   if (id !== 'replay') replay?.pause();
+  if (['utility','aim','coordination'].includes(id)) updateScopes();
+  if (id === 'tactics' && matchId && document.activeElement === el('open-tactics')) pickTactics('match');
   document.querySelectorAll('.studio > section').forEach(s => s.classList.toggle('active-screen',
     s.id === id || (id === 'home' && s.id === 'matches')));
   document.querySelectorAll('.app-nav [aria-current]').forEach(item => item.removeAttribute('aria-current'));
@@ -955,7 +1108,7 @@ function activatePanel(id) {
 }
 function goTo(id, trigger) {
   const section = el(id);
-  if (section.hidden) return;
+  if (!section || section.hidden) return;
   activatePanel(id);
   const heading = section.querySelector('h2');
   heading.tabIndex = -1;
@@ -1174,8 +1327,17 @@ function selectDemo(files) {
   pendingDemos = Array.from(files);
   el('picked-demo').textContent = pendingDemos.map(file => file.name).join('、');
   el('submit').textContent = '开始分析';
+  el('submit').hidden = pendingDemos.length === 0;
+  el('shelf-play').hidden = !library.length || !el('submit').hidden;
+  el('import-results').hidden = true;
+  setStatus('status','');
 }
 el('demo').onchange = () => selectDemo(el('demo').files);
+for (const eventName of ['dragover','drop']) el('home').addEventListener(eventName,e=>{
+  if (el('import-form').contains(e.target)) return;
+  e.preventDefault();
+  if (eventName==='drop' && !el('submit').disabled) selectDemo(e.dataTransfer.files);
+});
 const importForm = el('import-form');
 importForm.ondragover = event => { event.preventDefault(); importForm.dataset.drag = ''; };
 importForm.ondragleave = () => delete importForm.dataset.drag;
@@ -1248,11 +1410,15 @@ importForm.addEventListener('submit', async event => {
         outcome.textContent = `${file.name} · ${error.message}`;
       }
     }
-    pendingDemos = failed.length ? failed : pendingDemos;
+    pendingDemos = failed;
+    el('submit').hidden = !failed.length;
+    el('demo').value = '';
+    el('picked-demo').textContent = failed.map(f=>f.name).join('、');
+    if (!failed.length) outcomes.hidden = true;
     el('submit').textContent = failed.length ? '重试失败文件' : '开始分析';
     const message = `导入完成 · ${outcomes.children.length - failed.length} 项成功，${failed.length} 项失败`;
     if (latest) {
-      displayMatch(latest, message);
+      displayMatch(latest, failed.length ? message : '');
       if (failed.length) activatePanel('home');
     }
     else setStatus('status', message, 'error');

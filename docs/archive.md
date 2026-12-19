@@ -74,5 +74,5 @@
 
 - [CS Lens 原型](../reference/cs-lens/README.md)保存早期个人诊断、职业加权中位数、报告生成器和测试。[职业样本笔记](../reference/cs-lens/PRO_SAMPLES.md)和[开源调研](../reference/cs-lens/GITHUB_RESEARCH.md)保留选型背景。早期排名权重是项目自行选取的参数。
 - [采集与解析服务](../roundmind-collector/README.md)保留 FastAPI、SQLite 队列、授权清单导入及 [Windows 客户端](../roundmind-collector/client)。[服务器脚本](../Send-RoundMind-Server.cmd)会把录像交给配置的远端。只做本地分析时可直接使用本地入口，无需发送录像。
-- [外接 AI](../外接AI/README-客户端.md)是独立客户端，另有[接入指南](../外接AI/README-接入指南.md)。本地复盘和规则训练可以独立使用。外接服务的密钥与学生录像应留在各自获准使用的环境中。
+- [外接 AI](../外接AI/README-客户端.md)是独立客户端，另有[接入指南](../外接AI/README-接入指南.md)。本地复盘和规则训练可以独立使用。外接服务的密钥与比赛录像应留在各自获准使用的环境中。
 - [宣传片](../promo/RoundMind-promo.mp4)、[封面](../promo/poster.jpg)和[配乐脚本](../promo/music.py)记录了当时的展示方式。仓库根目录的 [启动脚本](../Open-RoundMind.cmd) 与 [打包配置](../roundmind-collector/RoundMind.spec) 可供核对旧发行流程。历史文件布局还可对照 [V4.2 保存的首页](../RoundMind_V4.2_整理/README-root.md)。

@@ -44,6 +44,8 @@ try {
   await snap('radar');
   await loc('#replay-view').selectOption('follow');
   await loc('#replay-3d-host canvas').waitFor({timeout:35000});
+  assert.ok(!(await loc('#home').isVisible()));
+  await loc('#replay-tools-btn').click();
   await loc('#replay-3d-mirror').click();
   await loc('#replay-mirror-hud').waitFor();
   await snap('three');

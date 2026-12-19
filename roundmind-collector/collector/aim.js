@@ -7,8 +7,14 @@ const aimOpenings = {
 };
 const aimHitgroups = {
   head: '头', chest: '胸', stomach: '腹', leftarm: '左臂', rightarm: '右臂',
-  leftleg: '左腿', rightleg: '右腿', unknown: '未知'
+  leftleg: '左腿', rightleg: '右腿', neck: '颈部', gear: '装备', generic: '其他', unknown: '未知'
 };
+
+function hitgroupLabel(value) {
+  const name=String(value ?? '').trim();
+  const key=name.toLowerCase().replace(/[\s_-]+/g,'');
+  return Object.hasOwn(aimHitgroups,key) ? aimHitgroups[key] : name || '无记录';
+}
 
 class AimReport {
   constructor(element, readJSON, replay, filterParams) {
@@ -129,7 +135,7 @@ class AimReport {
       row.alias_damage, this.rate(row.linked_first_shots, row.first_shots),
       row.first_speed_samples ? `${this.speed(row.first_speed_median)}（${row.first_speed_samples}）` : '—',
       Object.entries(row.hitgroups).sort((a, b) => b[1] - a[1])
-        .map(([part, count]) => `${aimHitgroups[part] ?? part} ${count}`).join('、') || '—'
+        .map(([part, count]) => `${hitgroupLabel(part)} ${count}`).join('、') || '—'
     ]));
     const players = [...data.players].sort((a, b) => b.exchanges - a.exchanges);
     this.fill('aim-players', players.map(row => [

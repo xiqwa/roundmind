@@ -18,6 +18,31 @@ class RoundReplay {
     this.canvas = element('replay-canvas');
     this.context = this.canvas.getContext('2d');
     this.tick = element('replay-tick');
+    this.autoPlayer = true;
+    const panels = [['replay-tools-btn','replay-tools'],['replay-inspect','replay-facts']];
+    const showPanel = selected => {
+      for (const [btn,panel] of panels) {
+        element(panel).hidden = selected !== panel;
+        element(btn).setAttribute('aria-expanded',String(selected === panel));
+      }
+      this.render();
+    };
+    for (const [button,panel] of panels) {
+      element(button).onclick = () => showPanel(element(panel).hidden ? panel : null);
+    }
+    element('replay').addEventListener('keydown', e => {
+      const shown = panels.find(([,id]) => !element(id).hidden);
+      if (shown && e.key === 'Escape') {
+        showPanel(null);
+        element(shown[0]).focus();
+      }
+    });
+    if (typeof ResizeObserver === 'function') {
+      this.sizeObserver = new ResizeObserver(() => {
+        if (this.data && element('replay').classList.contains('active-screen') && !element('replay-controls').hidden) this.render();
+      });
+      this.sizeObserver.observe(element('replay-3d-host'));
+    }
     for (const [id, delta] of [['replay-prev-tick', -1], ['replay-next-tick', 1]]) {
       element(id).onclick = () => {
         if (!this.data) return;
@@ -37,10 +62,14 @@ class RoundReplay {
       }
     };
     document.addEventListener('fullscreenchange', () => {
-      element('replay-fullscreen').textContent = document.fullscreenElement ? '退出全屏' : '全屏回放';
+      const button=element('replay-fullscreen');
+      button.title = document.fullscreenElement ? '退出全屏' : '全屏回放';
+      button.setAttribute('aria-label',button.title);
+      requestAnimationFrame(()=>this.render());
     });
     element('replay-round').onchange = event => this.open(Number(event.target.value), null, false);
     element('replay-player').onchange = () => {
+      this.autoPlayer = !element('replay-player').value;
       this._lastNeighborKey = null;
       this.render();
     };
@@ -49,6 +78,7 @@ class RoundReplay {
     element('replay-play').onclick = () => this.togglePlayback();
     element('replay-effects-toggle').onchange = () => this.render();
     element('replay-view').onchange = () => this.changeView();
+    element('follow-lens').onchange = () => this.render();
     element('replay-3d-cut').oninput = () => this.render();
     element('replay-3d-reset').onclick = () => {
       this.view3d?.reset();
@@ -93,6 +123,9 @@ class RoundReplay {
     element('replay-moment').onchange = event => {
       this.pause();
       const selected = this.moments[event.target.value];
+      if (selected?.actor_id && this.autoPlayer && this.data.players[selected.actor_id]) {
+        this.el('replay-player').value=selected.actor_id;
+      }
       this.seek(selected?.tick ?? Number(this.tick.value), selected);
     };
     this.tick.oninput = () => {
@@ -113,7 +146,7 @@ class RoundReplay {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     const active = document.activeElement;
     const tag = active?.tagName;
-    if (tag === 'TEXTAREA' || tag === 'SELECT' || active?.isContentEditable) return;
+    if (tag === 'SUMMARY' || tag === 'TEXTAREA' || tag === 'SELECT' || active?.isContentEditable) return;
     if (tag === 'INPUT' && !['range', 'checkbox', 'button'].includes(active.type)) return;
 
     if (event.code === 'Space') {
@@ -138,6 +171,7 @@ class RoundReplay {
       if (idx >= 1 && idx < select.options.length) {
         event.preventDefault();
         select.selectedIndex = idx;
+        this.autoPlayer = false;
         this._lastNeighborKey = null;
         this.render();
       }
@@ -164,6 +198,7 @@ class RoundReplay {
     this.view3d = null;
     this.viewAssetRequest = null;
     this.geometry3d = result.geometry;
+    this.mapId = result.map;
     this.mirrorEnabled = false;
     this.mirrorCamera = false;
     this.reversePlayback = false;
@@ -173,6 +208,10 @@ class RoundReplay {
     this.el('replay-3d-host').hidden = true;
     this.canvas.hidden = false;
     this.matchId = result.id;
+    this.autoPlayer = true;
+    this.el('replay-player').replaceChildren();
+    this.el('player-strip').hidden = true;
+    this.el('view-notice').hidden = true;
     this.rounds = result.replay_rounds || [];
     this.radar = result.radar;
     this.data = null;
@@ -202,6 +241,27 @@ class RoundReplay {
     const host = this.el('replay-3d-host');
     const status = this.el('replay-3d-status');
     controls.hidden = mode === '2d';
+    this.el('player-strip').hidden = true;
+    const notice = this.el('view-notice');
+    notice.hidden = mode === '2d';
+    this.el('replay-3d-status').hidden = mode === '2d';
+    this.el('replay-trails').closest('label').hidden = mode !== '2d';
+    this.el('replay-layer-label').hidden = mode !== '2d' || this.el('replay-layer').options.length <= 1;
+    const fallback = message => {
+      this.el('replay-view').value='2d';
+      controls.hidden=true;
+      host.hidden=true;
+      this.canvas.hidden=false;
+      this.el('replay-trails').closest('label').hidden=false;
+      this.el('replay-layer-label').hidden=this.el('replay-layer').options.length<=1;
+      this.el('player-strip').hidden=true;
+      this.reversePlayback=false;
+      this.syncMirrorControls();
+      status.textContent=message;
+      notice.textContent=message+' 已切回 2D。';
+      notice.hidden=false;
+      this.render();
+    };
     host.hidden = true;
     this.canvas.hidden = false;
     if (mode === '2d') {
@@ -213,10 +273,10 @@ class RoundReplay {
     this.el('replay-3d-cut').disabled = true;
     this.el('replay-3d-reset').disabled = true;
     if (!this.geometry3d) {
-      status.textContent = '本机没有这张地图的 3D 碰撞网格。';
+      fallback('本机没有这张地图的 3D 网格。');
       return;
     }
-    status.textContent = '正在加载本机 3D 网格…';
+    notice.textContent=status.textContent='正在加载 3D 场景…';
     try {
       if (!this.view3d) {
         this.viewAssetRequest ??= Promise.all([
@@ -228,14 +288,17 @@ class RoundReplay {
         ]);
         const [{Replay3D}, buffer] = await this.viewAssetRequest;
         if (revision !== this.viewRevision) return;
-        this.view3d = new Replay3D(host, buffer);
+        this.view3d = new Replay3D(host, buffer, this.mapId);
         const cut = this.el('replay-3d-cut');
         cut.min = Math.floor(this.view3d.bounds.min.z);
         cut.max = Math.ceil(this.view3d.bounds.max.z) + 1;
         cut.value = cut.max;
       }
+      await this.view3d.surfacesReady;
+      if (revision !== this.viewRevision) return;
       host.hidden = false;
       this.canvas.hidden = true;
+      this.el('lens-row').hidden = mode !== 'follow';
       this.el('replay-3d-cut').disabled = mode === 'pov';
       this.el('replay-3d-reset').disabled = mode !== 'orbit';
       this.syncMirrorControls();
@@ -243,7 +306,7 @@ class RoundReplay {
     } catch (error) {
       if (revision !== this.viewRevision) return;
       this.viewAssetRequest = null;
-      status.textContent = error.message;
+      fallback(error.message || '3D 场景无法显示。');
     }
   }
 
@@ -254,7 +317,7 @@ class RoundReplay {
     this.el('replay-3d-mirror-mode-wrap').hidden = !this.mirrorEnabled;
     this.el('replay-3d-mirror-cam').hidden = !this.mirrorEnabled;
     this.el('replay-3d-rev-play').hidden = !this.mirrorEnabled;
-    this.el('replay-mirror-hud').hidden = !this.mirrorEnabled;
+    this.el('replay-mirror-hud').hidden = !this.mirrorEnabled || this.el('replay-view').value === '2d';
     this.el('replay-3d-mirror-cam').setAttribute('aria-pressed', String(this.mirrorCamera));
     const revBtn = this.el('replay-3d-rev-play');
     if (revBtn) {
@@ -271,8 +334,16 @@ class RoundReplay {
   draw3D(tick, states) {
     if (!this.view3d || this.el('replay-3d-host').hidden) return;
     const mode = this.el('replay-view').value;
-    const player = this.el('replay-player').value;
+    const select = this.el('replay-player');
+    if (mode !== 'orbit' && !select.value) {
+      const live = id => states.find(s => s[0] === id && s[2]);
+      const best = live(this.event?.actor_id) || live(this.el('player').value) || states.find(s => s[2]);
+      if (best) select.value=best[0];
+      this.autoPlayer = true;
+    }
+    const player = select.value;
     const effects = this.el('replay-effects-toggle').checked ? this.activeEffects(tick) : [];
+    this.view3d.lensRange = Number(this.el('follow-lens').value);
     const visible = this.view3d.frame({mode, player, states, names: this.data.players, effects, lines: this.positionLines(),
       cut: Number(this.el('replay-3d-cut').value), eventPosition: this.event?.victim_position ?? this.event?.position,
       roundFrames: this.data.frames, tick, activeEvent: this.event,
@@ -290,7 +361,20 @@ class RoundReplay {
     const label = mode === 'orbit' ? '' : visible && row
       ? ` · ${this.name(player)} · ${row[8] ?? '—'} HP${row[9] ? ` · ${row[9]}` : ''}`
       : player ? ' · 该 tick 缺少可用的玩家视角采样' : ' · 请在「关注玩家」选择玩家';
-    const text = `${view}${label} · ${reference}`;
+    const msg = mode === 'follow' && this.view3d.followNotice
+      ? this.view3d.followNotice
+      : mode !== 'orbit' && !visible ? (player ? '当前没有选手视角采样' : '此刻没有可跟随的选手') : '';
+    const notice=this.el('view-notice');
+    if (notice.textContent !== msg) notice.textContent=msg;
+    notice.hidden=!msg;
+    const strip=this.el('player-strip');
+    strip.hidden=mode==='orbit'||!row||!visible;
+    if (!strip.hidden) {
+      const line=[this.name(player), row[8]!=null ? row[8]+' HP' : null,row[9]].filter(Boolean).join('     ');
+      if (strip.textContent!==line) strip.textContent=line;
+      strip.dataset.team=row[1];
+    }
+    const text = view + (msg ? ' · ' + msg : label) + ' · ' + reference;
     const status = this.el('replay-3d-status');
     if (status.textContent !== text) status.textContent = text;
   }
@@ -323,6 +407,7 @@ class RoundReplay {
       status.textContent = '此回合还没有复盘采样。可以重新导入原 Demo。';
       return;
     }
+    const changedRound = this.data?.round !== round;
     this.el('replay-round').value = round;
     if (this.data?.round !== round || this.effects === null) {
       this.el('replay-controls').hidden = true;
@@ -346,11 +431,13 @@ class RoundReplay {
     this.tick.min = this.data.live_tick;
     this.tick.max = this.data.end_tick;
     this.moments = this.data.moments.filter(e => e.kind === 'kills' || e.action === 'detonate' || e.action === 'start');
-    this.el('replay-moment').replaceChildren(new Option('选择关键事件', ''), ...this.moments.map((e, index) =>
+    this.el('replay-moment').replaceChildren(new Option('关键事件', ''), ...this.moments.map((e, index) =>
       new Option(`${this.seconds(e.tick)} 秒 · ${this.eventLabel(e)}`, index)));
     const player = this.el('replay-player');
-    const keep = playerId || player.value || this.el('player').value;
-    player.replaceChildren(new Option('选择玩家', ''), ...Object.entries(this.data.players).map(([id, name]) =>
+    const keep = playerId || (this.autoPlayer && changedRound ? '' : player.value) || this.el('player').value;
+    if (playerId) this.autoPlayer=false;
+    if (changedRound) this.fillTimeline();
+    player.replaceChildren(new Option('自动选择', ''), ...Object.entries(this.data.players).map(([id, name]) =>
       new Option(name, id)));
     player.value = Object.hasOwn(this.data.players, keep) ? keep : '';
     if (killId !== null) moment = this.moments.find(event => event.kind === 'kills' && event.id === killId);
@@ -384,8 +471,28 @@ class RoundReplay {
     return ((tick - this.data.live_tick) / this.data.tick_rate).toFixed(2);
   }
 
+  displayTime(tick) {
+    const hs = Math.max(0,Math.round((tick-this.data.live_tick)*100/this.data.tick_rate));
+    const two=n=>String(n).padStart(2,'0');
+    return two(Math.floor(hs/6000))+':'+two(Math.floor(hs/100)%60)+'.'+two(hs%100);
+  }
+
+  fillTimeline() {
+    const markers=this.el('time-markers');
+    this.el('time-total').textContent=this.displayTime(this.data.end_tick);
+    markers.replaceChildren();
+    const span=Math.max(1,this.data.end_tick-this.data.live_tick);
+    for (const m of this.moments) {
+      if (m.kind!=='kills' || m.tick < this.data.live_tick || m.tick>this.data.end_tick) continue;
+      const marker=document.createElement('i');
+      marker.style.left=(m.tick-this.data.live_tick)/span*100+'%';
+      markers.append(marker);
+    }
+  }
+
   seek(tick, event = null) {
     this.tick.value = Math.round(tick);
+    this.tick.style.setProperty('--played', (this.tick.value-this.tick.min)/Math.max(1,this.tick.max-this.tick.min)*100+'%');
     if (this.event !== event) this._lastNeighborKey = null;
     this.event = event;
     const index = event ? this.moments.findIndex(e => e.kind === event.kind && e.id === event.id) : -1;
@@ -403,6 +510,7 @@ class RoundReplay {
       this.timer = null;
     }
     this.el('replay-play').textContent = '播放';
+    this.el('replay-play').dataset.playing='false';
   }
 
   togglePlayback() {
@@ -416,6 +524,7 @@ class RoundReplay {
     else if (this.reversePlayback && playTick <= this.data.live_tick) playTick = this.data.end_tick;
     let previous = performance.now();
     this.el('replay-play').textContent = '暂停';
+    this.el('replay-play').dataset.playing='true';
 
     const step = now => {
       if (!this.data) {
@@ -960,7 +1069,8 @@ class RoundReplay {
     const status = (hasRadar ? `本机雷达底图${version}` : '世界坐标俯视，无底图') +
       (this.event ? ` · ${this.eventLabel(this.event)}` : '');
     if (this.el('replay-status').textContent !== status) this.el('replay-status').textContent = status;
-    const clockText = `${this.seconds(tick)} 秒 · tick ${tick}`;
+    const clockText = this.displayTime(tick);
+    this.el('replay-clock').title='tick '+tick;
     if (this.el('replay-clock').textContent !== clockText) this.el('replay-clock').textContent = clockText;
     const sampleText = frame
       ? `采样 tick ${frame[0]} · ${states.length} 名玩家有存活位置` : '此时段没有玩家位置采样';

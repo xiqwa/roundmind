@@ -1,1 +1,1 @@
-"""RoundMind. Local demo analysis."""
+"""RoundMind local demo analysis and replay tools."""
