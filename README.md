@@ -1,9 +1,5 @@
 # RoundMind · 战术短片
 
-**师生合作，充满智慧与爱的作品**
-
-作品署名　启豪　　定理作者　Yunchao Ma
-
 [![播放 50 秒战术短片](promo/studio/poster.jpg)](promo/studio/RoundMind.mp4)
 
 [观看或下载 1080p 版](promo/studio/RoundMind.mp4)　从一次补枪的半秒间隔，回到站位和道具证据。
