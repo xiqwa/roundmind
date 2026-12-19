@@ -3,6 +3,8 @@ function c4ActionLabel(event) {
     bomb_defused: '拆除 C4', bomb_exploded: 'C4 爆炸'}[event.action] || 'C4 事件';
 }
 
+const REPLAY_TRADE_SECONDS = 5;
+
 class RoundReplay {
   constructor(element, readJSON) {
     this.el = element;
@@ -58,6 +60,26 @@ class RoundReplay {
       const selected = this.moments[event.target.value];
       this.seek(selected?.tick ?? Number(this.tick.value), selected);
     };
+    const dialog=element('map-scene-dialog'), frame=element('map-scene-frame');
+    element('open-map-scene').onclick=()=>{
+      if(!this.data)return;
+      this.pause();
+      const params=new URLSearchParams({official:'1',analysis:'1',map:this.map.slice(3),match:this.matchId,
+        round:String(this.data.round),tick:this.tick.value,steamid:element('replay-player').value});
+      element('map-scene-origin').textContent=this.viewerExact ? '完整录像 · 逐 tick 位姿' :
+        '第 '+this.data.round+' 回合 · 分析缓存每 '+this.data.sample_step+' tick 采样 · 中间位置插值';
+      frame.src='/viewer/Inferno.html?'+params;
+      dialog.showModal();
+    };
+    element('back-to-analysis').onclick=()=>dialog.close();
+    dialog.addEventListener('close',async()=>{
+      const point=frame.contentWindow?.roundmindReplay?.reportLocation;
+      frame.removeAttribute('src');
+      if(point?.match_id!==this.matchId || !this.available(point.round_id))return;
+      const moment=this.data?.round===point.round_id && this.event?.tick===point.replay_clock
+        ? this.event : {tick:point.replay_clock,kind:'context'};
+      await this.open(point.round_id,moment,false,null,point.steamid);
+    });
     this.tick.oninput = () => {
       this.pause();
       this.seek(Number(this.tick.value));
@@ -77,6 +99,8 @@ class RoundReplay {
     this.el('replay-3d-host').hidden = true;
     this.canvas.hidden = false;
     this.matchId = result.id;
+    this.map=result.map;this.viewerExact=result.viewer_exact;
+    this.el('open-map-scene').hidden=!['de_inferno','de_mirage','de_dust2'].includes(result.map);
     this.rounds = result.replay_rounds || [];
     this.radar = result.radar;
     this.data = null;
@@ -232,7 +256,8 @@ class RoundReplay {
 
   eventLabel(event) {
     if (event.kind === 'c4') return c4ActionLabel(event);
-    if (event.kind === 'context') return '阵型或残局采样';
+    if (event.kind === 'context') return event.label ?? '阵型或残局采样';
+    if (event.kind === 'footstep') return `脚步事件 · ${this.name(event.actor_id)}`;
     if (event.kind === 'shots') return `开枪 · ${this.name(event.actor_id)} · ${event.weapon}`;
     if (event.kind === 'kills' || event.kind === 'damage') {
       const type = event.kind === 'kills' ? '击杀' : '伤害';

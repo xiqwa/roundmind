@@ -1,5 +1,9 @@
 # RoundMind Data Collector V0.1
 
+本地分析服务启动后（`python -m uvicorn collector.analysis_web:app --host 127.0.0.1 --port 8766`）有四个入口：`/` 比赛工作台、`/tactics` 战术识别、`/awareness?match=<比赛 ID>` 意识回放、`/practice` 训练提示原型。前三者共用同一份解析缓存和同一套指标口径，下文按模块分别说明。
+
+工作台侧栏的「分析入口」会带着当前比赛 ID 跳到对应页面；`/tactics` 和 `/awareness` 也都能反向跳回工作台。导入一次 Demo 之后，三个页面打开的是同一场比赛，不需要重复上传。
+
 ## P01 · 桌面比赛中心
 
 双击工作区根目录的 `Open-RoundMind.cmd` 可启动 Windows 应用。开发环境也可在本目录运行 `python -m collector.desktop`。桌面端使用本地 WebView 和回环 API，导入及浏览本机缓存无需外网。首次导入可选择工作区的 `demos/test_demo.dem`（Mirage）。
@@ -40,6 +44,10 @@ python -m uvicorn collector.analysis_web:app --host 127.0.0.1 --port 8766
 精确单发命中率需要验证弹丸与伤害事件关联，当前页面只展示开火次数。位置保留为游戏世界坐标，未绑定任何特定地图的雷达图。当前验证 Inferno 和 Mirage，其他地图还需实际录像测试。
 
 本机可用 `$env:ROUNDMIND_TEST_INFERNO='你的Inferno录像路径.dem'` 运行可选 Inferno 测试，然后执行 `python -m pytest -q`。仓库原有队列测试也在同一命令下运行。
+
+真实录像回归不再需要手工设环境变量：`tests/conftest.py` 会按工作区默认位置发现样本——`demos/cologne-major-2026-final`（科隆三图）和 `demos/inferno-d38abdf7595c.dem`（Inferno 基线）。存在就跑，不存在才跳过，显式设置的环境变量仍然优先。
+
+科隆三图的期望值已固化在 `tests/cologne-baseline.json`：21 回合、8:13、10 名选手、逐回合回放，以及每图击杀／投掷／C4 数量和第 12 回合抽样 tick。数字变化会使测试失败；人工确认新数字后再用 `ROUNDMIND_BASELINE_WRITE=1 python -m pytest tests/test_cologne_final.py` 更新基线。
 
 ## 道具实验室 V1
 
@@ -82,7 +90,124 @@ python -m uvicorn collector.analysis_web:app --host 127.0.0.1 --port 8766
 - 对枪段以同一对敌方玩家的枪械伤害或直接枪械击杀为锚点，间隔超过 192 tick 或其中一人阵亡则拆段。最早一条伤害判定先后，双方同 tick 单列。伤害起手缺失时保留击杀证据。结尾区分双方直接胜负、互相击杀、其他阵亡打断和仅有伤害。武器筛选以参战角色在该段记录的枪械为准。
 - 起手距离为第一批有位置的伤害事件中双方世界坐标的三维直线距离。首枪、起手伤害和阵亡可跳到 2D 复盘核对。不同录像的逐发事件字段和视角可用性也可参考 [CS2Analyzer 的实测记录](https://github.com/HEDBS/cs2-analyzer#已知限制实测结论)。
 
+## 战术识别
+
+打开 `http://127.0.0.1:8766/tactics`，把一份 `.dem` 拖进左侧区域，页面会直接给出每回合的战术判定，不需要点选答题。命令行等价入口：
+
+```powershell
+curl -X POST http://127.0.0.1:8766/api/tactics -H "Content-Type: application/octet-stream" --data-binary "@match.dem"
+```
+
+`POST /api/tactics` 接收原始 `.dem`（同 `/api/analysis` 的流式接收和 1 GiB 上限），**一次上传同时生成三样东西**：比赛解析缓存、逐回合回放缓存、战术报告。之后工作台（`/`）和意识回放（`/awareness`）可以直接打开同一场比赛，不必再传一次。可选的 `X-RoundMind-Filename` 记录文件名。
+
+```powershell
+curl "http://127.0.0.1:8766/api/analysis/<摘要>/tactics"
+```
+
+`GET` 版本读取缓存里的同一份报告，返回结构一致并带 `cached: true`。若这场是旧缓存生成、没有战术字段，返回 409 并提示重新导入同一份 Demo，不会拿别的数据凑。战术规则带版本号（当前 `TACTICS_VERSION = 3`）：旧版本规则生成的报告同样返回 409，重新导入同一份文件时会自动按当前规则重算并写回缓存，不需要清缓存。返回里的 `replay_rounds` 是可跳转的回合列表，`viewer_available` 表示能否跳到 3D 查看器。
+
+### 用的是项目自带的战术库
+
+判定命名不另起一套，直接用 `awareness.py` 里 `BOOK` 那 14 条战术（"战术库 · 图鉴"）。`collector/tactic_book.py` 保存这份目录，`tests/test_tactic_book.py` 逐字段比对 `BOOK`，任一侧改动而另一侧没跟上就会失败——措辞仍然只在 `awareness.py` 里维护。
+
+| 家族 | 条目 |
+|---|---|
+| 进攻 | 夹 B · 单路快 B · 夹 A · 集中执行 · 慢摸后提速 |
+| 阵型 | 默认展开 · 四加一 · 中路展开 |
+| 转变 | 回收转点 · 假打转点 |
+| 防守 | 分区防守 · 重防一侧 · 补位与换防 · 回防 |
+
+每回合新增 `patterns`，按 tick 升序给出命中的条目：`{label, family, short, tick, evidence, players, baseline}`，`evidence` 写清触发依据（第几秒、几个人、哪条路线）。`primary` 是这一回合最有代表性的那条，`summary.patterns` / `summary.distinctive_patterns` 统计整场命中次数。
+
+三条口径值得说明：
+
+- **背景特征另算。** 职业局几乎每回合都是默认展开、CT 也每回合分区防守，这类在 ≥70% 回合都成立的条目记 `baseline: true`，和真正区分回合的判定分开统计，避免"每场都是默认展开"淹没信息。
+- **判不了就写判不了。** 假打转点要求"刻意制造误判"，录像只有移动记录，因此它只出现在 `unclaimed` 里，附目录自己的局限说明，不会被写成结论。
+- **证据分层。** 进攻/阵型/转变三类只用 T 方的区域与时间，防守四类才读 CT 位置。测试会把对手位置改掉，断言 T 方判定逐字不变。
+
+本机实测（规则 v4）：科隆 Inferno 21 回合里，区分度判定为集中执行 8、夹 A 5、单路快 B 2、四加一 2、重防一侧 5、回防 6、中路展开 1；默认展开、分区防守、补位与换防被判为背景特征。Mirage 路人局 9 回合里集中执行 2、夹 A 2、单路快 B 1、回收转点 1、回防 1。
+
+### 经济维度
+
+同一个战术在经济局和满装里不是一回事："默认展开、82 秒才进点"在满装时是耐心的控图，在经济局里往往是没有别的选择。只看战术标签会把两种情形读成同一种，所以每回合都附带经济状态。
+
+`collector/economy.py` 从录像的 `current_equip_value`（冻结结束时的装备价值）、`balance` 和 `item_purchase` 事件读取，判定双方是**手枪局 / 经济局 / 强起 / 满装**。阈值是项目自己的：人均装备 ≥ $4000 记满装，$2000–4000 记强起，低于 $2000 记经济局；每个半场的第一回合按手枪局处理（CS2 竞技为 MR12，即第 1、13 回合）。阈值写在一个文件顶部，觉得不合适直接改。
+
+每回合返回：
+
+```json
+{"T": {"kind": "force", "label": "强起", "equipment_average": 2970, "balance_average": 800, "spend": 16250},
+ "CT": {"kind": "eco", "label": "经济局", "equipment_average": 740, "spend": 4850},
+ "note": "T 强起（每人装备约 $2970） · CT 经济局（每人装备约 $740） · T 方装备领先约 $2230"}
+```
+
+`note` 是给页面直接用的整句，同一句也会附在回合的 `notes` 里。数据缺失时 `kind` 是 `unknown`、数值为 `null`，不会写成 0。人均余额高但本回合几乎没有购买时，`note` 会如实写出这两项，不替选手解释这是不是保枪决定。
+
+整场汇总多了两份：`summary.economy` 是经济分布，`summary.economy_by_pattern` 是**经济 × 战术**的交叉表——这才是这一维度的用处，例如"满装时的默认展开 2 次、强起时的默认展开 2 次"能直接看出哪些回合是装备受限的打法。实测 Mirage 9 回合：满装 6、强起 2、手枪局 1。
+
+判定只读录像自身的 `last_place_name` 区域流与经济字段，不推断队内语音，也不判断意图。
+
+## 显示命名与地图池
+
+**武器名。** 事件里的武器标识并不统一，同把枪可能是 `mp9`、`weapon_mp9` 或 `mp9_vip`。统计仍用原始标识，凡是给人看的名称都经过 `collector/weapon_names.py` 的 `label()`：去掉 `weapon_` 前缀和 `_vip` 这类录制后缀，再查显式映射表，显示成 `MP9`、`USP-S`、`M4A1-S`。映射表里没有的名字会清理成可读形式（`some new gun`），不会假装认识。注意 `usp_silencer`、`m4a1_silencer` 里的 `_silencer` 是武器本身的一部分，不会被去掉。
+
+接口侧：`GET /api/analysis/{id}/overview` 的 `weapons` 仍是原始标识（供筛选使用），新增 `weapon_labels` 给出标识到显示名的映射；工作台的武器下拉、意识回放的击杀列表、战术页都按显示名渲染，同一显示名的多个标识（例如各种刀）在下拉里合并为一项。
+
+**地图池。** 资源包里带着军备竞赛、人质图和工坊图，界面不该把它们都列出来。`collector/maps_pool.py` 用两个元组维护**服役地图**和**预备服役**，并带 `POOL_UPDATED` 日期；Valve 轮换后只改这一个文件即可，其他代码都从这里派生分组：
+
+```python
+ACTIVE_DUTY = ('de_ancient', 'de_anubis', 'de_dust2', 'de_inferno',
+               'de_mirage', 'de_nuke', 'de_train')
+RESERVE = ('de_cache', 'de_overpass', 'de_vertigo', 'cs_italy', 'cs_office')
+```
+
+`GET /api/maps` 默认只返回池内地图，每行带 `pool`（`active`/`reserve`）与 `pool_label`，响应带 `pool_updated`、`hidden_maps` 和汇总计数；`GET /api/maps?all=1` 可以看全部资源。池内地图按服役优先排序。本机实测：24 张资源里保留 12 张（7 服役 + 5 预备），隐藏 12 张非竞技图。
+
+## 训练提示原型（本地只读）
+
+打开 `http://127.0.0.1:8766/practice`。这是「外接大脑」方向的第一个切片，刻意做得很小：
+
+- 只在用户点击后，通过浏览器的 `getDisplayMedia({video:true,audio:false})` 取得用户主动分享的那个窗口，或读取用户自己选择的本地视频。程序不采集未分享的桌面，不读游戏进程，不注入输入，不发任何网络请求。
+- 用户在画面上拖框选出**计时区域**，只有这块矩形被采样。识别流程是灰度化 → Otsu 阈值 → 按 `MM:SS` 版式切数字 → 与现画的 0–9 模板（6 种字体）比对，并给出置信度。
+- 支持的样式：深底亮字的「分:秒」倒计时（CS2 回合剩余时间 HUD 的常见形态），数字高度建议 ≥20px（约 28px 字号以上最稳）；也兼容浅底深字的反色。不支持七段数码管、艺术描边字、强模糊。
+- 置信度不足、画面突变、时钟跳变时显示「未确认」，不覆盖上一次结果，也不发提示；阶段提醒需要连续 3 帧一致才切换，同一阶段只提醒一次。
+- 「停止并释放」和页面卸载都会停掉采集轨道并释放文件。选区和识别结果不落盘。
+
+原型不判断敌人位置、站位或武器，只根据屏幕上可见的计时给出阶段性自我提醒。要接真实实时指挥，还需要把这份只读管线换成游戏官方的只读数据源，并另行评估合规与稳定性。
+
+| 字段 | 口径 |
+|---|---|
+| `opening` | 只由解冻后前 25 秒内发生的事判定，出生区不计入控图。`default` 需要至少 3 个非包点区域被实际控制、且有道具投入（或在该区域停留 ≥2 秒）；`fast` 为 25 秒内 ≥3 人进点；`stack` 为只在 2 个区域内活动；`contact` 为只有 1–2 人进点；`no_site` 为全程未进点；`no_data` 为缺少帧或区域名。 |
+| `execute` | 同一包点在 10 秒窗口内进满 3 人，或 3 人同时站在包点上，才算形成执行。`tick` 取这次集中进点的首个时刻，另给 `commit_tick` 与 `source`（`entry_cluster` / `simultaneous`）。1–2 人只记为 `contact` 阶段，不计执行。 |
+| `split_gap` | 同一包点出现两条以上进场路线时，最早与最晚进场的时间差（秒）。这是路线同步度的代理指标，不等于战术意图。 |
+| `transition` | 两种记录到的情况才算转点：同一名选手在两个包点都有进入记录（即使第二点只有 1–2 人），或 3 人以上成批深移。列出参与人数、与首轮重叠人数和 `reason`。开局阶段内的移动和夹击时序中的换侧不算。 |
+| `phases` | 按 tick 升序的分期证据：`opening` / `execute` / `transition` / `contact`，每项带标题、证据文字与参与选手，可直接跳到对应 tick。 |
+| `players[]` | 每名选手的进点次数、首发次数（相对首人 ≤0.5 秒）、迟到次数（≥4 秒）、平均滞后、常用路线与包点分布。 |
+| `player_evidence[]` | 单回合里可核对的个人行为（首次进点、迟到、单人接触、道具使用），带 tick，不推断意图。 |
+
+本机两份样本的实测（2026-12-13，规则 v2）：
+
+- 科隆决赛 Inferno，21 回合：全部判为默认展开；15 回合形成执行（A 6 / B 9），5 回合两路夹击，进点中位 82.5 秒，转点 0 次（该场没有同一选手在两个点都进点，也没有 3 人成批深度换侧）。
+- Mirage 路人局，9 回合：默认展开 9，5 回合执行（A 4 / B 1），2 回合夹击（进场相差中位 11.5 秒），2 次转点，进点中位 35.0 秒。
+
+规则 v1 曾把 5–6 个回合判成“零星接触、无任何区域或进点记录”，v2 在这些回合里给出了实际的分期、进点和 C4 证据，空回合为 0。
+
+局限：区域名由游戏记录，不同地图的命名不统一，页面按已知地名标注，未知地名保留原文；`opening_zones` 不含出生区；转点要求同一选手跨点或 3 人成批深移，因此 2 人跨点且未进点的情况明确不判；只分析 T 方推进，CT 方布防仍由「个人与队伍分析」覆盖。
+
+## 意识回放
+
+打开 `http://127.0.0.1:8766/awareness?match=<比赛 ID>`，左侧列出这场的击杀时刻（首死、受闪有标记），中间是一个精简查看器：雷达底图、十人位置与朝向、生效烟雾、受闪环和击杀点，支持播放、拖动、回合切换与键盘控制。右侧给出这一帧能核对的信息：最近队友距离、生效烟雾数、是否正在受闪、是否首死、补枪间隔和补枪人。
+
+支持按任意时刻深链：`?match=<摘要>&round=5&tick=28092&steamid=<选手>` 会直接定位到该 tick，即使那里没有击杀事件也能打开，此时右侧改为显示「当前时刻」的回合、tick、回放时间、生效烟雾与受闪条数。实测 28092 落在第 5 回合第 4.7 秒，与请求一致；回合号、tick 与选手都取自同一份回合数据，不会串回合。`?match=` 缺省时页面提示从比赛中心选一场。
+
+页面底部「在 3D 查看器中打开这一刻」会带上 `match`、`round`、`tick`、`steamid` 跳到同源的 `/viewer/Inferno.html`，用高精度 3D 场景核对同一时刻。`/viewer/{asset}` 同时提供查看器需要的 `Inferno.html` 与 `assets/...`；查看器内的相对资源请求会落到 `/assets/...`，由同一路由按白名单转发，不再出现 404。
+
+3D 深链接已实测精确到 tick：`/viewer/Inferno.html?official=1&map=mirage&analysis=1&match=<摘要>&round=5&tick=28092&steamid=<选手>` 落在 `replay_clock 28092`，回合与选手均一致，误差 0。查看器的 `locate()` 会拒绝超出该回合回放范围的 tick 并停在回合边界，所以页面必须先把 tick 夹到本回合的 `live_tick`–`end_tick` 之内再拼链接，否则表现为“深链没生效”。本机真实数据核对过：167 条击杀全部落在自己声明的回合区间内，回合号与 tick 不存在错位。
+
+`overview` 额外返回 `viewer_available`：只有查看器外壳与该地图的官方地图包都存在时才为 `true`，页面据此决定是否显示 3D 入口，不做跨地图回退。
+
 ## 阵亡站位与静态遮挡
+
 
 - 从一条敌方枪械击杀打开复盘，点击「分析静态遮挡」。`GET /api/analysis/{id}/position/{kill_id}` 返回击杀者到阵亡者、同 tick 存活队友到击杀者、同 tick 其他存活敌人到阵亡者的射线。缺少该 tick 的玩家快照时只计算击杀双方。
 - 以游戏坐标为基准，射线起点和终点分别取高出 46 与 64 单位的组合，共四条。四条均通畅显示通畅，部分通畅单列。朝向差为源玩家同 tick 的朝向与连线的水平夹角。距离仍使用原始坐标。静态网格与参考高度只能提供几何证据，现场烟雾、动态门、玩家姿态和可见范围需另行核对。
@@ -236,6 +361,21 @@ python -m collector.import_manifest examples/manifest.json --server https://YOUR
 
 ## API
 
+### 本地分析接口（`127.0.0.1:8766`，只监听回环，无令牌）
+
+- `GET /` 比赛工作台
+- `GET /tactics` 战术识别页面；`POST /api/tactics` 上传 Demo（一次导入，同时写入比赛缓存、逐回合回放与战术报告）
+- `GET /api/analysis/{id}/tactics` 读取缓存的战术报告；旧规则生成的报告返回 409
+- `GET /awareness?match=<id>` 意识回放页面
+- `GET /practice` 训练提示原型（本地只读屏幕计时）
+- `GET /viewer/Inferno.html` 高精度 3D 查看器，供分析报告同源嵌入
+- `GET /api/analysis/{id}/...` 统计、枪法、道具、回放与复盘笔记，口径见上文各节
+- `POST /api/analysis` 上传 Demo 生成或命中缓存
+
+本地接口只接受本机访问，`TrustedHostMiddleware` 限定 `127.0.0.1`、`localhost`、`[::1]`；写操作额外要求 `Content-Type` 为 `application/json`，浏览器跨站表单无法在不触发预检的情况下发出。
+
+### 下载队列接口（对外服务，需 Bearer 令牌）
+
 - `GET /health` (public)
 - `POST /api/jobs` (authorized job submission)
 - `GET /api/jobs?status=pending` (list)
@@ -243,7 +383,7 @@ python -m collector.import_manifest examples/manifest.json --server https://YOUR
 - `POST /api/jobs/{id}/complete` with lease token, SHA-256 and byte count
 - `POST /api/jobs/{id}/fail` with lease token and error
 
-All `/api` routes require `Authorization: Bearer <token>`.
+下列 `/api/jobs` 路由要求 `Authorization: Bearer <token>`；本地分析接口不要求令牌。
 
 ## Tests
 
@@ -262,3 +402,17 @@ python -m pytest -q
 6. Signed URLs may expire before the worker claims the job; source adapter must refresh them.
 7. No built-in license enforcement; operator must track usage rights and source terms.
 8. Production hardening should add audit logs, backups, metrics, token rotation, and DNS-pinned downloads.
+### 桌面分析验收
+
+| 模块 | 检查方法与通过条件 |
+| --- | --- |
+| P01 导入 | 导入独立的 Mirage 和 Inferno .dem，核对地图、参赛人和回合。重复导入同一文件命中缓存。 |
+| P05 时间轴与报告 | 从报告打开“首杀与 C4 关键节点”，逐回合与原始击杀、下包、拆包、爆炸事件核对。回合号、事件 ID、tick 和数量均须匹配。 |
+| P02 枪法 | 选定玩家和武器，零伤害但在交火起止 tick 内开火的玩家也能查到该段。仅在窗口外开火的武器不计入。 |
+| P03 选位 | 核对交火 tick 精确快照、队友位置和地图资源版本。缺少几何资源时报告明确说明缺失。 |
+| P04 道具与意识 | 同时存在敌闪、队友闪和自闪时，阵亡卡分别列出来源和 tick。到期或与阵亡同 tick 的受闪不列入阵亡前证据。 |
+| 人工审核 | 展开时读取笔记。保存后重开应用仍可读取，向不存在的击杀写入笔记返回 404。 |
+| 个人历史 | 报告最多取当前及另外 19 场比赛。同一玩家按地图、已选阵营和枪械计算基准，排除当前比赛，跨场累计分子和分母。样本为空时显示缺失。 |
+| 同角色玩家 | 在“同选手跨场枪法”选择玩家与单一阵营后保存角色。对标范围为列表中的同地图其他比赛、同阵营、同人工标签的其他玩家；显示场数、人数与玩家回合数，支持清除错误标签。 |
+| 职业库 | 检查样本的来源、授权、赛前排名和阵容。人工角色标签独立于职业资格。 |
+| 服务与安全 | 验证本地分析可离线使用，服务器任务接口拒绝未授权请求、过期租约不能完成任务。多用户账户及跨用户隔离需单独验收。 |

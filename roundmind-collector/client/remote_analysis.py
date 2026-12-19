@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import tempfile
 import time
@@ -74,6 +75,7 @@ def remote_status(ssh, digest, job):
         f"if test -f '{state}' && test -f '{analysis}' && test -f '{replay}'; "
         f"then printf 'done\\n'; cat '{state}'; "
         f"elif test -f '{failure}'; then printf 'failed\\n'; cat '{failure}'; "
+        f"elif test -f '{state}'; then printf 'other_version\\n'; cat '{state}'; "
         "else printf 'pending\\n'; fi")
     lines = ssh.command(command).stdout.splitlines()
     status = lines[0] if lines else 'pending'
@@ -109,6 +111,8 @@ def wait(ssh, digest, job, timeout):
             return result
         if status == 'failed':
             raise RuntimeError(f'服务器解析失败：{detail}')
+        if status == 'other_version' and json.loads(detail).get('source_name') == f'{job}.dem':
+            raise RuntimeError('服务器已完成此任务，但输出版本与桌面端不兼容或缺少回放')
         if time.monotonic() >= deadline:
             raise TimeoutError('等待服务器解析超时，任务会继续在服务器运行')
         time.sleep(3)
@@ -123,6 +127,11 @@ def validate_outputs(analysis, replay, digest):
     if match.get('schema_version') != SCHEMA_VERSION or not match.get('map'):
         raise ValueError('服务器分析缓存版本或地图无效')
     rounds = [rnd['number'] for rnd in match.get('rounds', ())]
+    required_ticks = {number: set() for number in rounds}
+    for event in (*match.get('kills', ()), *match.get('c4', ())):
+        if event['round'] not in required_ticks:
+            raise ValueError('关键事件引用了不存在的回合')
+        required_ticks[event['round']].add(event['tick'])
     try:
         by_round = {rnd['number']: rnd for rnd in match['rounds']}
         with ZipFile(replay) as archive:
@@ -136,6 +145,9 @@ def validate_outputs(analysis, replay, digest):
                 rnd = by_round[number]
                 if page['round'] != number or not page['frames']:
                     raise ValueError('回放缺少采样')
+                ticks = [frame[0] for frame in page['frames']]
+                if ticks != sorted(set(ticks)) or not required_ticks[number].issubset(ticks):
+                    raise ValueError('回放缺少关键事件 tick 或采样顺序异常')
                 for field in ('live_tick', 'end_tick'):
                     if field in rnd and page[field] != rnd[field]:
                         raise ValueError('回放时间边界不一致')
@@ -145,7 +157,7 @@ def validate_outputs(analysis, replay, digest):
             'players': len(match.get('players', ()))}
 
 
-def fetch(ssh, digest, output):
+def fetch(ssh, digest, output, state=None):
     output.mkdir(parents=True, exist_ok=True)
     analysis_name = f'v{SCHEMA_VERSION}-{digest}.json.gz'
     replay_name = f'replay-v{REPLAY_VERSION}-{digest}.zip'
@@ -154,9 +166,29 @@ def fetch(ssh, digest, output):
         analysis, replay = directory / analysis_name, directory / replay_name
         ssh.download(f'{REMOTE_ROOT}/cache/{analysis_name}', analysis)
         ssh.download(f'{REMOTE_ROOT}/cache/{replay_name}', replay)
+        if state is not None and 'checksums' in state:
+            for file in (analysis, replay):
+                with file.open('rb') as stream:
+                    actual = hashlib.file_digest(stream, 'sha256').hexdigest()
+                if actual != state['checksums'].get(file.name):
+                    raise ValueError('服务器文件校验失败，请重新取回结果')
         result = validate_outputs(analysis, replay, digest)
-        os.replace(replay, output / replay_name)
-        os.replace(analysis, output / analysis_name)
+        target = output / replay_name
+        previous = directory / 'previous-replay'
+        if target.exists():
+            try:
+                os.link(target, previous)
+            except OSError:
+                shutil.copyfile(target, previous)
+        os.replace(replay, target)
+        try:
+            os.replace(analysis, output / analysis_name)
+        except OSError:
+            if previous.exists():
+                os.replace(previous, target)
+            else:
+                target.unlink(missing_ok=True)
+            raise
     return result
 
 
@@ -177,8 +209,13 @@ def main():
         ssh = SSH(args.host, args.identity, args.known_hosts)
         job = submit(ssh, args.demo, digest)
         print(f'服务器任务 {job} · {digest}', flush=True)
-        wait(ssh, digest, job, max(1, args.timeout))
-        result = fetch(ssh, digest, args.output)
+        state = wait(ssh, digest, job, max(1, args.timeout))
+        result = fetch(ssh, digest, args.output, state)
+        try:
+            with (args.output / f'filename-{digest}.txt').open('x', encoding='utf-8') as stream:
+                stream.write(args.demo.name)
+        except FileExistsError:
+            pass
     except (ValueError, RuntimeError, TimeoutError, OSError, subprocess.SubprocessError,
             json.JSONDecodeError) as error:
         parser.error(str(error))

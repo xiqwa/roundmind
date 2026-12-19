@@ -149,6 +149,42 @@ try {
   await evaluate("document.querySelector('#combat-context button').click()");
   await until("replay.event?.kind === 'context' && Number(replay.tick.value) === replay.data.live_tick");
   assert.ok(['T', 'CT'].includes(await evaluate("document.querySelector('#replay-trails').value")));
+  // Use the existing Inferno fixture to exercise the three opening-death replay links.
+  assert.equal(await select('combat-round', ''), '');
+  await until("!document.querySelector('#combat-report').hidden");
+  const opening = await evaluate(`(() => {
+    const records = combat.data.evidence.filter(row => row.opening_death_in_scope);
+    const lines = document.querySelectorAll('#opening-review-rows > p');
+    const index = records.findIndex(row => row.trade && replay.available(row.kill.round)
+      && replay.available(row.trade.round));
+    if (index < 0 || !lines[index]) return null;
+    const {kill, trade, review_tick} = records[index];
+    return {index, kill, trade, review_tick, records: records.length, lines: lines.length,
+      text: lines[index].textContent};
+  })()`);
+  assert.ok(opening, 'Inferno fixture must show a replayable opening death with a recorded trade');
+  assert.equal(opening.lines, opening.records);
+  assert.ok(opening.text.includes(`tick ${opening.kill.tick}`));
+  assert.ok(opening.review_tick < opening.kill.tick);
+  const openingLine = `document.querySelectorAll('#opening-review-rows > p')[${opening.index}]`;
+  const clickOpeningAction = action => evaluate(
+    `${openingLine}.querySelector('[data-opening-action="${action}"]').click()`);
+  await clickOpeningAction('before');
+  await until(`replay.data?.round === ${opening.kill.round} && replay.event?.kind === 'context'
+    && Number(replay.tick.value) === ${opening.review_tick}`);
+  assert.equal(await evaluate("replay.el('replay-player').value"), opening.kill.victim_id);
+  assert.ok(await evaluate("document.querySelector('#replay-status').textContent.includes('阵亡前回看起点')"));
+  await clickOpeningAction('death');
+  await until(`replay.data?.round === ${opening.kill.round} && replay.event?.kind === 'kills'
+    && replay.event.id === ${opening.kill.id} && Number(replay.tick.value) === ${opening.kill.tick}`);
+  assert.equal(await evaluate("replay.el('replay-player').value"), opening.kill.victim_id);
+  assert.equal(await evaluate(`replay.frameAt(${opening.kill.tick})?.[0]`), opening.kill.tick);
+  await clickOpeningAction('trade');
+  await until(`replay.data?.round === ${opening.trade.round} && replay.event?.kind === 'kills'
+    && replay.event.id === ${opening.trade.id} && Number(replay.tick.value) === ${opening.trade.tick}`);
+  assert.equal(await evaluate("replay.el('replay-player').value"), opening.trade.actor_id);
+  assert.equal(await evaluate(`replay.frameAt(${opening.trade.tick})?.[0]`), opening.trade.tick);
+  console.log(`Inferno opening death: round ${opening.kill.round}, review tick ${opening.review_tick}, death tick ${opening.kill.tick}, trade tick ${opening.trade.tick}`);
   const miragePath = process.argv[3];
   if (miragePath) {
     const {root} = await call('DOM.getDocument');

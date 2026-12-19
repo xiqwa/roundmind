@@ -4,11 +4,12 @@ import gzip
 import hashlib
 import json
 import os
+import tempfile
 import time
 from pathlib import Path
 
 from collector.demo import SCHEMA_VERSION, parse_demo
-from collector.replay import build_replay, replay_path, replay_rounds
+from collector.replay import REPLAY_VERSION, build_replay, replay_path, replay_rounds
 
 MAX_BYTES = 1024 ** 3
 
@@ -71,25 +72,35 @@ def analyze_one(root, path):
         digest = hashlib.file_digest(stream, 'sha256').hexdigest()
     cache = root / 'cache'
     match = parse_demo(path)
-    analysis = _write_analysis(cache, digest, match)
-    replay = replay_path(cache, digest)
-    build_replay(path, match, replay)
-    expected = [rnd['number'] for rnd in match['rounds']]
-    if replay_rounds(replay) != expected:
-        analysis.unlink(missing_ok=True)
-        replay.unlink(missing_ok=True)
-        raise RuntimeError('位置回放生成不完整')
+    cache.mkdir(parents=True, exist_ok=True)
+    checksums = {}
+    with tempfile.TemporaryDirectory(dir=cache) as staging:
+        directory = Path(staging)
+        analysis = _write_analysis(directory, digest, match)
+        replay = replay_path(directory, digest)
+        build_replay(path, match, replay)
+        expected = [rnd['number'] for rnd in match['rounds']]
+        if not expected or replay_rounds(replay) != expected:
+            raise RuntimeError('位置回放生成不完整')
+        for file in (replay, analysis):
+            with file.open('rb') as stream:
+                checksums[file.name] = hashlib.file_digest(stream, 'sha256').hexdigest()
+        for file in (replay, analysis):
+            os.replace(file, cache / file.name)
     archive_name = f'{path.stem}-{digest[:12]}.dem'
     archive = _move(path, root / 'archive', archive_name)
     status = {
         'status': 'done', 'sha256': digest, 'source_name': path.name,
         'archive': archive.name, 'map': match['map'], 'rounds': len(match['rounds']),
+        'schema_version': SCHEMA_VERSION, 'replay_version': REPLAY_VERSION, 'checksums': checksums,
         'players': len(match['players']), 'bytes': size, 'finished_at': int(time.time()),
     }
     state = root / 'state'
     state.mkdir(parents=True, exist_ok=True)
-    (state / f'{digest}.json').write_text(
+    temporary = state / f'.{digest}.tmp'
+    temporary.write_text(
         json.dumps(status, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+    os.replace(temporary, state / f'{digest}.json')
     return status
 
 

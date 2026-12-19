@@ -6,6 +6,13 @@
     {name: '深度', effort: 'high', tokens: 4800, help: '更充分推理，响应时间可能更长'},
   ];
   const storageKey = 'roundmind.agent.settings.v1';
+  // Model ids drift: relays rename and add models constantly, so the field stays
+  // editable and is seeded with a short list plus whatever the relay reports.
+  const FALLBACK_MODELS = [
+    'deepseek-v4.1-flash', 'deepseek-chat', 'deepseek-reasoner',
+    'gpt-6.2-sol', 'gpt-4o-mini', 'claude-sonnet', 'qwen-max', 'glm-4-plus',
+  ];
+  const modelKey = 'roundmind.agent.models.v1';
   const conversation = [];
   const messages = $('agent-messages');
   const status = (text, error = false) => {
@@ -38,6 +45,54 @@
   }
   updateLevel();
   $('agent-level').addEventListener('input', updateLevel);
+
+  // --- model list -----------------------------------------------------------
+  function fillModels(list) {
+    const datalist = $('agent-models');
+    if (!datalist) return;
+    datalist.replaceChildren(...list.map(id => {
+      const option = document.createElement('option');
+      option.value = id;
+      return option;
+    }));
+  }
+  function rememberedModels() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(modelKey) || '[]');
+      return Array.isArray(saved) ? saved.filter(id => typeof id === 'string' && id) : [];
+    } catch { return []; }
+  }
+  fillModels(Array.from(new Set([...rememberedModels(), ...FALLBACK_MODELS])));
+
+  async function refreshModels() {
+    const cfg = readSettings();
+    if (!cfg.base) { connection('请先填写中转站 Base URL。', true); return; }
+    const button = $('agent-refresh-models');
+    button.disabled = true;
+    connection('正在读取模型列表…');
+    try {
+      // OpenAI-compatible relays expose GET {base}/models.
+      const response = await fetch(`${cfg.base}/models`, {
+        headers: cfg.key ? {Authorization: `Bearer ${cfg.key}`} : {},
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error?.message || `HTTP ${response.status}`);
+      const ids = (Array.isArray(data.data) ? data.data : Array.isArray(data.models) ? data.models : [])
+        .map(item => (typeof item === 'string' ? item : item?.id))
+        .filter(id => typeof id === 'string' && id);
+      if (!ids.length) throw new Error('中转站没有返回模型列表');
+      localStorage.setItem(modelKey, JSON.stringify(ids));
+      fillModels(Array.from(new Set([...ids, ...FALLBACK_MODELS])));
+      if (!cfg.model.trim()) $('agent-model').value = ids[0];
+      connection(`已读取 ${ids.length} 个模型，可在「模型名称」里选择。`);
+    } catch (error) {
+      connection(`读取模型列表失败：${error.message}。仍可手动填写模型名称。`, true);
+    } finally {
+      button.disabled = false;
+    }
+  }
+  $('agent-refresh-models').addEventListener('click', refreshModels);
+
   $('agent-save').addEventListener('click', save);
   $('agent-clear').addEventListener('click', () => {
     $('agent-key').value = '';

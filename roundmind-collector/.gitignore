@@ -16,5 +16,10 @@ data/*
 !data/validation/
 !data/validation/demo-validation.json
 
-# Generated previews and reports built from local demos
-tests/out/
+# Test scratch: when TMP is not writable the stdlib falls back to the cwd.
+tmp*/
+tmp*.sqlite3
+pytest-of-*/
+
+# PyInstaller dependency bundle (rebuilt by the packaging step)
+.deps/

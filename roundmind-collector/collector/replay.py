@@ -11,7 +11,7 @@ from zipfile import BadZipFile, ZipFile
 
 from demoparser2 import DemoParser
 
-from .demo import SIDES, _number, player_id
+from .demo import SCHEMA_VERSION, SIDES, _number, player_id
 
 SAMPLE_STEP = 8
 TICK_RATE = 64
@@ -28,6 +28,17 @@ def _crouch(value):
 
 def replay_path(cache, digest):
     return cache / f'replay-v{REPLAY_VERSION}-{digest}.zip'
+
+
+def readable_replay_path(cache, digest):
+    current = replay_path(cache, digest)
+    if current.is_file() or (cache / f'v{SCHEMA_VERSION}-{digest}.json.gz').is_file():
+        return current
+    for version in range(REPLAY_VERSION - 1, 0, -1):
+        legacy = cache / f'replay-v{version}-{digest}.zip'
+        if legacy.is_file():
+            return legacy
+    return current
 
 
 def replay_rounds(path):
@@ -70,6 +81,8 @@ def _round_payloads(path, match):
             moments[event['round']].append({**event, 'kind': kind})
             ticks[event['tick']] = event['round']
     for event in match.get('c4', []):
+        ticks[event['tick']] = event['round']
+    for event in match.get('footsteps', []):
         ticks[event['tick']] = event['round']
 
     frame = DemoParser(str(path)).parse_ticks(TICK_FIELDS, ticks=sorted(ticks))

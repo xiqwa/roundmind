@@ -13,7 +13,7 @@ from urllib.parse import urlsplit
 from .combat import identify_teams
 from .demo import GUNS
 from .effects import round_effects
-from .replay import read_frames, replay_path
+from .replay import read_frames, readable_replay_path
 
 POSITION_RADIUS = 500
 DISTANCE_DELTA = 250
@@ -45,7 +45,7 @@ def scene_population(cache, digest, round_number, tick):
 
 
 def scene_populations(cache, digest, round_number, ticks):
-    frames = read_frames(replay_path(cache, digest), {round_number: ticks}).get(round_number, {})
+    frames = read_frames(readable_replay_path(cache, digest), {round_number: ticks}).get(round_number, {})
     return {tick: _population(states) for tick, states in frames.items()}
 
 
@@ -150,6 +150,10 @@ def _connect(path):
 
 def register(path, manifest, match, replay_rounds):
     validate_manifest(manifest)
+    return _index_match(path, manifest, match, replay_rounds)
+
+
+def _index_match(path, manifest, match, replay_rounds):
     _verify_match(manifest, match)
     rounds = {rnd['number']: rnd for rnd in match['rounds']}
     _require(rounds.keys() <= set(replay_rounds), '录像回放采样不完整')
@@ -305,7 +309,7 @@ def main():
     import argparse
 
     from . import analysis_web
-    from .replay import replay_path, replay_rounds
+    from .replay import replay_rounds
 
     parser = argparse.ArgumentParser(description='管理本机授权职业 Demo')
     actions = parser.add_subparsers(dest='action', required=True)
@@ -340,7 +344,7 @@ def main():
             digest = digest_builder.hexdigest()
             _require(digest == manifest['sha256'], '录像 SHA-256 与清单不一致')
             match, _ = analysis_web.analyze(path, digest)
-            count = register(catalog, manifest, match, replay_rounds(replay_path(analysis_web.CACHE, digest)) or [])
+            count = register(catalog, manifest, match, replay_rounds(readable_replay_path(analysis_web.CACHE, digest)) or [])
         finally:
             path.unlink(missing_ok=True)
         print(f'已登记 {match["map"]} · {count} 个职业对照片段 · {digest}')

@@ -21,15 +21,19 @@ from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from . import viewer_bridge
+from . import maps_pool
+from .weapon_names import labels_for as weapon_labels
 from .aim import aim_report
 from .combat import combat_report, identify_teams
 from .coordination import coordination_report
 from .demo import SCHEMA_VERSION, parse_demo, parser_version, summarize
+from .tactics import TACTICS_VERSION, analyze as analyze_tactics
 from .effects import round_effects
 from .position import find_geometry, geometry_map_names, position_report
 from .professional import catalog, compare, scene_populations, scene_flashes
 from .radar import radar_for, radar_map_names
-from .replay import build_replay, replay_path, replay_rounds
+from .replay import build_replay, readable_replay_path, replay_path, replay_rounds
 from .utility import UTILITY_TYPES, UTILITY_WEAPONS, summarize_utility
 
 CACHE = Path(os.getenv('ROUNDMIND_CACHE', './data/analysis'))
@@ -38,6 +42,31 @@ MAX_BYTES = 1024**3
 UTILITY_FILTER = '^(' + '|'.join(UTILITY_TYPES) + ')$'
 app = FastAPI(title='RoundMind Demo Analysis', docs_url=None, redoc_url=None)
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=['127.0.0.1', 'localhost', '[::1]'])
+
+
+def media_type(request):
+    """Content-Type without parameters. Clients and proxies append `; charset=...`,
+    which an exact string comparison would reject with 415."""
+    return request.headers.get('content-type', '').split(';', 1)[0].strip().lower()
+
+
+def remember_filename(key, supplied):
+    """Record the name the user uploaded with, replacing any earlier one.
+
+    The create-only write this replaced meant re-importing the same bytes under a
+    different filename kept showing the first name forever.
+    """
+    if not supplied:
+        return
+    label = unquote(supplied).replace(chr(92), '/').rsplit('/', 1)[-1]
+    label = ''.join(char for char in label[:255] if char.isprintable())
+    if not label.lower().endswith('.dem'):
+        return
+    try:
+        with (CACHE / f'filename-{key}.txt').open('w', encoding='utf-8') as metadata:
+            metadata.write(label)
+    except OSError:
+        pass
 
 
 def cache_path(digest):
@@ -64,6 +93,24 @@ def load_match(digest, *, allow_legacy=True):
         raise HTTPException(404, '未找到该分析') from exc
 
 
+def write_match(match, digest):
+    """Write the analysed match back to the cache atomically."""
+    with tempfile.NamedTemporaryFile(dir=CACHE, suffix='.tmp', delete=False) as stream:
+        temporary = Path(stream.name)
+    try:
+        with gzip.open(temporary, 'wt', encoding='utf-8') as stream:
+            json.dump(match, stream, ensure_ascii=False, allow_nan=False, separators=(',', ':'))
+        os.replace(temporary, cache_path(digest))
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def tactics_stale(match):
+    """True when the cached tactic report predates the current engine."""
+    report = match.get('tactics') or {}
+    return report.get('version') != TACTICS_VERSION
+
+
 def analyze(path, digest):
     replay = replay_path(CACHE, digest)
     if cache_path(digest).is_file():
@@ -79,6 +126,19 @@ def analyze(path, digest):
         if match is not None:
             if replay_rounds(replay) is None:
                 build_replay(path, match, replay)
+            # Re-importing the same bytes is the natural moment to upgrade a report
+            # produced by an older tactic engine: the demo is on disk again.
+            if tactics_stale(match):
+                try:
+                    match['tactics'] = analyze_tactics(path, match)
+                except Exception:
+                    logging.getLogger(__name__).warning(
+                        'tactic re-analysis failed for %s', digest, exc_info=True)
+                else:
+                    try:
+                        write_match(match, digest)
+                    except OSError:
+                        logging.getLogger(__name__).warning('could not update cache for %s', digest)
             return match, True
     try:
         match = parse_demo(path)
@@ -90,14 +150,15 @@ def analyze(path, digest):
         if type(exc).__module__ == 'pyo3_runtime' and type(exc).__name__ == 'PanicException':
             raise HTTPException(422, 'Demo 文件损坏或解析器不支持该录像') from exc
         raise
-    with tempfile.NamedTemporaryFile(dir=CACHE, suffix='.tmp', delete=False) as stream:
-        temporary = Path(stream.name)
+    # Tactic labels are read from the same demo, so compute them while the file is
+    # still on disk and cache them with the match. Failure here must never block an
+    # import: the other reports stay usable and the page reports the gap instead.
     try:
-        with gzip.open(temporary, 'wt', encoding='utf-8') as stream:
-            json.dump(match, stream, ensure_ascii=False, allow_nan=False, separators=(',', ':'))
-        os.replace(temporary, cache_path(digest))
-    finally:
-        temporary.unlink(missing_ok=True)
+        match['tactics'] = analyze_tactics(path, match)
+    except Exception:
+        logging.getLogger(__name__).warning('tactic analysis failed for %s', digest, exc_info=True)
+    replay.unlink(missing_ok=True)
+    write_match(match, digest)
     build_replay(path, match, replay)
     return match, False
 
@@ -150,16 +211,35 @@ def match_library():
             'unreadable': len(unreadable - matches.keys())}
 
 
+VIEWER_PACKS = {'de_inferno': 'Inferno', 'de_mirage': 'Mirage', 'de_dust2': 'Dust2'}
+
+
+def viewer_available(map_name):
+    """True only when the viewer shell and the official package for this map exist.
+
+    The report must not offer a deep link that lands on a grey placeholder, and it
+    must not silently fall back to another map.
+    """
+    pack = VIEWER_PACKS.get(map_name)
+    if not pack:
+        return False
+    root = viewer_bridge.ROOT
+    return (root / 'Inferno.html').is_file() and (root / 'assets' / f'{pack}.rmin').is_file()
+
+
 def overview(match, digest):
     radar, _ = radar_for(match['map'])
     patch = match.get('header', {}).get('patch_version')
     mesh = find_geometry(match['map'], patch)
+    weapons = sorted({event['weapon'] for kind in ('kills', 'damage', 'shots') for event in match[kind]})
     return {'map': match['map'], 'players': match['players'], 'filename': imported_name(digest),
+            'viewer_exact': (viewer_bridge.ROOT / 'assets' / viewer_bridge.SAMPLES.get(digest, '')).is_file(),
+            'viewer_available': viewer_available(match['map']),
             'schema_version': match.get('schema_version'), 'patch': patch,
             'rounds': [{k: v for k, v in rnd.items() if k != 'players'} for rnd in match['rounds']],
-            'weapons': sorted({event['weapon'] for kind in ('kills', 'damage', 'shots') for event in match[kind]}),
+            'weapons': weapons, 'weapon_labels': weapon_labels(weapons),
             'stats': summarize(match), 'utility': utility_report(match),
-            'replay_rounds': replay_rounds(replay_path(CACHE, digest)) or [], 'radar': radar,
+            'replay_rounds': replay_rounds(readable_replay_path(CACHE, digest)) or [], 'radar': radar,
             'geometry': mesh.describe(patch) if mesh else None}
 
 
@@ -187,7 +267,7 @@ def coach_summary(digest: str, player: str | None = None):
     } for kill in ranked[:5]]}
 
 
-def map_capabilities():
+def map_capabilities(include_all=False):
     """Describe currently available map assets separately from real-Demo validation."""
     geometry_root = PROJECT / 'data' / 'geometry-assets' / '2000939'
     radar_root = PROJECT / 'data' / 'map-assets' / '2000939'
@@ -211,12 +291,20 @@ def map_capabilities():
             by_map.setdefault(name, []).append(item)
     names = sorted(set(manifest.get('maps', ())) | set(radar_data) | set(by_map)
                    | geometry_map_names() | radar_map_names())
+    # Only the competitive pool is useful in the interface: the asset bundle also
+    # ships arms-race, hostage and workshop maps that nobody analyses.
+    hidden = [name for name in names if not maps_pool.in_pool(name)]
+    if not include_all:
+        names = [name for name in names if maps_pool.in_pool(name)]
+    names.sort(key=maps_pool.order)
     maps = []
     for name in names:
         radar, _ = radar_for(name)
         demos = by_map.get(name, [])
         mesh = find_geometry(name, None)
         maps.append({'map': name,
+                     'pool': maps_pool.pool_of(name),
+                     'pool_label': maps_pool.POOL_LABELS.get(maps_pool.pool_of(name)),
                      'geometry': mesh is not None,
                      'radar': radar is not None,
                      'geometry_manifest': mesh.describe(None) if mesh else None,
@@ -224,8 +312,13 @@ def map_capabilities():
                      'validated_demos': len(demos),
                      'validated_rounds': sum(int(item.get('rounds', 0)) for item in demos)})
     return {'release': manifest.get('client_version'), 'patch': manifest.get('patch_version'),
+            'pool_updated': maps_pool.POOL_UPDATED,
             'maps': maps,
+            'hidden_maps': hidden,
             'summary': {'maps': len(maps),
+                        'active': sum(item['pool'] == 'active' for item in maps),
+                        'reserve': sum(item['pool'] == 'reserve' for item in maps),
+                        'hidden': len(hidden),
                         'geometry': sum(item['geometry'] for item in maps),
                         'radar': sum(item['radar'] for item in maps),
                         'validated_maps': sum(bool(item['validated_demos']) for item in maps),
@@ -237,16 +330,24 @@ def index():
     return FileResponse(Path(__file__).with_name('analysis.html'), media_type='text/html; charset=utf-8')
 
 
-@app.get('/assets/{name}')
+@app.get('/assets/{name:path}')
 def asset(name: str):
-    if name != 'roundmind-icon.png':
-        raise HTTPException(404)
-    return FileResponse(Path(__file__).with_name('assets') / name, media_type='image/png')
+    if name == 'roundmind-icon.png':
+        return FileResponse(Path(__file__).with_name('assets') / name, media_type='image/png')
+    # The HTML viewer is mounted at /viewer/, so its relative "assets/..." requests
+    # arrive here as /assets/...; serve those from the viewer bundle when allowed.
+    relative = f'assets/{name}'
+    if viewer_bridge.ASSETS.fullmatch(relative):
+        path = viewer_bridge.ROOT / relative
+        if path.is_file():
+            return FileResponse(path)
+    raise HTTPException(404)
 
 
 @app.get('/api/maps')
-def maps():
-    return map_capabilities()
+def maps(all: int = Query(0, ge=0, le=1)):
+    """Competitive map pool by default; `all=1` also lists non-pool assets."""
+    return map_capabilities(include_all=bool(all))
 
 
 class ReviewNote(BaseModel):
@@ -284,7 +385,7 @@ def inferno_lineup_library():
                     'players': {player['id']: player['name'] for player in match['players']},
                     'patch': match.get('header', {}).get('patch_version'),
                     'filename': imported_name(digest),
-                    'replay_rounds': set(replay_rounds(replay_path(CACHE, digest)) or []),
+                    'replay_rounds': set(replay_rounds(readable_replay_path(CACHE, digest)) or []),
                 }
         source = sources[digest]
         event = source['throws'].get(event_id) if source else None
@@ -315,7 +416,7 @@ def list_inferno_lineups(digest: str):
 
 @app.put('/api/analysis/{digest}/inferno-lineups/{event_id}')
 def save_inferno_lineup(digest: str, event_id: int, record: InfernoLineup, request: Request):
-    if request.headers.get('content-type') != 'application/json':
+    if media_type(request) != 'application/json':
         raise HTTPException(415)
     match = load_match(digest)
     if match['map'] != 'de_inferno' or not any(
@@ -370,8 +471,10 @@ def read_review(digest: str, kill_id: int):
 
 @app.put('/api/analysis/{digest}/review/{kill_id}')
 def save_review(digest: str, kill_id: int, record: ReviewNote, request: Request):
-    if request.headers.get('content-type') != 'application/json':
+    if media_type(request) != 'application/json':
         raise HTTPException(415)
+    if not any(kill['id'] == kill_id for kill in load_match(digest)['kills']):
+        raise HTTPException(404, '这场比赛中没有对应的击杀记录')
     with closing(review_db(digest)) as db, db:
         db.execute('CREATE TABLE IF NOT EXISTS reviews (digest TEXT, kill_id INTEGER, '
                    'note TEXT, stage TEXT, PRIMARY KEY (digest, kill_id))')
@@ -384,6 +487,11 @@ def save_review(digest: str, kill_id: int, record: ReviewNote, request: Request)
 @app.get('/replay.js')
 def replay_script():
     return FileResponse(Path(__file__).with_name('replay.js'), media_type='application/javascript; charset=utf-8')
+
+
+@app.get('/workspace.css')
+def workspace_styles():
+    return FileResponse(Path(__file__).with_name('workspace.css'), media_type='text/css; charset=utf-8')
 
 
 @app.get('/replay3d.mjs')
@@ -438,10 +546,60 @@ def radar_image(map_name: str, layer: str):
     return FileResponse(images[layer], media_type='image/png')
 
 
+def tactics_payload(match, digest, cached=False):
+    """Shape the cached tactic report for the front end."""
+    tactics = match.get('tactics')
+    if not tactics:
+        raise HTTPException(409, '这场比赛的缓存里没有战术报告，请重新导入同一份 Demo 以计算战术分期。')
+    if tactics.get('version') != TACTICS_VERSION:
+        raise HTTPException(409, '这场比赛的战术报告由旧版规则生成，请重新导入同一份 Demo 以按当前规则重算。')
+    replay = replay_rounds(readable_replay_path(CACHE, digest)) or []
+    return {'id': digest, 'filename': imported_name(digest), 'cached': cached,
+            'replay_rounds': replay, 'viewer_available': viewer_available(match['map']),
+            'viewer_exact': (viewer_bridge.ROOT / 'assets' / viewer_bridge.SAMPLES.get(digest, '')).is_file(),
+            **tactics}
+
+
+@app.get('/api/analysis/{digest}/tactics')
+def cached_tactics(digest: str):
+    return tactics_payload(load_match(digest), digest, cached=True)
+
+
+@app.post('/api/tactics')
+async def tactics_report(request: Request):
+    """Import one demo once; the tactic report is cached with the match.
+
+    Uploading here also seeds the analysis cache and the per-round replay, so the
+    workbench and the awareness page can open the same match without a second
+    upload.
+    """
+    if media_type(request) != 'application/octet-stream':
+        raise HTTPException(415, '请选择 .dem 文件')
+    CACHE.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=CACHE, suffix='.dem', delete=False) as stream:
+        path = Path(stream.name)
+    try:
+        digest = hashlib.sha256()
+        size = 0
+        with path.open('wb') as sink:
+            async for chunk in request.stream():
+                size += len(chunk)
+                if size > MAX_BYTES:
+                    raise HTTPException(413, 'Demo 超过 1 GiB')
+                digest.update(chunk)
+                await run_in_threadpool(sink.write, chunk)
+        key = digest.hexdigest()
+        remember_filename(key, request.headers.get('x-roundmind-filename'))
+        match, cached = await run_in_threadpool(analyze, path, key)
+        return tactics_payload(match, key, cached=cached)
+    finally:
+        path.unlink(missing_ok=True)
+
+
 @app.post('/api/analysis')
 async def upload(request: Request):
     # A cross-site form cannot send this content type without a CORS preflight.
-    if request.headers.get('content-type') != 'application/octet-stream':
+    if media_type(request) != 'application/octet-stream':
         raise HTTPException(415, '请选择 .dem 文件')
     CACHE.mkdir(parents=True, exist_ok=True)
     digest = hashlib.sha256()
@@ -458,16 +616,7 @@ async def upload(request: Request):
                 await run_in_threadpool(stream.write, chunk)
         key = digest.hexdigest()
         match, cached = await run_in_threadpool(analyze, path, key)
-        supplied = request.headers.get('x-roundmind-filename', '')
-        if supplied:
-            label = unquote(supplied).replace(chr(92), '/').rsplit('/', 1)[-1]
-            label = ''.join(char for char in label[:255] if char.isprintable())
-            if label.lower().endswith('.dem'):
-                try:
-                    with (CACHE / f'filename-{key}.txt').open('x', encoding='utf-8') as metadata:
-                        metadata.write(label)
-                except FileExistsError:
-                    pass
+        remember_filename(key, request.headers.get('x-roundmind-filename', ''))
         return {'id': key, 'cached': cached, **overview(match, key)}
     finally:
         path.unlink(missing_ok=True)
@@ -482,6 +631,7 @@ def stats(digest: str, player: str | None = None, weapon: str | None = None,
 @app.get('/api/player-history')
 def player_history(player: str = Query(pattern=r'^\d{17}$'),
                    match_id: list[str] = Query(min_length=1, max_length=20),
+                   current_match: str | None = Query(None, pattern=r'^[0-9a-f]{64}$'),
                    side: str | None = Query(None, pattern='^(T|CT)$'), weapon: str | None = None):
     rows, skipped = [], []
     for digest in dict.fromkeys(match_id):
@@ -493,7 +643,75 @@ def player_history(player: str = Query(pattern=r'^\d{17}$'),
         row, = stats
         rows.append({'match_id': digest, 'filename': imported_name(digest), 'map': match['map'],
                      'patch': match.get('header', {}).get('patch_version'), 'stats': row})
-    return {'definition_version': 'basic-v1', 'matches': rows, 'no_participation': skipped}
+    current = next((row for row in rows if row['match_id'] == current_match), None)
+    peers = [row['stats'] for row in rows if current and row['match_id'] != current_match
+             and row['map'] == current['map']]
+    return {'definition_version': 'basic-v1', 'matches': rows, 'no_participation': skipped,
+            'personal_baseline': pooled_stats(peers)}
+
+
+def pooled_stats(peers):
+    rounds = sum(row['rounds'] for row in peers)
+    kills = sum(row['kills'] for row in peers)
+    deaths = sum(row['deaths'] for row in peers)
+    return {'matches': len(peers), 'rounds': rounds,
+                'adr': sum(row['hp'] for row in peers) / rounds if rounds else None,
+                'kd': kills / deaths if deaths else None,
+                'hs_pct': 100 * sum(row['headshots'] for row in peers) / kills if kills else None}
+
+
+class PlayerRole(BaseModel):
+    side: Literal['T', 'CT']
+    role: Literal['awp', 'entry', 'support', 'lurker', 'anchor', 'rotator'] | None
+
+
+@app.put('/api/analysis/{digest}/roles/{player}')
+def set_player_role(digest: str, player: str, record: PlayerRole, request: Request):
+    if media_type(request) != 'application/json':
+        raise HTTPException(415)
+    if not any(rnd['players'].get(player) == record.side for rnd in load_match(digest)['rounds']):
+        raise HTTPException(404, '该玩家在本场没有对应阵营的参赛记录')
+    with closing(review_db(digest)) as db, db:
+        db.execute('CREATE TABLE IF NOT EXISTS player_roles (digest TEXT, player TEXT, side TEXT, role TEXT, '
+                   'PRIMARY KEY (digest, player, side))')
+        if record.role is None:
+            db.execute('DELETE FROM player_roles WHERE digest=? AND player=? AND side=?', (digest, player, record.side))
+        else:
+            db.execute('INSERT INTO player_roles VALUES (?,?,?,?) ON CONFLICT(digest,player,side) '
+                       'DO UPDATE SET role=excluded.role', (digest, player, record.side, record.role))
+    return record
+
+
+@app.get('/api/analysis/{digest}/role-baseline')
+def role_baseline(digest: str, player: str, side: Literal['T', 'CT'],
+                  match_id: list[str] = Query(min_length=1, max_length=20), weapon: str | None = None):
+    current = load_match(digest)
+    empty = {'role': None, 'source': None, 'players': 0, 'samples': 0, **pooled_stats([])}
+    with closing(review_db(digest)) as db:
+        if not db.execute("SELECT 1 FROM sqlite_master WHERE name='player_roles'").fetchone():
+            return empty
+        role = db.execute('SELECT role FROM player_roles WHERE digest=? AND player=? AND side=?',
+                          (digest, player, side)).fetchone()
+        if not role:
+            return empty
+        samples, players, matches = [], set(), set()
+        for key in dict.fromkeys(match_id):
+            if key == digest:
+                continue
+            labels = {row[0] for row in db.execute('SELECT player FROM player_roles WHERE digest=? AND side=? '
+                                                   'AND role=? AND player<>?', (key, side, role[0], player))}
+            if not labels:
+                continue
+            match = load_match(key)
+            if match['map'] != current['map']:
+                continue
+            for row in summarize(match, weapon=weapon, side=side):
+                if row['id'] in labels:
+                    samples.append(row)
+                    players.add(row['id'])
+                    matches.add(key)
+    return {**pooled_stats(samples), 'matches': len(matches), 'samples': len(samples),
+            'players': len(players), 'role': role[0], 'source': 'manual'}
 
 
 @app.get('/api/analysis/{digest}/events')
@@ -504,7 +722,7 @@ def events(digest: str):
 @app.get('/api/analysis/{digest}/quality')
 def data_quality(digest: str):
     match = load_match(digest)
-    replay = replay_rounds(replay_path(CACHE, digest))
+    replay = replay_rounds(readable_replay_path(CACHE, digest))
     fields = {}
     for group, field in [('kills', 'position'), ('kills', 'victim_position'),
                          ('damage', 'hitgroup'), ('shots', 'speed'), ('kills', 'assister_id')]:
@@ -522,6 +740,7 @@ def data_quality(digest: str):
                               'current' if recorded == installed else 'outdated'),
             'demo_header': match.get('header', {}), 'fields': fields,
             'objective_and_economy_available': all(key in match for key in ('c4', 'purchases', 'economy')),
+            'footstep_events': len(match['footsteps']) if 'footsteps' in match else None,
             'replay_rounds': replay, 'total_rounds': len(match['rounds']),
             'missing_replay_reason': 'not_sampled_or_unavailable' if not replay or
             len(replay) < len(match['rounds']) else None}
@@ -538,7 +757,7 @@ def replay_round(digest: str, round_number: int):
     if round_number < 1:
         raise HTTPException(404, '没有此回合的复盘采样')
     try:
-        with ZipFile(replay_path(CACHE, digest)) as archive:
+        with ZipFile(readable_replay_path(CACHE, digest)) as archive:
             body = archive.read(f'{round_number}.json.gz')
     except (FileNotFoundError, KeyError, BadZipFile) as exc:
         raise HTTPException(404, '没有此回合的复盘采样，请重新导入原 Demo') from exc
@@ -550,7 +769,7 @@ def combat(digest: str, player: str | None = None,
            team: str | None = Query(None, pattern='^(A|B)$'),
            side: str | None = Query(None, pattern='^(T|CT)$'),
            round_number: int | None = Query(None, ge=1), context: bool = False):
-    return combat_report(load_match(digest), replay_path(CACHE, digest), player=player,
+    return combat_report(load_match(digest), readable_replay_path(CACHE, digest), player=player,
                          team=team, side=side, round_number=round_number, context=context)
 
 
@@ -560,7 +779,7 @@ def position(digest: str, kill_id: int):
     kill = next((event for event in match['kills'] if event['id'] == kill_id), None)
     if kill is None:
         raise HTTPException(404, '没有这条击杀记录')
-    return position_report(match, kill, replay_path(CACHE, digest))
+    return position_report(match, kill, readable_replay_path(CACHE, digest))
 
 
 @app.get('/api/analysis/{digest}/professional/{kill_id}')
@@ -575,7 +794,7 @@ def professional_scenes(digest: str, kill_id: int, same_population: bool = False
             load_match(key)
         except (HTTPException, OSError, ValueError, EOFError):
             return None
-        return replay_rounds(replay_path(CACHE, key))
+        return replay_rounds(readable_replay_path(CACHE, key))
 
     populations = {}
 
@@ -608,9 +827,10 @@ def aim(digest: str, player: str | None = None, weapon: str | None = None,
         side: str | None = Query(None, pattern='^(T|CT)$'),
         round_number: int | None = Query(None, ge=1),
         shot_offset: int = Query(0, ge=0), shot_limit: int = Query(50, ge=1, le=100),
-        shot_status: str | None = Query(None, pattern='^(linked|unlinked)$')):
+        shot_status: str | None = Query(None, pattern='^(linked|unlinked)$'),
+        shot_speed: str | None = Query(None, pattern='^(under_10|10_to_99|100_plus|unknown)$')):
     return aim_report(load_match(digest), player=player, weapon=weapon, side=side, round_number=round_number,
-                      shot_offset=shot_offset, shot_limit=shot_limit, shot_status=shot_status)
+                      shot_offset=shot_offset, shot_limit=shot_limit, shot_status=shot_status, shot_speed=shot_speed)
 
 
 @app.get('/api/analysis/{digest}/utility')
@@ -674,7 +894,7 @@ def coordination(digest: str, player: str | None = None,
 def timeline(digest: str, player: str | None = None, weapon: str | None = None,
              side: str | None = Query(None, pattern='^(T|CT)$'),
              round_number: int | None = Query(None, ge=1),
-             focus: str = Query('all', pattern='^(all|kills|opening_kills|opening_deaths|utility|c4)$'),
+             focus: str = Query('all', pattern='^(all|key|kills|opening_kills|opening_deaths|utility|c4)$'),
              utility_type: str | None = Query(None, pattern=UTILITY_FILTER),
              tick_from: int | None = Query(None, ge=0), tick_to: int | None = Query(None, ge=0)):
     if tick_from is not None and tick_to is not None and tick_from > tick_to:
@@ -683,7 +903,9 @@ def timeline(digest: str, player: str | None = None, weapon: str | None = None,
     rounds = {rnd['number']: {**rnd, 'events': []} for rnd in match['rounds']
               if round_number is None or rnd['number'] == round_number}
     if focus == 'all':
-        kinds = ('shots', 'utility', 'damage', 'kills')
+        kinds = ('shots', 'utility', 'damage', 'kills', 'c4')
+    elif focus == 'key':
+        kinds = ('kills', 'c4')
     elif focus == 'utility':
         kinds = ('utility', 'damage')
     elif focus == 'c4':
@@ -712,7 +934,10 @@ def timeline(digest: str, player: str | None = None, weapon: str | None = None,
             actor = matches_role(event['actor_id'], event['side'])
             victim = 'victim_id' in event and matches_role(event['victim_id'], event['victim_side'])
             opening = kind == 'kills' and event['id'] == rnd['opening_kill']
-            if focus == 'opening_deaths':
+            if focus == 'key':
+                include = (actor or victim) and (opening or event.get('action') in
+                                                 ('bomb_planted', 'bomb_defused', 'bomb_exploded'))
+            elif focus == 'opening_deaths':
                 include = opening and victim
             elif focus == 'opening_kills':
                 include = opening and actor
@@ -727,3 +952,57 @@ def timeline(digest: str, player: str | None = None, weapon: str | None = None,
     for rnd in rounds.values():
         rnd['events'].sort(key=lambda e: (e['tick'], order[e['kind']], e['id']))
     return {'players': match['players'], 'rounds': list(rounds.values())}
+
+@app.get('/tactics')
+def tactics_page():
+    """Drop a demo here to get the per-round tactic timeline."""
+    return FileResponse(Path(__file__).with_name('tactics.html'), media_type='text/html; charset=utf-8')
+
+
+@app.get('/awareness')
+def awareness_page():
+    """Focused awareness review: compressed radar viewer plus evidence panel."""
+    return FileResponse(Path(__file__).with_name('awareness.html'), media_type='text/html; charset=utf-8')
+
+
+def optional_page(name, media='text/html; charset=utf-8'):
+    """Serve an optional page, with a clear 404 while it is not built yet."""
+    path = Path(__file__).with_name(name)
+    if not path.is_file():
+        raise HTTPException(404, '该页面还没有生成')
+    return FileResponse(path, media_type=media)
+
+
+@app.get('/practice')
+def practice_page():
+    """Opt-in, browser-only practice timer assistant (read-only screen slice)."""
+    return optional_page('practice.html')
+
+
+@app.get('/practice.js')
+def practice_script():
+    return optional_page('practice.js', 'application/javascript; charset=utf-8')
+
+
+@app.get('/viewer/{asset:path}')
+def official_viewer_asset(asset: str):
+    if not viewer_bridge.ASSETS.fullmatch(asset):
+        raise HTTPException(404, '未找到地图资源')
+    path = viewer_bridge.ROOT / asset
+    if not path.is_file():
+        raise HTTPException(404, '本机缺少查看器资源')
+    return FileResponse(path)
+
+
+@app.get('/api/analysis/{digest}/viewer/{number}')
+def report_viewer_round(digest: str, number: int):
+    match = load_match(digest)
+    if match['map'] not in viewer_bridge.MAPS or not any(r['number']==number for r in match['rounds']):
+        raise HTTPException(404, '没有对应的地图或回合')
+    sample = viewer_bridge.SAMPLES.get(digest)
+    if sample and (viewer_bridge.ROOT / 'assets' / sample).is_file():
+        return FileResponse(viewer_bridge.ROOT / 'assets' / sample, media_type='application/json',headers={'Content-Encoding':'gzip'})
+    try:
+        return viewer_bridge.from_cache(CACHE,digest,number,match)
+    except (FileNotFoundError, KeyError, BadZipFile) as exc:
+        raise HTTPException(404,'该回合没有可读取的复盘缓存') from exc

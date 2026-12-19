@@ -1,5 +1,6 @@
 """Shot association and opponent exchanges from recorded combat events."""
 import math
+from bisect import bisect_left
 from collections import Counter, defaultdict
 from statistics import median
 
@@ -11,6 +12,8 @@ EXCHANGE_GAP = 3 * TICK_RATE
 # Some recordings report the base weapon for damage while retaining the actual
 # item in weapon_fire. Keep the original damage name in the evidence.
 DAMAGE_ALIASES = {'m4a1': 'm4a1_silencer', 'hkp2000': 'usp_silencer', 'p250': 'cz75a'}
+SPEED_BANDS = (('under_10', 10), ('10_to_99', 100))
+SPEED_BAND_KEYS = (*(label for label, _ in SPEED_BANDS), '100_plus', 'unknown')
 
 
 def _shot_key(event):
@@ -142,6 +145,21 @@ def _effective_weapon(hit, links):
     return shot['weapon'] if shot else hit['weapon']
 
 
+def _speed_band(speed):
+    if speed is None or not math.isfinite(speed) or speed < 0:
+        return 'unknown'
+    return next((label for label, limit in SPEED_BANDS if speed < limit), '100_plus')
+
+
+def _speed_breakdown(shots, damage_by_shot):
+    counts = {key: {'band': key, 'shots': 0, 'linked_shots': 0} for key in SPEED_BAND_KEYS}
+    for shot in shots:
+        row = counts[_speed_band(shot.get('speed'))]
+        row['shots'] += 1
+        row['linked_shots'] += shot['id'] in damage_by_shot
+    return list(counts.values())
+
+
 def _weapon_rows(shots, damage, first, damage_by_shot, links):
     groups = defaultdict(list)
     hits = defaultdict(list)
@@ -172,7 +190,7 @@ def _weapon_rows(shots, damage, first, damage_by_shot, links):
 
 
 def aim_report(match, *, player=None, weapon=None, side=None, round_number=None,
-               shot_offset=0, shot_limit=50, shot_status=None):
+               shot_offset=0, shot_limit=50, shot_status=None, shot_speed=None):
     shots = [shot for shot in match['shots'] if shot['actor_id'] and shot['weapon'] in GUNS]
     damage = [hit for hit in match['damage'] if _enemy_gun_damage(hit) and hit['actor_id']]
     damage_by_shot, links = link_gun_damage(shots, damage)
@@ -187,6 +205,9 @@ def aim_report(match, *, player=None, weapon=None, side=None, round_number=None,
     selected_hits = [hit for hit in damage if selected(hit, _effective_weapon(hit, links))]
     weapons = _weapon_rows(selected_shots, selected_hits, first, damage_by_shot, links)
     first_selected = [shot for shot in selected_shots if shot['id'] in first]
+    speed_breakdown = _speed_breakdown(first_selected, damage_by_shot)
+    if shot_speed is not None:
+        first_selected = [shot for shot in first_selected if _speed_band(shot.get('speed')) == shot_speed]
     if shot_status is not None:
         first_selected = [shot for shot in first_selected
                           if (shot['id'] in damage_by_shot) == (shot_status == 'linked')]
@@ -205,6 +226,20 @@ def aim_report(match, *, player=None, weapon=None, side=None, round_number=None,
         kills_by_round[death['round']].append(death)
     exchanges = []
     summary = defaultdict(Counter)
+    fire_ticks = defaultdict(list)
+    if weapon is not None:
+        for shot in selected_shots:
+            fire_ticks[shot['round'], shot['actor_id'], shot['side']].append(shot['tick'])
+        for ticks in fire_ticks.values():
+            ticks.sort()
+
+    def weapon_observed(role, exchange):
+        if weapon is None or weapon in exchange['weapons'].get(role['id'], ()):
+            return True
+        ticks = fire_ticks.get((exchange['round'], role['id'], role['side']), ())
+        index = bisect_left(ticks, exchange['start_tick'])
+        return index < len(ticks) and ticks[index] <= exchange['last_tick']
+
     for rnd in match['rounds']:
         number = rnd['number']
         if round_number is not None and number != round_number:
@@ -212,7 +247,7 @@ def aim_report(match, *, player=None, weapon=None, side=None, round_number=None,
         for exchange in _round_exchanges(damage_by_round[number], kills_by_round[number], links):
             roles = [role for role in _exchange_roles(exchange)
                      if (player is None or player == role['id']) and (side is None or side == role['side'])
-                     and (weapon is None or weapon in exchange['weapons'].get(role['id'], set()))]
+                     and weapon_observed(role, exchange)]
             if not roles:
                 continue
             for role in roles:
@@ -248,6 +283,6 @@ def aim_report(match, *, player=None, weapon=None, side=None, round_number=None,
         exchange['distance_band'] = bucket
         bands[bucket] += 1
     return {'tick_rate': TICK_RATE, 'first_shot_gap_ticks': FIRST_SHOT_GAP, 'exchange_gap_ticks': EXCHANGE_GAP,
-            'definition_version': 'aim-v1', 'distance_bands': bands,
+            'definition_version': 'aim-v2', 'distance_bands': bands, 'first_shot_speed': speed_breakdown,
             'weapons': weapons, 'first_shots': first_page, 'first_shot_total': len(first_selected),
             'exchanges': exchanges, 'players': [{'id': pid, **row} for pid, row in summary.items()]}

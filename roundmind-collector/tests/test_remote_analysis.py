@@ -35,6 +35,11 @@ def test_validate_complete_outputs(tmp_path):
                 {'round': number, 'frames': [[100, []]]}).encode()))
     assert remote_analysis.validate_outputs(analysis, replay, digest) == {
         'id': digest, 'map': 'de_mirage', 'rounds': 2, 'players': 10}
+    match['c4'] = [{'round': 2, 'tick': 101}]
+    with gzip.open(analysis, 'wt', encoding='utf-8') as stream:
+        json.dump(match, stream)
+    with pytest.raises(ValueError, match='关键事件 tick'):
+        remote_analysis.validate_outputs(analysis, replay, digest)
     with ZipFile(replay, 'w') as archive:
         archive.writestr('1.json.gz', b'one')
     with pytest.raises(ValueError, match='不完整'):
@@ -81,3 +86,31 @@ def test_failed_download_keeps_existing_cache(tmp_path):
         remote_analysis.fetch(BrokenSSH(), digest, tmp_path)
     assert previous.read_bytes() == b'previous'
     assert list(tmp_path.iterdir()) == [previous]
+
+
+def test_completed_incompatible_job_fails_without_wait(monkeypatch):
+    monkeypatch.setattr(remote_analysis, 'remote_status', lambda *args:
+                        ('other_version', json.dumps({'source_name': 'sample.dem'})))
+    with pytest.raises(RuntimeError, match='版本'):
+        remote_analysis.wait(None, 'a' * 64, 'sample', 100)
+
+
+def test_publish_failure_restores_previous_pair(monkeypatch, tmp_path):
+    digest = 'a' * 64
+    analysis = tmp_path / f'v{SCHEMA_VERSION}-{digest}.json.gz'
+    replay = tmp_path / f'replay-v{remote_analysis.REPLAY_VERSION}-{digest}.zip'
+    for file in (analysis, replay):
+        file.write_bytes(b'old')
+    ssh = SimpleNamespace(download=lambda source, destination: destination.write_bytes(b'new'))
+    monkeypatch.setattr(remote_analysis, 'validate_outputs', lambda *args: {})
+    replace = remote_analysis.os.replace
+    def fail_analysis(source, target):
+        if target == analysis:
+            raise OSError('locked')
+        replace(source, target)
+    monkeypatch.setattr(remote_analysis.os, 'replace', fail_analysis)
+    with pytest.raises(OSError, match='locked'):
+        remote_analysis.fetch(ssh, digest, tmp_path)
+    assert analysis.read_bytes() == replay.read_bytes() == b'old'
+    with pytest.raises(ValueError, match='校验'):
+        remote_analysis.fetch(ssh, digest, tmp_path, {'checksums': {}})

@@ -49,15 +49,29 @@ def test_bundled_map_assets_match_the_release_manifest(monkeypatch):
 def test_map_capabilities_separate_assets_from_demo_validation(monkeypatch):
     for name, folder in [('ROUNDMIND_MAPS', 'map-assets'), ('ROUNDMIND_GEOMETRY', 'geometry-assets')]:
         monkeypatch.setenv(name, str(analysis_web.PROJECT / 'data' / folder / '2000939'))
-    report = analysis_web.map_capabilities()
-    assert report['summary'] == {'maps': 24, 'geometry': 24, 'radar': 16,
-                                 'validated_maps': 3, 'validated_demos': 5}
+    report = analysis_web.map_capabilities(include_all=True)
+    assert report['summary']['geometry'] == 24
+    assert report['summary']['radar'] == 16
+    assert report['summary']['validated_maps'] == 3
+    assert report['summary']['validated_demos'] == 5
     maps = {item['map']: item for item in report['maps']}
     assert maps['de_inferno']['validated_rounds'] == 44
     assert maps['de_mirage']['validated_rounds'] == 30
     assert maps['de_anubis']['validated_rounds'] == 21
     assert maps['de_dust2']['validated_demos'] == 0
     assert maps['rush_001']['geometry'] and not maps['rush_001']['radar']
+
+
+@needs_bundled_assets
+def test_map_capabilities_default_view_is_the_competitive_pool(monkeypatch):
+    for name, folder in [('ROUNDMIND_MAPS', 'map-assets'), ('ROUNDMIND_GEOMETRY', 'geometry-assets')]:
+        monkeypatch.setenv(name, str(analysis_web.PROJECT / 'data' / folder / '2000939'))
+    report = analysis_web.map_capabilities()
+    names = [item['map'] for item in report['maps']]
+    assert all(analysis_web.maps_pool.in_pool(name) for name in names)
+    assert 'ar_baggage' not in names
+    assert report['hidden_maps'], 'non-competitive maps should be reported, not silently dropped'
+    assert report['summary']['active'] >= 1 and report['summary']['reserve'] >= 1
 
 
 @needs_bundled_assets
@@ -69,9 +83,12 @@ def test_map_capabilities_discover_configured_maps(monkeypatch, tmp_path):
     (tmp_path / 'de_custom.mesh').write_bytes(b'mesh')
     (tmp_path / 'map_data.json').write_text(
         json.dumps({'de_custom': {'pos_x': 0, 'pos_y': 0, 'scale': 1}}), encoding='utf-8')
-    maps = {item['map']: item for item in analysis_web.map_capabilities()['maps']}
+    # A newly configured map is still discovered; it simply is not part of the
+    # competitive pool, so the default view hides it until it is added there.
+    maps = {item['map']: item for item in analysis_web.map_capabilities(include_all=True)['maps']}
     assert maps['de_custom']['geometry'] and maps['de_custom']['radar']
     assert maps['de_custom']['validated_demos'] == 0
+    assert 'de_custom' not in {item['map'] for item in analysis_web.map_capabilities()['maps']}
     assert not maps['de_inferno']['geometry'] and not maps['de_inferno']['radar']
 
 

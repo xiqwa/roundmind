@@ -9,6 +9,9 @@ const aimHitgroups = {
   head: '头', chest: '胸', stomach: '腹', leftarm: '左臂', rightarm: '右臂',
   leftleg: '左腿', rightleg: '右腿', unknown: '未知'
 };
+const aimSpeedLabels = {
+  under_10: '低于 10', '10_to_99': '10 至不足 100', '100_plus': '100 及以上', unknown: '采样缺失'
+};
 
 class AimReport {
   constructor(element, readJSON, replay, filterParams) {
@@ -32,10 +35,12 @@ class AimReport {
     });
     element('aim-outcome').onchange = () => this.renderExchanges();
     element('aim-distance').onchange = () => this.renderExchanges();
-    element('aim-shot-status').onchange = () => {
+    const reloadShots = () => {
       this.offset = 0;
       this.load();
     };
+    element('aim-shot-status').onchange = reloadShots;
+    element('aim-shot-speed').onchange = reloadShots;
     element('aim-shots-prev').onclick = () => this.changePage(-1);
     element('aim-shots-next').onclick = () => this.changePage(1);
   }
@@ -49,6 +54,7 @@ class AimReport {
     this.el('aim-outcome').value = '';
     this.el('aim-distance').value = '';
     this.el('aim-shot-status').value = '';
+    this.el('aim-shot-speed').value = '';
     this.el('aim').hidden = true;
     this.el('aim-report').hidden = true;
   }
@@ -61,6 +67,8 @@ class AimReport {
     params.set('shot_limit', this.pageSize);
     const status = this.el('aim-shot-status').value;
     if (status) params.set('shot_status', status);
+    const speed = this.el('aim-shot-speed').value;
+    if (speed) params.set('shot_speed', speed);
     this.el('aim-status').textContent = '正在汇总枪法与对枪证据…';
     this.el('aim-shots-prev').disabled = true;
     this.el('aim-shots-next').disabled = true;
@@ -133,6 +141,9 @@ class AimReport {
       this.name(row.id), row.exchanges, `${row.first_dealt ?? 0} / ${row.first_received ?? 0}`,
       `${row.same_tick ?? 0} / ${row.unobserved ?? 0}`, `${row.won ?? 0} / ${row.lost ?? 0}`,
       row.mutual ?? 0, row.interrupted ?? 0, row.damage_only ?? 0
+    ]));
+    this.fill('aim-speed-bands', data.first_shot_speed.map(row => [
+      aimSpeedLabels[row.band], row.shots, this.rate(row.linked_shots, row.shots)
     ]));
     this.renderExchanges();
     this.renderShots();
