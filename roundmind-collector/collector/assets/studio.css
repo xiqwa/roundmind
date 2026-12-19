@@ -118,4 +118,3 @@ td,th{padding:12px}
   #matches .toolbar label{min-width:120px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
-.dedication{font-size:13px;letter-spacing:.08em;color:#c3d2df;margin:12px 0 0}.dedication:before{content:"";display:inline-block;height:1px;width:22px;background:var(--mint);vertical-align:middle;margin-right:10px}

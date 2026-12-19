@@ -1,7 +1,5 @@
 # RoundMind Data Collector V0.1
 
-**师生合作，充满智慧与爱的作品**　作品署名　启豪　｜　定理作者　Yunchao Ma
-
 首次运行请按[仓库首页](../README.md)安装依赖，在这里执行 `python prepare_assets.py`，再从根目录运行 `Open-RoundMind.cmd --dev`。请在多份旧可执行文件并存时显式使用这个参数。新功能的入口见[位置与短板](COACH.md)、[战术资料](TACTICS.md)和[旧模块导览](../docs/archive.md)。
 
 ### 构建与验收
