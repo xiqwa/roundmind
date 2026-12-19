@@ -1,9 +1,5 @@
 # RoundMind · 九图战术库
 
-**师生合作，充满智慧与爱的作品**
-
-作品署名　启豪　　定理作者　Yunchao Ma
-
 本分支提供地图词典、道具点位、区域划分和逐回合路线分析。查阅[战术手册](roundmind-collector/TACTICS.md)了解各图的资料来源、推断范围和接口。
 
 [完整桌面版、使用说明与验收结果](https://github.com/xiqwa/roundmind/tree/opt/integrated)
