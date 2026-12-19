@@ -16,6 +16,9 @@ from collector.demo import GUNS, summarize
 from collector.utility import link_projectiles, summarize_utility
 
 MIRAGE = Path(__file__).resolve().parents[2] / 'demos' / 'test_demo.dem'
+if not MIRAGE.is_file():
+    MIRAGE = (Path(__file__).resolve().parents[2] / 'RoundMind_V4.2_整理'
+              / 'P02 Demo解析与统一数据底座' / 'demos' / 'test_demo.dem')
 
 
 def test_metrics_keep_round_denominator_and_opening_identity():

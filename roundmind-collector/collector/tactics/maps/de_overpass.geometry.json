@@ -1,0 +1,340 @@
+{
+  "map": "de_overpass",
+  "schema_version": 1,
+  "basis": "community_radar_overview",
+  "basis_note": "基于 CS2 官方雷达投影参数 (pos_x=-4831, pos_y=1781, scale=5.2) 与公开出生点/水道/包点坐标估算，无本机录像逐帧实测。",
+  "radar": {
+    "pos_x": -4831.0,
+    "pos_y": 1781.0,
+    "scale": 5.2,
+    "vertical_split_z": null
+  },
+  "zones": {
+    "TSpawn": {
+      "area": "T",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [-1580.0, -2180.0, 160.0],
+      "z_range": [80.0, 280.0],
+      "polygon": [[-1980.0, -2580.0], [-1160.0, -2580.0], [-1160.0, -1780.0], [-1980.0, -1780.0]],
+      "radius": 420.0,
+      "basis": "radar_estimate"
+    },
+    "CTSpawn": {
+      "area": "CT",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [-2273.0, 797.0, 540.0],
+      "z_range": [470.0, 630.0],
+      "polygon": [[-2440.0, 620.0], [-1920.0, 620.0], [-1920.0, 930.0], [-2440.0, 930.0]],
+      "radius": 310.0,
+      "basis": "radar_estimate"
+    },
+    "TStairs": {
+      "area": "T",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [-2350.0, -1680.0, 360.0],
+      "z_range": [180.0, 470.0],
+      "polygon": [[-2720.0, -1980.0], [-2000.0, -1980.0], [-2000.0, -1380.0], [-2720.0, -1380.0]],
+      "radius": 350.0,
+      "basis": "radar_estimate"
+    },
+    "Playground": {
+      "area": "mid",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [-3120.0, -1380.0, 460.0],
+      "z_range": [390.0, 560.0],
+      "polygon": [[-3540.0, -1740.0], [-2740.0, -1740.0], [-2740.0, -1040.0], [-3540.0, -1040.0]],
+      "radius": 400.0,
+      "basis": "radar_estimate"
+    },
+    "Fountain": {
+      "area": "mid",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [-3060.0, -680.0, 470.0],
+      "z_range": [400.0, 575.0],
+      "polygon": [[-3440.0, -1020.0], [-2700.0, -1020.0], [-2700.0, -340.0], [-3440.0, -340.0]],
+      "radius": 370.0,
+      "basis": "radar_estimate"
+    },
+    "Party": {
+      "area": "mid",
+      "nav_place": false,
+      "parent": "Fountain",
+      "anchor": [-2820.0, -140.0, 490.0],
+      "z_range": [425.0, 580.0],
+      "polygon": [[-3040.0, -320.0], [-2580.0, -320.0], [-2580.0, 40.0], [-3040.0, 40.0]],
+      "radius": 220.0,
+      "basis": "radar_estimate"
+    },
+    "Restroom": {
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [-2580.0, 240.0, 520.0],
+      "z_range": [450.0, 610.0],
+      "polygon": [[-2860.0, 50.0], [-2340.0, 50.0], [-2340.0, 510.0], [-2860.0, 510.0]],
+      "radius": 280.0,
+      "basis": "radar_estimate"
+    },
+    "LongA": {
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [-3680.0, 260.0, 515.0],
+      "z_range": [430.0, 620.0],
+      "polygon": [[-4120.0, -320.0], [-3240.0, -320.0], [-3240.0, 880.0], [-4120.0, 880.0]],
+      "radius": 470.0,
+      "basis": "radar_estimate"
+    },
+    "AShort": {
+      "area": "A",
+      "nav_place": false,
+      "parent": "Restroom",
+      "anchor": [-2620.0, 680.0, 530.0],
+      "z_range": [465.0, 620.0],
+      "polygon": [[-2860.0, 520.0], [-2450.0, 520.0], [-2450.0, 860.0], [-2860.0, 860.0]],
+      "radius": 210.0,
+      "basis": "radar_estimate"
+    },
+    "BombsiteA": {
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [-2340.0, 1140.0, 540.0],
+      "z_range": [475.0, 640.0],
+      "polygon": [[-2720.0, 940.0], [-1980.0, 940.0], [-1980.0, 1320.0], [-2720.0, 1320.0]],
+      "radius": 340.0,
+      "basis": "radar_estimate"
+    },
+    "Truck": {
+      "area": "A",
+      "nav_place": false,
+      "parent": "BombsiteA",
+      "anchor": [-2120.0, 1080.0, 540.0],
+      "z_range": [480.0, 635.0],
+      "polygon": [[-2260.0, 960.0], [-1980.0, 960.0], [-1980.0, 1220.0], [-2260.0, 1220.0]],
+      "radius": 165.0,
+      "basis": "radar_estimate"
+    },
+    "Dice": {
+      "area": "A",
+      "nav_place": false,
+      "parent": "BombsiteA",
+      "anchor": [-2500.0, 1080.0, 540.0],
+      "z_range": [480.0, 635.0],
+      "polygon": [[-2660.0, 960.0], [-2360.0, 960.0], [-2360.0, 1220.0], [-2660.0, 1220.0]],
+      "radius": 165.0,
+      "basis": "radar_estimate"
+    },
+    "Bank": {
+      "area": "A",
+      "nav_place": false,
+      "parent": "CTSpawn",
+      "anchor": [-2260.0, 1450.0, 550.0],
+      "z_range": [485.0, 660.0],
+      "polygon": [[-2540.0, 1330.0], [-1980.0, 1330.0], [-1980.0, 1600.0], [-2540.0, 1600.0]],
+      "radius": 220.0,
+      "basis": "radar_estimate"
+    },
+    "Connector": {
+      "area": "connector",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [-2340.0, -520.0, 220.0],
+      "z_range": [-20.0, 480.0],
+      "polygon": [[-2560.0, -760.0], [-2120.0, -760.0], [-2120.0, -240.0], [-2560.0, -240.0]],
+      "radius": 270.0,
+      "basis": "radar_estimate"
+    },
+    "Alley": {
+      "area": "B",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [-1280.0, -1180.0, 65.0],
+      "z_range": [-20.0, 190.0],
+      "polygon": [[-1620.0, -1660.0], [-940.0, -1660.0], [-940.0, -720.0], [-1620.0, -720.0]],
+      "radius": 400.0,
+      "basis": "radar_estimate"
+    },
+    "Water": {
+      "area": "connector",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [-1850.0, -450.0, -20.0],
+      "z_range": [-90.0, 80.0],
+      "polygon": [[-2100.0, -720.0], [-1620.0, -720.0], [-1620.0, -220.0], [-2100.0, -220.0]],
+      "radius": 280.0,
+      "basis": "radar_estimate"
+    },
+    "Construction": {
+      "area": "B",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [-1520.0, 40.0, 45.0],
+      "z_range": [-40.0, 150.0],
+      "polygon": [[-1760.0, -210.0], [-1320.0, -210.0], [-1320.0, 260.0], [-1760.0, 260.0]],
+      "radius": 270.0,
+      "basis": "radar_estimate"
+    },
+    "Pipe": {
+      "area": "B",
+      "nav_place": false,
+      "parent": "Construction",
+      "anchor": [-1660.0, -150.0, 15.0],
+      "z_range": [-50.0, 110.0],
+      "polygon": [[-1780.0, -240.0], [-1540.0, -240.0], [-1540.0, -60.0], [-1780.0, -60.0]],
+      "radius": 150.0,
+      "basis": "radar_estimate"
+    },
+    "Monster": {
+      "area": "B",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [-1020.0, -340.0, 55.0],
+      "z_range": [-25.0, 165.0],
+      "polygon": [[-1240.0, -660.0], [-800.0, -660.0], [-800.0, 40.0], [-1240.0, 40.0]],
+      "radius": 300.0,
+      "basis": "radar_estimate"
+    },
+    "BombsiteB": {
+      "area": "B",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [-1180.0, 480.0, 60.0],
+      "z_range": [-25.0, 175.0],
+      "polygon": [[-1440.0, 180.0], [-880.0, 180.0], [-880.0, 780.0], [-1440.0, 780.0]],
+      "radius": 330.0,
+      "basis": "radar_estimate"
+    },
+    "Pillar": {
+      "area": "B",
+      "nav_place": false,
+      "parent": "BombsiteB",
+      "anchor": [-1240.0, 320.0, 55.0],
+      "z_range": [-20.0, 165.0],
+      "polygon": [[-1360.0, 210.0], [-1120.0, 210.0], [-1120.0, 430.0], [-1360.0, 430.0]],
+      "radius": 150.0,
+      "basis": "radar_estimate"
+    },
+    "Barrels": {
+      "area": "B",
+      "nav_place": false,
+      "parent": "BombsiteB",
+      "anchor": [-980.0, 660.0, 65.0],
+      "z_range": [-10.0, 175.0],
+      "polygon": [[-1120.0, 540.0], [-860.0, 540.0], [-860.0, 780.0], [-1120.0, 780.0]],
+      "radius": 160.0,
+      "basis": "radar_estimate"
+    },
+    "Bridge": {
+      "area": "B",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [-1520.0, 660.0, 85.0],
+      "z_range": [10.0, 195.0],
+      "polygon": [[-1740.0, 500.0], [-1380.0, 500.0], [-1380.0, 860.0], [-1740.0, 860.0]],
+      "radius": 230.0,
+      "basis": "radar_estimate"
+    },
+    "Heaven": {
+      "area": "B",
+      "nav_place": false,
+      "parent": "CTSpawn",
+      "anchor": [-1740.0, 460.0, 310.0],
+      "z_range": [240.0, 410.0],
+      "polygon": [[-1920.0, 310.0], [-1560.0, 310.0], [-1560.0, 610.0], [-1920.0, 610.0]],
+      "radius": 200.0,
+      "basis": "radar_estimate"
+    }
+  },
+  "utility_anchors": {
+    "overpass_ct_instant_monster_smoke": {
+      "target_zone": "Monster",
+      "landing": [-1020.0, -320.0, 55.0],
+      "landing_radius": 270.0,
+      "throw_zones": ["CTSpawn"],
+      "basis": "radar_estimate"
+    },
+    "overpass_ct_monster_molly": {
+      "target_zone": "Monster",
+      "landing": [-1020.0, -140.0, 55.0],
+      "landing_radius": 250.0,
+      "throw_zones": ["BombsiteB", "Barrels", "Heaven"],
+      "basis": "radar_estimate"
+    },
+    "overpass_shortpipe_molly": {
+      "target_zone": "Construction",
+      "landing": [-1520.0, 20.0, 45.0],
+      "landing_radius": 250.0,
+      "throw_zones": ["TSpawn", "TStairs", "Water"],
+      "basis": "radar_estimate"
+    },
+    "overpass_toilets_smoke": {
+      "target_zone": "Restroom",
+      "landing": [-2580.0, 200.0, 520.0],
+      "landing_radius": 270.0,
+      "throw_zones": ["TSpawn", "TStairs", "Playground"],
+      "basis": "radar_estimate"
+    },
+    "overpass_b_heaven_smoke": {
+      "target_zone": "Heaven",
+      "landing": [-1720.0, 460.0, 310.0],
+      "landing_radius": 260.0,
+      "throw_zones": ["Alley", "Water"],
+      "basis": "radar_estimate"
+    },
+    "overpass_b_bridge_smoke": {
+      "target_zone": "Bridge",
+      "landing": [-1500.0, 650.0, 85.0],
+      "landing_radius": 260.0,
+      "throw_zones": ["Water", "Alley"],
+      "basis": "radar_estimate"
+    },
+    "overpass_barrels_molly": {
+      "target_zone": "Barrels",
+      "landing": [-980.0, 660.0, 65.0],
+      "landing_radius": 220.0,
+      "throw_zones": ["Water", "Construction", "Alley"],
+      "basis": "radar_estimate"
+    },
+    "overpass_b_exec_flash": {
+      "target_zone": "BombsiteB",
+      "landing": [-1200.0, 380.0, 210.0],
+      "landing_radius": 330.0,
+      "throw_zones": ["Water", "Alley"],
+      "basis": "radar_estimate"
+    },
+    "overpass_a_bank_smoke": {
+      "target_zone": "Bank",
+      "landing": [-2260.0, 1440.0, 550.0],
+      "landing_radius": 270.0,
+      "throw_zones": ["LongA", "Restroom", "Party"],
+      "basis": "radar_estimate"
+    },
+    "overpass_a_stairs_smoke": {
+      "target_zone": "CTSpawn",
+      "landing": [-2060.0, 880.0, 540.0],
+      "landing_radius": 270.0,
+      "throw_zones": ["LongA", "Restroom"],
+      "basis": "radar_estimate"
+    },
+    "overpass_a_truck_molly": {
+      "target_zone": "Truck",
+      "landing": [-2120.0, 1080.0, 540.0],
+      "landing_radius": 220.0,
+      "throw_zones": ["LongA", "Restroom", "AShort"],
+      "basis": "radar_estimate"
+    },
+    "overpass_ct_monster_he": {
+      "target_zone": "Monster",
+      "landing": [-1020.0, -180.0, 60.0],
+      "landing_radius": 260.0,
+      "throw_zones": ["BombsiteB", "Heaven", "Barrels"],
+      "basis": "radar_estimate"
+    }
+  }
+}

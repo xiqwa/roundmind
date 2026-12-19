@@ -1,0 +1,333 @@
+{
+  "map": "de_anubis",
+  "schema_version": 1,
+  "basis": "radar_estimate",
+  "basis_note": "基于 CS2 官方雷达投影参数（pos_x=-2796, pos_y=3328, scale=5.22）与公开实测 setpos/setang 坐标（T 出生区 [-416..-192, -1696..-1608, 58]、CT 出生区 [-608..-400, 2120..2216, 84]、A 外水路 [1150, 610, -125]）及 2026-01 改版布局三角标定（本地无 de_anubis.mesh，非本机职业录像逐帧实测）。",
+  "radar": {
+    "pos_x": -2796.0,
+    "pos_y": 3328.0,
+    "scale": 5.22,
+    "vertical_split_z": null
+  },
+  "zones": {
+    "TSpawn": {
+      "area": "T",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [-304.0, -1650.0, 58.0],
+      "z_range": [-20.0, 180.0],
+      "polygon": [[-720.0, -1950.0], [160.0, -1950.0], [160.0, -1260.0], [-720.0, -1260.0]],
+      "radius": 440.0,
+      "basis": "radar_estimate"
+    },
+    "CTSpawn": {
+      "area": "CT",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [-480.0, 2180.0, 84.0],
+      "z_range": [0.0, 220.0],
+      "polygon": [[-820.0, 1940.0], [-80.0, 1940.0], [-80.0, 2520.0], [-820.0, 2520.0]],
+      "radius": 400.0,
+      "basis": "radar_estimate"
+    },
+    "BombsiteA": {
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [1100.0, 1560.0, 35.0],
+      "z_range": [-40.0, 170.0],
+      "polygon": [[780.0, 1340.0], [1420.0, 1340.0], [1420.0, 2020.0], [780.0, 2020.0]],
+      "radius": 370.0,
+      "basis": "radar_estimate"
+    },
+    "BombsiteB": {
+      "area": "B",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [-1140.0, 900.0, 32.0],
+      "z_range": [-40.0, 170.0],
+      "polygon": [[-1440.0, 700.0], [-800.0, 700.0], [-800.0, 1360.0], [-1440.0, 1360.0]],
+      "radius": 360.0,
+      "basis": "radar_estimate"
+    },
+    "Middle": {
+      "area": "mid",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [-140.0, -240.0, 45.0],
+      "z_range": [-40.0, 180.0],
+      "polygon": [[-420.0, -760.0], [160.0, -760.0], [160.0, 60.0], [-420.0, 60.0]],
+      "radius": 400.0,
+      "basis": "radar_estimate"
+    },
+    "Bridge": {
+      "area": "mid",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [-120.0, 260.0, 40.0],
+      "z_range": [-20.0, 170.0],
+      "polygon": [[-320.0, 60.0], [80.0, 60.0], [80.0, 500.0], [-320.0, 500.0]],
+      "radius": 240.0,
+      "basis": "radar_estimate"
+    },
+    "MidDoors": {
+      "area": "mid",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [-110.0, 640.0, 45.0],
+      "z_range": [-40.0, 180.0],
+      "polygon": [[-340.0, 500.0], [120.0, 500.0], [120.0, 860.0], [-340.0, 860.0]],
+      "radius": 230.0,
+      "basis": "radar_estimate"
+    },
+    "SnipersNest": {
+      "area": "mid",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [-120.0, 1140.0, 65.0],
+      "z_range": [-10.0, 200.0],
+      "polygon": [[-420.0, 860.0], [180.0, 860.0], [180.0, 1540.0], [-420.0, 1540.0]],
+      "radius": 350.0,
+      "basis": "radar_estimate"
+    },
+    "Canal": {
+      "area": "connector",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [220.0, 380.0, -125.0],
+      "z_range": [-200.0, -30.0],
+      "polygon": [[-360.0, 120.0], [640.0, 120.0], [640.0, 680.0], [-360.0, 680.0]],
+      "radius": 460.0,
+      "basis": "radar_estimate"
+    },
+    "Water": {
+      "area": "connector",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [960.0, 560.0, -125.0],
+      "z_range": [-200.0, 10.0],
+      "polygon": [[640.0, 180.0], [1360.0, 180.0], [1360.0, 820.0], [640.0, 820.0]],
+      "radius": 380.0,
+      "basis": "radar_estimate"
+    },
+    "Connector": {
+      "area": "connector",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [-560.0, 680.0, -25.0],
+      "z_range": [-140.0, 120.0],
+      "polygon": [[-800.0, 440.0], [-360.0, 440.0], [-360.0, 920.0], [-800.0, 920.0]],
+      "radius": 260.0,
+      "basis": "radar_estimate"
+    },
+    "Alley": {
+      "area": "T",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [-1020.0, -1120.0, 40.0],
+      "z_range": [-50.0, 170.0],
+      "polygon": [[-1460.0, -1520.0], [-680.0, -1520.0], [-680.0, -680.0], [-1460.0, -680.0]],
+      "radius": 430.0,
+      "basis": "radar_estimate"
+    },
+    "Ruins": {
+      "area": "B",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [-1340.0, -340.0, 35.0],
+      "z_range": [-50.0, 170.0],
+      "polygon": [[-1760.0, -680.0], [-960.0, -680.0], [-960.0, 40.0], [-1760.0, 40.0]],
+      "radius": 410.0,
+      "basis": "radar_estimate"
+    },
+    "OutsideLong": {
+      "area": "B",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [-1300.0, 340.0, 35.0],
+      "z_range": [-40.0, 170.0],
+      "polygon": [[-1620.0, 40.0], [-1000.0, 40.0], [-1000.0, 700.0], [-1620.0, 700.0]],
+      "radius": 350.0,
+      "basis": "radar_estimate"
+    },
+    "BackofB": {
+      "area": "B",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [-1200.0, 1460.0, 42.0],
+      "z_range": [-30.0, 170.0],
+      "polygon": [[-1440.0, 1320.0], [-980.0, 1320.0], [-980.0, 1640.0], [-1440.0, 1640.0]],
+      "radius": 230.0,
+      "basis": "radar_estimate"
+    },
+    "PalaceInterior": {
+      "area": "B",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [-740.0, 1380.0, 50.0],
+      "z_range": [-20.0, 180.0],
+      "polygon": [[-960.0, 1140.0], [-480.0, 1140.0], [-480.0, 1640.0], [-960.0, 1640.0]],
+      "radius": 270.0,
+      "basis": "radar_estimate"
+    },
+    "Street": {
+      "area": "CT",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [-860.0, 1780.0, 72.0],
+      "z_range": [-10.0, 200.0],
+      "polygon": [[-1160.0, 1580.0], [-580.0, 1580.0], [-580.0, 1980.0], [-1160.0, 1980.0]],
+      "radius": 290.0,
+      "basis": "radar_estimate"
+    },
+    "Main": {
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [1160.0, 1080.0, 18.0],
+      "z_range": [-80.0, 160.0],
+      "polygon": [[900.0, 820.0], [1480.0, 820.0], [1480.0, 1340.0], [900.0, 1340.0]],
+      "radius": 310.0,
+      "basis": "radar_estimate"
+    },
+    "Fountain": {
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [1360.0, 1520.0, 35.0],
+      "z_range": [-30.0, 170.0],
+      "polygon": [[1180.0, 1340.0], [1600.0, 1340.0], [1600.0, 1720.0], [1180.0, 1720.0]],
+      "radius": 230.0,
+      "basis": "radar_estimate"
+    },
+    "Walkway": {
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [1360.0, 1900.0, 60.0],
+      "z_range": [0.0, 190.0],
+      "polygon": [[1180.0, 1720.0], [1600.0, 1720.0], [1600.0, 2120.0], [1180.0, 2120.0]],
+      "radius": 230.0,
+      "basis": "radar_estimate"
+    },
+    "Heaven": {
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [1020.0, 2140.0, 115.0],
+      "z_range": [40.0, 240.0],
+      "polygon": [[760.0, 1980.0], [1280.0, 1980.0], [1280.0, 2420.0], [760.0, 2420.0]],
+      "radius": 270.0,
+      "basis": "radar_estimate"
+    },
+    "AConnector": {
+      "area": "connector",
+      "nav_place": false,
+      "parent": "BombsiteA",
+      "anchor": [620.0, 1380.0, 35.0],
+      "z_range": [-80.0, 160.0],
+      "polygon": [[360.0, 1120.0], [820.0, 1120.0], [820.0, 1660.0], [360.0, 1660.0]],
+      "radius": 270.0,
+      "basis": "radar_estimate"
+    },
+    "BPillar": {
+      "area": "B",
+      "nav_place": false,
+      "parent": "BombsiteB",
+      "anchor": [-1080.0, 1140.0, 32.0],
+      "z_range": [-30.0, 170.0],
+      "polygon": [[-1180.0, 1040.0], [-980.0, 1040.0], [-980.0, 1240.0], [-1180.0, 1240.0]],
+      "radius": 140.0,
+      "basis": "radar_estimate"
+    },
+    "APillar": {
+      "area": "A",
+      "nav_place": false,
+      "parent": "BombsiteA",
+      "anchor": [1040.0, 1780.0, 35.0],
+      "z_range": [-30.0, 190.0],
+      "polygon": [[940.0, 1680.0], [1140.0, 1680.0], [1140.0, 1880.0], [940.0, 1880.0]],
+      "radius": 140.0,
+      "basis": "radar_estimate"
+    }
+  },
+  "utility_anchors": {
+    "anubis_t_insta_window_smoke": {
+      "target_zone": "SnipersNest",
+      "landing": [-120.0, 1020.0, 60.0],
+      "landing_radius": 250.0,
+      "throw_zones": ["TSpawn", "Middle"],
+      "basis": "radar_estimate"
+    },
+    "anubis_t_insta_bcon_smoke": {
+      "target_zone": "Connector",
+      "landing": [-460.0, 620.0, -35.0],
+      "landing_radius": 250.0,
+      "throw_zones": ["TSpawn", "Canal"],
+      "basis": "radar_estimate"
+    },
+    "anubis_t_canal_flash": {
+      "target_zone": "Canal",
+      "landing": [240.0, 460.0, -40.0],
+      "landing_radius": 320.0,
+      "throw_zones": ["Middle", "Bridge", "Water"],
+      "basis": "radar_estimate"
+    },
+    "anubis_t_a_heaven_smoke": {
+      "target_zone": "Heaven",
+      "landing": [1020.0, 2080.0, 110.0],
+      "landing_radius": 250.0,
+      "throw_zones": ["Water", "Main"],
+      "basis": "radar_estimate"
+    },
+    "anubis_t_a_camera_smoke": {
+      "target_zone": "AConnector",
+      "landing": [740.0, 1440.0, 35.0],
+      "landing_radius": 250.0,
+      "throw_zones": ["Water", "Main"],
+      "basis": "radar_estimate"
+    },
+    "anubis_t_a_pillar_walkway_molly": {
+      "target_zone": "Walkway",
+      "landing": [1320.0, 1880.0, 58.0],
+      "landing_radius": 240.0,
+      "throw_zones": ["Main", "Water"],
+      "basis": "radar_estimate"
+    },
+    "anubis_t_b_temple_smoke": {
+      "target_zone": "PalaceInterior",
+      "landing": [-840.0, 1340.0, 48.0],
+      "landing_radius": 250.0,
+      "throw_zones": ["Ruins", "OutsideLong"],
+      "basis": "radar_estimate"
+    },
+    "anubis_t_b_ct_street_smoke": {
+      "target_zone": "Street",
+      "landing": [-960.0, 1560.0, 60.0],
+      "landing_radius": 250.0,
+      "throw_zones": ["Ruins", "OutsideLong"],
+      "basis": "radar_estimate"
+    },
+    "anubis_t_b_ebox_hole_smoke_or_molly": {
+      "target_zone": "BackofB",
+      "landing": [-1180.0, 1420.0, 42.0],
+      "landing_radius": 230.0,
+      "throw_zones": ["Connector", "OutsideLong"],
+      "basis": "radar_estimate"
+    },
+    "anubis_ct_insta_water_stairs_smoke": {
+      "target_zone": "Water",
+      "landing": [640.0, 320.0, -110.0],
+      "landing_radius": 260.0,
+      "throw_zones": ["CTSpawn"],
+      "basis": "radar_estimate"
+    },
+    "anubis_ct_middoors_molly": {
+      "target_zone": "Bridge",
+      "landing": [-120.0, 320.0, 40.0],
+      "landing_radius": 240.0,
+      "throw_zones": ["MidDoors", "SnipersNest"],
+      "basis": "radar_estimate"
+    }
+  }
+}

@@ -30,6 +30,7 @@ from .position import find_geometry, geometry_map_names, position_report
 from .professional import catalog, compare, scene_populations, scene_flashes
 from .radar import radar_for, radar_map_names
 from .replay import build_replay, replay_path, replay_rounds
+from .tactics.api import router as tactics_router
 from .utility import UTILITY_TYPES, UTILITY_WEAPONS, summarize_utility
 
 CACHE = Path(os.getenv('ROUNDMIND_CACHE', './data/analysis'))
@@ -38,6 +39,7 @@ MAX_BYTES = 1024**3
 UTILITY_FILTER = '^(' + '|'.join(UTILITY_TYPES) + ')$'
 app = FastAPI(title='RoundMind Demo Analysis', docs_url=None, redoc_url=None)
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=['127.0.0.1', 'localhost', '[::1]'])
+app.include_router(tactics_router)
 
 
 def cache_path(digest):

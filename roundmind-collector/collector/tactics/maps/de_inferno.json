@@ -1,0 +1,1342 @@
+{
+  "map": "de_inferno",
+  "name_zh": "炼狱小镇",
+  "name_en": "Inferno",
+  "pool_status": "active_duty",
+  "pool_note": "2026 年 7 月 Premier S5 名单快照，入选。不同赛事请按当期规则核对。",
+  "last_reviewed": "2026-12-19",
+  "sources": [
+    {
+      "id": "callouts",
+      "title": "Inferno Callouts",
+      "publisher": "Total CS",
+      "url": "https://totalcsgo.com/callouts/inferno",
+      "covers": [
+        "callouts"
+      ]
+    },
+    {
+      "id": "utility",
+      "title": "Inferno Nades",
+      "publisher": "CSNADES",
+      "url": "https://csnades.gg/inferno",
+      "covers": [
+        "standard_utility"
+      ]
+    },
+    {
+      "id": "guide",
+      "title": "CS2 Inferno Guide to Dominating the Updated Iconic Map",
+      "publisher": "Bo3.gg",
+      "url": "https://bo3.gg/articles/cs2-inferno-map-guide",
+      "covers": [
+        "tactical_background"
+      ]
+    },
+    {
+      "id": "pool",
+      "title": "Cache replaces Overpass in Active Duty pool",
+      "publisher": "HLTV",
+      "url": "https://www.hltv.org/news/44984/cache-replaces-overpass-in-active-duty-pool",
+      "covers": [
+        "pool_status"
+      ]
+    }
+  ],
+  "callouts": [
+    {
+      "id": "Apartments",
+      "zh": "二楼公寓",
+      "en": "Apartments",
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Apps",
+        "A二楼",
+        "Long Hall"
+      ],
+      "note": "连通侧道/锅炉房至 A 阳台与连接桥的二层室内走廊，CS2 改版调整了窗框与视野"
+    },
+    {
+      "id": "Arch",
+      "zh": "书房拱门",
+      "en": "Arch",
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "A Long",
+        "A长",
+        "拱门"
+      ],
+      "note": "从中路上段左侧绕向警家与书房的通道，A 区长线回防与交叉防守要道"
+    },
+    {
+      "id": "BackAlley",
+      "zh": "侧道暗廊",
+      "en": "Back Alley",
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Dark Apps",
+        "T二楼后廊"
+      ],
+      "note": "侧道进入 A 二楼长廊前的低层室内楼梯走廊"
+    },
+    {
+      "id": "Balcony",
+      "zh": "A 二楼阳台",
+      "en": "Balcony",
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Apps Balcony",
+        "A阳台"
+      ],
+      "note": "二楼出点悬挑阳台，正下方为大坑，出阳台需同时应对大坑、包点与马棚交叉火力"
+    },
+    {
+      "id": "Banana",
+      "zh": "香蕉道",
+      "en": "Banana",
+      "area": "B",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "香蕉",
+        "B道"
+      ],
+      "note": "从匪口斜坡通往 B 包点的狭长弯曲斜坡，全图道具争夺最惨烈的战略生命线"
+    },
+    {
+      "id": "BombsiteA",
+      "zh": "A 包点",
+      "en": "Bombsite A",
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "A Site",
+        "A点"
+      ],
+      "note": "由箱区、卡车侧与中心喷泉掩体围合的包点，连接 A 短、书房马棚与大坑"
+    },
+    {
+      "id": "BombsiteB",
+      "zh": "B 包点",
+      "en": "Bombsite B",
+      "area": "B",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "B Site",
+        "B点"
+      ],
+      "note": "香蕉道尽头的封闭包点，含棺材、三箱、死点与一箱二箱，进出通道极窄"
+    },
+    {
+      "id": "Bridge",
+      "zh": "T 二楼小桥",
+      "en": "Bridge",
+      "area": "T",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "T Bridge",
+        "小木桥"
+      ],
+      "note": "匪家二楼出户跨向侧道二楼平台的小天桥"
+    },
+    {
+      "id": "CTSpawn",
+      "zh": "CT 出生区",
+      "en": "CT Spawn",
+      "area": "CT",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "CT",
+        "警家",
+        "警中"
+      ],
+      "note": "连通 B 点警家口/教堂与 A 点书房/拱门的后方转点走廊"
+    },
+    {
+      "id": "Deck",
+      "zh": "侧道露台",
+      "en": "Deck",
+      "area": "mid",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Second Mid Balcony",
+        "侧道平台"
+      ],
+      "note": "T 屋与小桥通往二楼前侧的室外平台，俯瞰侧道"
+    },
+    {
+      "id": "Kitchen",
+      "zh": "T 屋客厅",
+      "en": "T House",
+      "area": "T",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Living Room",
+        "T客厅"
+      ],
+      "note": "匪家二楼室内起居室，分叉通往侧道露台与中路下段"
+    },
+    {
+      "id": "Library",
+      "zh": "书房",
+      "en": "Library",
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "书房"
+      ],
+      "note": "警家与 A 点马棚之间的室内房间，A 区保枪与晚点回防重要据点"
+    },
+    {
+      "id": "LowerMid",
+      "zh": "中路下段",
+      "en": "Lower Mid",
+      "area": "mid",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Bottom Mid",
+        "匪口下"
+      ],
+      "note": "匪口斜坡底部与侧道入口交汇处"
+    },
+    {
+      "id": "Middle",
+      "zh": "中路主干",
+      "en": "Middle",
+      "area": "mid",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Mid",
+        "中路"
+      ],
+      "note": "从匪口上行通往中路上段与锅炉房的直线坡道，受中路顶狙击直架"
+    },
+    {
+      "id": "Pit",
+      "zh": "大坑",
+      "en": "Pit",
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "大坑",
+        "Big Pit"
+      ],
+      "note": "A 阳台下方东南角低洼掩体区，CT 死锚王牌阵地，T 进 A 极难彻底拔除"
+    },
+    {
+      "id": "Quad",
+      "zh": "A 短马棚",
+      "en": "Quad",
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Porch",
+        "Short",
+        "A短",
+        "马棚"
+      ],
+      "note": "中路上段右转进入 A 包点的门廊与车棚区域"
+    },
+    {
+      "id": "Ruins",
+      "zh": "教堂/废墟",
+      "en": "Construction",
+      "area": "B",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Church",
+        "Construction",
+        "Garden",
+        "教堂"
+      ],
+      "note": "B 包点后侧连通警家的教堂建筑（CS2 重制了顶部开窗与墙体结构），B 回防与辅助补闪核心区"
+    },
+    {
+      "id": "SecondMid",
+      "zh": "侧道",
+      "en": "Second Mid",
+      "area": "mid",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Alt Mid",
+        "第二中路"
+      ],
+      "note": "平行于主中路的南侧街道，T 安全转运兵力至二楼与锅炉房的通道"
+    },
+    {
+      "id": "TRamp",
+      "zh": "匪口斜坡",
+      "en": "T Ramp",
+      "area": "T",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "T Ramp",
+        "匪口"
+      ],
+      "note": "匪家出点分叉前往香蕉道与中路的首个坡道咽喉，CT 早期深火常落于此上方"
+    },
+    {
+      "id": "TSpawn",
+      "zh": "T 出生区",
+      "en": "T Spawn",
+      "area": "T",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "T Base",
+        "匪家"
+      ],
+      "note": "T 方出生广场，分地面匪口与二楼两条出路"
+    },
+    {
+      "id": "TopofMid",
+      "zh": "中路上段",
+      "en": "Top of Mid",
+      "area": "mid",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Top Mid",
+        "十字路口"
+      ],
+      "note": "主中路顶端分叉为左路拱门（A 长）与右路马棚（A 短）的T字路口"
+    },
+    {
+      "id": "Underpass",
+      "zh": "中路地道",
+      "en": "Underpass",
+      "area": "connector",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Mexico",
+        "下水道",
+        "小坑道"
+      ],
+      "note": "主中路中段与侧道之间的低矮地下连通沟槽"
+    },
+    {
+      "id": "Upstairs",
+      "zh": "T 二楼楼梯",
+      "en": "Upstairs",
+      "area": "T",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "T Stairs",
+        "匪二楼"
+      ],
+      "note": "匪家上二楼进入客厅与小桥的台阶"
+    },
+    {
+      "id": "Car",
+      "zh": "香蕉道木桶/车位",
+      "en": "Car",
+      "area": "B",
+      "nav_place": false,
+      "parent": "Banana",
+      "aliases": [
+        "Barrels",
+        "黄车",
+        "石板前"
+      ],
+      "note": "香蕉道上段拐角掩体（CS2 为木桶与板材堆），前顶交火与反清第一接触点"
+    },
+    {
+      "id": "Sandbags",
+      "zh": "沙袋",
+      "en": "Sandbags",
+      "area": "B",
+      "nav_place": false,
+      "parent": "Banana",
+      "aliases": [
+        "袋子"
+      ],
+      "note": "香蕉道上段右侧贴墙沙袋凹位，T 必用燃烧弹或高爆排点的阴人位"
+    },
+    {
+      "id": "Coffins",
+      "zh": "棺材",
+      "en": "Coffins",
+      "area": "B",
+      "nav_place": false,
+      "parent": "BombsiteB",
+      "aliases": [
+        "Spools",
+        "线轴",
+        "棺材板"
+      ],
+      "note": "B 包点北侧高台掩体，CT 主狙或主锚架香蕉道入口的制高点"
+    },
+    {
+      "id": "Dark",
+      "zh": "B 死点",
+      "en": "Dark",
+      "area": "B",
+      "nav_place": false,
+      "parent": "BombsiteB",
+      "aliases": [
+        "Pillar Corner",
+        "B深死角"
+      ],
+      "note": "B 包点西北角最深处阴暗掩体，进点漏搜极易被多杀"
+    },
+    {
+      "id": "Newbox",
+      "zh": "三箱",
+      "en": "Newbox",
+      "area": "B",
+      "nav_place": false,
+      "parent": "BombsiteB",
+      "aliases": [
+        "Triple",
+        "B三箱"
+      ],
+      "note": "B 包点西侧大箱掩体，可与棺材或一箱形成交叉，也是高频守包位"
+    },
+    {
+      "id": "FirstOranges",
+      "zh": "一箱/二箱",
+      "en": "First Oranges",
+      "area": "B",
+      "nav_place": false,
+      "parent": "BombsiteB",
+      "aliases": [
+        "Oranges",
+        "一箱"
+      ],
+      "note": "B 包点西墙中段箱体掩体，连接三箱与死点之间的架点位"
+    },
+    {
+      "id": "Boiler",
+      "zh": "锅炉房",
+      "en": "Boiler",
+      "area": "connector",
+      "nav_place": false,
+      "parent": "Apartments",
+      "aliases": [
+        "锅炉楼梯"
+      ],
+      "note": "连通主中路上段与 A 二楼公寓走廊的室内门洞与楼梯口"
+    },
+    {
+      "id": "Graveyard",
+      "zh": "墓地侧坑",
+      "en": "Graveyard",
+      "area": "A",
+      "nav_place": false,
+      "parent": "Pit",
+      "aliases": [
+        "墓地"
+      ],
+      "note": "大坑东侧高栏区域（CS2 重制移除了旧版夸张铁栅死角，并入大坑东侧防线）"
+    },
+    {
+      "id": "DefaultA",
+      "zh": "A 默认下包位",
+      "en": "Default A",
+      "area": "A",
+      "nav_place": false,
+      "parent": "BombsiteA",
+      "aliases": [
+        "A默认",
+        "包点箱前"
+      ],
+      "note": "A 包点靠大坑/阳台侧或中箱后的常规下包位"
+    },
+    {
+      "id": "Moto",
+      "zh": "摩托/书房外口",
+      "en": "Moto",
+      "area": "A",
+      "nav_place": false,
+      "parent": "BombsiteA",
+      "aliases": [
+        "马棚后口",
+        "书房前道"
+      ],
+      "note": "A 包点北端衔接书房与警家拱门回防通道的开阔路口"
+    }
+  ],
+  "ct_setups": [
+    {
+      "id": "2_b_3_a_banana_contest",
+      "name_zh": "2B-3A 开局双人抢香蕉道转标准防守",
+      "counts": {
+        "A": 2,
+        "mid": 1,
+        "B": 2
+      },
+      "positions": [
+        {
+          "zone": "Car",
+          "role": "B 前点步枪手，开局给香蕉道中下段火+高爆，吃闪后退回包点"
+        },
+        {
+          "zone": "BombsiteB",
+          "role": "B 辅防/旋转人，在石板后给过顶瞬爆闪并留一颗石板口防守烟"
+        },
+        {
+          "zone": "TopofMid",
+          "role": "A 摇摆人/主狙，架主中路并在拱门与马棚间机动补位"
+        },
+        {
+          "zone": "Quad",
+          "role": "A 短/锅炉房看防手，封二楼阳台烟或听锅炉房脚步"
+        },
+        {
+          "zone": "Pit",
+          "role": "A 大坑死锚，负责交叉锁死二楼阳台与 A 短进包点路线"
+        }
+      ],
+      "when": "全起长枪局最标准的职业默认，优先保证香蕉道不轻易失守",
+      "notes": "若开局确认控下石板/车位且 T 未强抢，B 区可留 1 人单架石板烟，第 2 人经警家回撤至拱门变成 4A 重防。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "3_b_early_banana_take",
+      "name_zh": "3B 开局三人重夺香蕉道控制权",
+      "counts": {
+        "A": 2,
+        "mid": 0,
+        "B": 3
+      },
+      "positions": [
+        {
+          "zone": "Banana",
+          "role": "双火+双高爆轰炸木堆与匪口下段，双步枪跟屋顶闪同步前压清车位"
+        },
+        {
+          "zone": "Ruins",
+          "role": "第 3 人在警家/教堂丢深香蕉道底烟封住匪口视野后立即回转拱门"
+        },
+        {
+          "zone": "BombsiteA",
+          "role": "A 包点与马棚被动给中路顶烟拖延，前 20 秒避免在中路接战"
+        },
+        {
+          "zone": "Pit",
+          "role": "A 大坑单锚保命看二楼"
+        }
+      ],
+      "when": "拥有完整道具的长枪局，针对习惯慢控香蕉道逼道具的 T 方",
+      "notes": "拿下石板并用一颗深烟锁住匪口后，CT 即可形成『1B 侦听 + 4A 铁桶』的极大优势残局布防。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "passive_1b_4a_late_rotate",
+      "name_zh": "4A-1B 放香蕉道重防 A 区铁桶阵",
+      "counts": {
+        "A": 3,
+        "mid": 1,
+        "B": 1
+      },
+      "positions": [
+        {
+          "zone": "Coffins",
+          "role": "B 单锚全程缩在包点给石板口接力烟，只求拖够警家增援且死前换人"
+        },
+        {
+          "zone": "Arch",
+          "role": "拱门机动协防位，随时准备 4 秒赶回警家支援 B 或退书房"
+        },
+        {
+          "zone": "TopofMid",
+          "role": "中路顶/马棚近点交叉位"
+        },
+        {
+          "zone": "Balcony",
+          "role": "二楼贴墙近点或小坑协同大坑形成三交叉"
+        },
+        {
+          "zone": "Pit",
+          "role": "大坑核心主锚"
+        }
+      ],
+      "when": "前期香蕉道道具拼抢失利后，或半起局用喷子/MP9 锁死 A 二楼与马棚近点时",
+      "notes": "要求 B 单锚与拱门队员手里至少保留一颗灭火/续命烟，否则极易被 T 爆弹一波平推。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    }
+  ],
+  "t_defaults": [
+    {
+      "id": "default_banana_utility_protocol",
+      "name_zh": "3+2 香蕉道反清控图默认",
+      "description": "开局 2~3 人在匪口先躲避或用烟灭掉 CT 第一波深火与双雷，随后投掷车位火+沙袋火配合过墙闪夺取车位与石板控制权；与此同时另外 2 人控侧道与二楼公寓清掉前顶，形成双向施压。",
+      "early_zones": [
+        "TRamp",
+        "Banana",
+        "Car",
+        "SecondMid",
+        "Apartments"
+      ],
+      "utility": [
+        "inferno_banana_car_molly",
+        "inferno_sandbags_molly"
+      ],
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "default_apps_boiler_squeeze",
+      "name_zh": "侧道—二楼—锅炉房慢蚕食默认",
+      "description": "香蕉道只留 1 人用远点道具佯装控图并架防 CT 反清，主力 3~4 人系统性清扫二楼暗廊、长廊与锅炉房，逼出 CT 中路顶烟与二楼阳台烟后再决定打 A 夹击或回转 B。",
+      "early_zones": [
+        "SecondMid",
+        "BackAlley",
+        "Apartments",
+        "Boiler",
+        "Middle"
+      ],
+      "utility": [
+        "inferno_arch_side_smoke"
+      ],
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    }
+  ],
+  "executes": [
+    {
+      "id": "b_execute_ct_coffins_standard",
+      "site": "B",
+      "name_zh": "B 区标准警家+棺材双烟爆弹",
+      "kind": "execute",
+      "entry_zones": [
+        "Banana",
+        "Car",
+        "Sandbags"
+      ],
+      "utility": [
+        "inferno_b_ct_smoke",
+        "inferno_b_coffins_smoke",
+        "inferno_b_newbox_molly"
+      ],
+      "flashes_mollies_text": "控住车位后封死警家/教堂口烟与棺材烟，接连投掷三箱火与死点/一箱火，两颗过顶高闪致盲包点内侧后抱团冲入。",
+      "typical_time_s": [
+        35,
+        80
+      ],
+      "description": "Inferno 最核心的 B 点攻坚模板：用双烟切断教堂/警家高台架点与棺材狙击，依靠密集燃烧弹把包点可站立面积压缩至零。",
+      "counter": "CT 在教堂内留高闪反刷出点第一人，或提前双人跳上警家高台（CT Boost）看穿普通低位警家烟；全员严守至少留 1 颗回防灭火烟的铁律。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "b_rush_fast_banana",
+      "site": "B",
+      "name_zh": "B 区开局灭火硬冲香蕉道快攻",
+      "kind": "rush",
+      "entry_zones": [
+        "TRamp",
+        "Banana",
+        "Car"
+      ],
+      "utility": [
+        "inferno_banana_car_molly",
+        "inferno_b_ct_smoke"
+      ],
+      "flashes_mollies_text": "第一身位持烟随时准备扑灭 CT 香蕉道深火，后排行进间直接丢车位火与石板过顶闪，趁 CT 第二颗石板烟未落前冲进包点。",
+      "typical_time_s": [
+        11,
+        24
+      ],
+      "description": "手枪局、次局强起或针对 CT 开局单人守 B/省火时的闪电战，重点在于不停顿穿越石板咽喉。",
+      "counter": "CT 开局双雷+深火直接炸残过点血量，石板后队员听脚步提前落石板口烟。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "b_split_ct_wrap_via_arch",
+      "site": "B",
+      "name_zh": "拱门穿警家夹击 B 区 (Arch-to-B Wrap)",
+      "kind": "split",
+      "entry_zones": [
+        "Arch",
+        "CTSpawn",
+        "Ruins",
+        "Banana"
+      ],
+      "utility": [
+        "inferno_moto_smoke",
+        "inferno_b_coffins_smoke"
+      ],
+      "flashes_mollies_text": "中路封死马棚（Moto）烟后不进 A 包点，2~3 人直接钻拱门突入警家与教堂抄 B 后路，香蕉道断后队员听枪声同步出石板。",
+      "typical_time_s": [
+        42,
+        78
+      ],
+      "description": "针对 CT 4A 重防大坑与马棚、拱门仅单人薄防的经典破局夹击，直接从教堂端掉 B 主锚背身。",
+      "counter": "CT 书房/拱门队员及时报点退守警家交叉，B 主锚主动前顶石板反吃落单包匪或缩死点反架教堂。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "a_split_short_apartments",
+      "site": "A",
+      "name_zh": "A 短马棚协同二楼阳台双路夹击",
+      "kind": "split",
+      "entry_zones": [
+        "TopofMid",
+        "Quad",
+        "Apartments",
+        "Balcony"
+      ],
+      "utility": [
+        "inferno_arch_side_smoke",
+        "inferno_moto_smoke",
+        "inferno_pit_molly"
+      ],
+      "flashes_mollies_text": "封拱门烟与马棚（Moto）烟切断书房/警家增援，丢大坑火+中路高闪逼大坑锚低头，A 短走马棚与二楼跳阳台同步合围包点。",
+      "typical_time_s": [
+        40,
+        82
+      ],
+      "description": "攻克 A 区最主流的双线同步打法：必须二楼与 A 短同时施压，才能破解大坑与包点的交叉火力网。",
+      "counter": "CT 大坑队员借烟火拖延只打二楼跳下瞬间，书房与拱门队友存闪反刷马棚。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "a_execute_moto_pit_wall",
+      "site": "A",
+      "name_zh": "A 区封摩托+隔断大坑爆弹下包",
+      "kind": "execute",
+      "entry_zones": [
+        "TopofMid",
+        "Quad",
+        "Apartments"
+      ],
+      "utility": [
+        "inferno_moto_smoke",
+        "inferno_pit_molly"
+      ],
+      "flashes_mollies_text": "除封死马棚后口烟外，补一颗小坑/大坑前隔断烟并用燃烧弹覆盖大坑底，全员护送包匪快速在包点箱内下包而暂不与大坑死磕。",
+      "typical_time_s": [
+        45,
+        85
+      ],
+      "description": "残局或道具充裕时跳过最难清的大坑，直接用烟火把大坑 CT 关在烟后先拿雷包落地主动权。",
+      "counter": "CT 大坑队员提前穿烟混杀下包位或用高爆炸开隔断烟配合二楼下反清。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "a_rush_second_mid_apps_pop",
+      "site": "A",
+      "name_zh": "二楼协同锅炉房中路闪提速冲 A",
+      "kind": "rush",
+      "entry_zones": [
+        "Middle",
+        "Boiler",
+        "Apartments",
+        "Balcony"
+      ],
+      "utility": [
+        "inferno_moto_smoke"
+      ],
+      "flashes_mollies_text": "侧道与主中路快速汇合，锅炉房踢门而出的同时二楼连续两颗出窗瞬爆闪直扑阳台与大坑。",
+      "typical_time_s": [
+        15,
+        28
+      ],
+      "description": "强起局利用冲锋枪/沙鹰近战爆发力趁 CT 3 人还在香蕉道投掷早期道具时偷袭兵力空虚的 A 区。",
+      "counter": "CT 马棚固定给二楼阳台封口烟，大坑切勿探身贪枪，等警家队友赶到书房。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    }
+  ],
+  "fakes": [
+    {
+      "id": "fake_b_smokes_rotate_a",
+      "name_zh": "香蕉道逼出警家+棺材双烟假打转攻 A 区",
+      "fake_site": "B",
+      "real_site": "A",
+      "signals": "1~2 名 T 在车位投掷警家烟+棺材烟并配闪光开火声，但无人真正跨过石板进入三箱；主力 3~4 人早已静步就位锅炉房与二楼，等拱门 CT 刚转身跑进警家即立刻提速打 A。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only",
+      "note": "练习假设，未统计职业队使用频率。"
+    },
+    {
+      "id": "fake_a_mid_smokes_hit_b",
+      "name_zh": "中路封拱门/摩托烟假打转攻香蕉道",
+      "fake_site": "A",
+      "real_site": "B",
+      "signals": "中路投出拱门烟与二楼闪光制造打 A 假象引诱 B 辅防回撤警家，控住石板的 T 主力瞬间仅凭单颗警家烟强扑单锚 B 点。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only",
+      "note": "练习假设，未统计职业队使用频率。"
+    }
+  ],
+  "mid_round": [
+    {
+      "id": "ct_retake_top_banana_info",
+      "name_zh": "CT 中期双人反清香蕉道车位拿信息",
+      "trigger": "开局第一波香蕉道交火后静默超过 15 秒，CT 无法判断 T 主力是否已全部退往侧道",
+      "description": "B 包点队员从墙后给车位过顶瞬爆闪+车位火，掩护队友拉出石板窥探香蕉道；一旦确认车位空虚，B 区立刻转入 1B-4A 重防。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "t_rehit_b_after_last_ct_smoke",
+      "name_zh": "耗尽 B 单锚最后一颗石板烟后的读秒总攻",
+      "trigger": "T 持续控住车位至回合剩余 35 秒内，记准 B 点 CT 已交完第 2 颗防守烟",
+      "description": "不给 CT 再次反清拿信息的机会，待石板最后一颗烟消散前 2 秒直接落警家+棺材烟一波提速进点。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    }
+  ],
+  "retakes": [
+    {
+      "id": "retake_b_church_ct_smoke_save",
+      "site": "B",
+      "name_zh": "B 区教堂+警家口协同回防（必留灭火烟）",
+      "entry_zones": [
+        "CTSpawn",
+        "Ruins"
+      ],
+      "utility_text": "Inferno B 点 3v3 及劣势人数回防极难：必须至少保留 1 颗烟雾弹用于扑灭 T 的拖延下包火强拆；由教堂顶窗投高闪与三箱/死点火，警家口与教堂双口同出。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "retake_a_library_arch_banana_flank",
+      "site": "A",
+      "name_zh": "A 区书房+拱门+中路三路合围回防",
+      "entry_zones": [
+        "Library",
+        "Arch",
+        "TopofMid"
+      ],
+      "utility_text": "切忌从书房窄门逐个排头送死；需等待绕中路/拱门队友到位，用燃烧弹清大坑或二楼阳台，闪光覆盖包点后三向同时拉枪线。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    }
+  ],
+  "post_plant": [
+    {
+      "id": "post_plant_b_banana_newbox_cross",
+      "site": "B",
+      "name_zh": "B 区香蕉道远架+三箱/棺材留火守包",
+      "positions": [
+        "Banana",
+        "Car",
+        "Newbox",
+        "Coffins"
+      ],
+      "utility_text": "下警家/香蕉道可见包，1 人退回石板/车位捏一颗读秒燃烧弹（听拆包过半再丢），包点内三箱与死点藏人交叉，迫使 CT 交烟强拆时暴露在石板直架下。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "post_plant_a_pit_apps_lock",
+      "site": "A",
+      "name_zh": "A 区大坑+二楼阳台铁三角守包",
+      "positions": [
+        "Pit",
+        "Graveyard",
+        "Balcony",
+        "Apartments"
+      ],
+      "utility_text": "一旦 T 占领大坑并下出大坑开放包，A 点守包胜率极高：二楼走廊与大坑互架包点，只需防备 CT 封大坑前烟强拆。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    }
+  ],
+  "timings": [
+    {
+      "id": "t_vs_ct_banana_entry_race",
+      "side": "T",
+      "from": "TSpawn",
+      "to": "Banana",
+      "seconds": 8.48,
+      "basis": "estimate",
+      "note": "复盘定位参考秒数，未附可复核的原始测时样本。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "ct_to_top_of_mid_arch",
+      "side": "CT",
+      "from": "CTSpawn",
+      "to": "TopofMid",
+      "seconds": 5.75,
+      "basis": "estimate",
+      "note": "复盘定位参考秒数，未附可复核的原始测时样本。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "t_vs_ct_apartments_balcony",
+      "side": "CT",
+      "from": "CTSpawn",
+      "to": "Balcony",
+      "seconds": 11.25,
+      "basis": "estimate",
+      "note": "复盘定位参考秒数，未附可复核的原始测时样本。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "ct_rotate_arch_to_b_site",
+      "side": "CT",
+      "from": "Arch",
+      "to": "BombsiteB",
+      "seconds": 6.5,
+      "basis": "estimate",
+      "note": "复盘定位参考秒数，未附可复核的原始测时样本。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only"
+    }
+  ],
+  "economy": [
+    {
+      "id": "inferno_famous_ct_save_meta",
+      "name_zh": "Inferno 标志性的 CT 保枪经济学",
+      "description": "Inferno 两处包点回防通道极窄且守包交叉极强（B 双窄门、A 大坑+二楼），再叠加每局开局高昂的香蕉道火雷投入与 2026-07 C4 伤害范围机制，职业队在少人或无回防烟时保枪率居全图池之首。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only",
+      "note": "练习假设，未统计职业队使用频率。"
+    },
+    {
+      "id": "close_quarters_mp9_shotgun_force",
+      "name_zh": "近距离咽喉地形下的半起翻盘（二楼/香蕉道/马棚）",
+      "description": "CT 强起/半起局常依靠 MP9、MAG-7/XM1014 或五七手枪卡死二楼拐角、马棚贴墙与沙袋近点，无需远程对枪即可重创 T 长枪队。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only",
+      "note": "练习假设，未统计职业队使用频率。"
+    }
+  ],
+  "standard_utility": [
+    {
+      "id": "inferno_banana_car_molly",
+      "type": "fire",
+      "side": "T",
+      "site": "B",
+      "name_zh": "香蕉道车位/木桶反清火",
+      "en": "Banana Car molotov",
+      "target_zone": "Car",
+      "landing_hint": "香蕉道上段车位木桶掩体区（参考坐标全图第一高频火聚类 [470, 1996, 140]，34 次命中）",
+      "thrown_from_zones": [
+        "Banana",
+        "TRamp",
+        "LowerMid"
+      ],
+      "purpose": "烧退前顶卡车位的 CT 步枪手与大狙，是 T 争夺石板控制权的必交道具",
+      "phase": "default",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "inferno_sandbags_molly",
+      "type": "fire",
+      "side": "T",
+      "site": "B",
+      "name_zh": "香蕉道沙袋火",
+      "en": "Sandbags molotov",
+      "target_zone": "Sandbags",
+      "landing_hint": "香蕉道上段东侧沙袋凹槽（参考坐标 [811, 2252, 138]）",
+      "thrown_from_zones": [
+        "Banana",
+        "Car"
+      ],
+      "purpose": "逼出贴在沙袋死角阴人的 CT，避免大部队过石板时被刷背身",
+      "phase": "default",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "inferno_b_ct_smoke",
+      "type": "smokegrenade",
+      "side": "T",
+      "site": "B",
+      "name_zh": "B 点警家/教堂口烟",
+      "en": "B CT / Boost smoke",
+      "target_zone": "Ruins",
+      "landing_hint": "B 包点与警家/教堂衔接台阶高处（参考坐标第一高频烟聚类 [1047, 2664, 200]，兼封双架位）",
+      "thrown_from_zones": [
+        "Banana",
+        "Car",
+        "TRamp",
+        "Middle"
+      ],
+      "purpose": "封锁警家通道及高位双架（CT Boost）看香蕉道出点的视线",
+      "phase": "execute",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "inferno_b_coffins_smoke",
+      "type": "smokegrenade",
+      "side": "T",
+      "site": "B",
+      "name_zh": "B 点棺材烟",
+      "en": "Coffins smoke",
+      "target_zone": "Coffins",
+      "landing_hint": "B 包点后方棺材高台正前（参考坐标 [483, 3227, 170]）",
+      "thrown_from_zones": [
+        "Banana",
+        "Car",
+        "TRamp"
+      ],
+      "purpose": "致盲棺材后架点狙击与步枪，迫使防守者退入教堂或跳进包点近战",
+      "phase": "execute",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "inferno_b_newbox_molly",
+      "type": "fire",
+      "side": "T",
+      "site": "B",
+      "name_zh": "B 点三箱燃烧弹",
+      "en": "Newbox molotov",
+      "target_zone": "Newbox",
+      "landing_hint": "B 包点西侧三箱后全区域（参考坐标聚类 [97, 2584, 162]）",
+      "thrown_from_zones": [
+        "Banana",
+        "Car",
+        "Sandbags"
+      ],
+      "purpose": "B 爆弹核心清角火，迫使三箱死守的 CT 横拉暴露在出点枪线下",
+      "phase": "execute",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "inferno_ct_top_banana_smoke",
+      "type": "smokegrenade",
+      "side": "CT",
+      "site": "B",
+      "name_zh": "CT 防守石板/B 入口封口烟",
+      "en": "CT Top Banana choke smoke",
+      "target_zone": "BombsiteB",
+      "landing_hint": "石板顶端进入 B 包点咽喉处（参考坐标聚类 [816, 2334, 138]，24 次命中）",
+      "thrown_from_zones": [
+        "BombsiteB",
+        "Coffins",
+        "Ruins",
+        "CTSpawn"
+      ],
+      "purpose": "B 主锚拖延时间的生命线烟雾，接力封锁至最后 30 秒迫使 T 盲混烟墙",
+      "phase": "ct_setup",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "inferno_ct_deep_banana_smoke",
+      "type": "smokegrenade",
+      "side": "CT",
+      "site": "B",
+      "name_zh": "CT 香蕉道底深烟",
+      "en": "CT Deep Bottom Banana smoke",
+      "target_zone": "Banana",
+      "landing_hint": "香蕉道下段木堆/匪口上方拐角（参考坐标 [92, 1273, 97]）",
+      "thrown_from_zones": [
+        "CTSpawn",
+        "Ruins",
+        "BombsiteB",
+        "Banana"
+      ],
+      "purpose": "开局或抢下车位后封死香蕉道底部，把整条香蕉道收入 CT 囊中并解放第 2 名 B 防守者回防 A",
+      "phase": "ct_setup",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "inferno_ct_deep_banana_molly",
+      "type": "fire",
+      "side": "CT",
+      "site": "B",
+      "name_zh": "CT 香蕉道中下段开局拦路火",
+      "en": "CT Early Banana incendiary",
+      "target_zone": "Banana",
+      "landing_hint": "香蕉道中下段窄坡（参考坐标 [290, 1704, 121]）",
+      "thrown_from_zones": [
+        "Banana",
+        "Car",
+        "BombsiteB",
+        "Ruins"
+      ],
+      "purpose": "开局第一时间灼烧抢香蕉道的 T 先锋并配合双高爆造成高额血量损耗",
+      "phase": "ct_setup",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "inferno_banana_pop_flash",
+      "type": "flashbang",
+      "side": "CT",
+      "site": "B",
+      "name_zh": "CT 香蕉道过墙反清瞬爆闪",
+      "en": "CT Banana over-wall pop flash",
+      "target_zone": "Banana",
+      "landing_hint": "车位至半墙上空瞬爆（参考坐标闪光聚类 [377, 1808, 231]）",
+      "thrown_from_zones": [
+        "BombsiteB",
+        "Ruins",
+        "Car"
+      ],
+      "purpose": "由 B 包点/教堂队友隔墙投掷，掩护车位或石板队友拉出反刷控香蕉道的 T",
+      "phase": "ct_setup",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "inferno_ct_top_mid_smoke",
+      "type": "smokegrenade",
+      "side": "CT",
+      "site": "A",
+      "name_zh": "CT 中路顶封口烟",
+      "en": "CT Top Mid choke smoke",
+      "target_zone": "TopofMid",
+      "landing_hint": "主中路顶端十字路口前（参考坐标 [1370, 515, 121]）",
+      "thrown_from_zones": [
+        "BombsiteA",
+        "Arch",
+        "Quad",
+        "TopofMid"
+      ],
+      "purpose": "封住主中路上口，使 T 无法免费观察拱门与马棚分路兵力",
+      "phase": "ct_setup",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "inferno_arch_side_smoke",
+      "type": "smokegrenade",
+      "side": "T",
+      "site": "A",
+      "name_zh": "A 长/拱门口封锁烟",
+      "en": "Arch / Long side smoke",
+      "target_zone": "TopofMid",
+      "landing_hint": "中路上段转入拱门入口处（参考坐标 [1421, 1011, 158]）",
+      "thrown_from_zones": [
+        "Middle",
+        "SecondMid",
+        "TopofMid"
+      ],
+      "purpose": "掩护 T 主力从主中路右转走 A 短马棚进点，隔绝拱门狙击枪线",
+      "phase": "execute",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "inferno_moto_smoke",
+      "type": "smokegrenade",
+      "side": "T",
+      "site": "A",
+      "name_zh": "A 点摩托/书房外烟",
+      "en": "Moto / Library choke smoke",
+      "target_zone": "Moto",
+      "landing_hint": "A 包点北侧通往书房与警家拱门的摩托路口（参考坐标 [2192, 1090, 167]）",
+      "thrown_from_zones": [
+        "Middle",
+        "SecondMid",
+        "TopofMid"
+      ],
+      "purpose": "A 爆弹核心烟，一键切断书房与警家拱门两个方向对 A 包点的回防直架",
+      "phase": "execute",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "inferno_ct_balcony_smoke",
+      "type": "smokegrenade",
+      "side": "CT",
+      "site": "A",
+      "name_zh": "CT 二楼阳台口防守烟",
+      "en": "CT Balcony / Apps choke smoke",
+      "target_zone": "Balcony",
+      "landing_hint": "A 二楼出阳台门框处（参考坐标聚类 [1840, -258, 262]，15 次命中）",
+      "thrown_from_zones": [
+        "Pit",
+        "Graveyard",
+        "BombsiteA",
+        "Quad"
+      ],
+      "purpose": "封死二楼出窗视线，使 T 出二楼如同盲跳进大坑与包点的交叉陷阱",
+      "phase": "ct_setup",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "inferno_pit_molly",
+      "type": "fire",
+      "side": "T",
+      "site": "A",
+      "name_zh": "A 大坑清角燃烧弹",
+      "en": "Pit molotov",
+      "target_zone": "Pit",
+      "landing_hint": "大坑底部与墓地侧坑掩体后（参考坐标 [2499, -154, 100]）",
+      "thrown_from_zones": [
+        "TopofMid",
+        "Quad",
+        "Apartments",
+        "Balcony"
+      ],
+      "purpose": "灼烧大坑主锚，掩护二楼阳台跳出与 A 短队员平推包点",
+      "phase": "execute",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    }
+  ],
+  "review_prompt_zh": "看香蕉道交完第一轮烟火后，哪名 CT 留守、哪名转去 A。用第一次转身和到达时间核对队友能否等到支援。",
+  "source_scope_zh": "所列资料用于核对地图报点、道具类型和战术背景。具体阵型、路线、参数、坐标及计时是项目整理的示例，未逐条向原作者求证。"
+}

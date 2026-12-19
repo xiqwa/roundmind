@@ -1,0 +1,1126 @@
+{
+  "map": "de_cache",
+  "name_zh": "死城之谜",
+  "name_en": "Cache",
+  "pool_status": "active_duty",
+  "pool_note": "2026 年 7 月 Premier S5 名单快照，入选。不同赛事请按当期规则核对。",
+  "last_reviewed": "2026-12-19",
+  "sources": [
+    {
+      "id": "callouts",
+      "title": "Cache Callouts",
+      "publisher": "Total CS",
+      "url": "https://totalcsgo.com/callouts/cache",
+      "covers": [
+        "callouts"
+      ]
+    },
+    {
+      "id": "utility",
+      "title": "Cache Nades",
+      "publisher": "CSNADES",
+      "url": "https://csnades.gg/cache",
+      "covers": [
+        "standard_utility"
+      ]
+    },
+    {
+      "id": "guide",
+      "title": "CS2 Cache Callouts, Smokes & Tactics (2026)",
+      "publisher": "Prosbind",
+      "url": "https://prosbind.com/blog/cs2-cache-callouts-guide",
+      "covers": [
+        "tactical_background"
+      ]
+    },
+    {
+      "id": "pool",
+      "title": "Cache replaces Overpass in Active Duty pool",
+      "publisher": "HLTV",
+      "url": "https://www.hltv.org/news/44984/cache-replaces-overpass-in-active-duty-pool",
+      "covers": [
+        "pool_status"
+      ]
+    }
+  ],
+  "callouts": [
+    {
+      "id": "TSpawn",
+      "zh": "T 出生区",
+      "en": "T Spawn",
+      "area": "T",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "T Spawn",
+        "TStart"
+      ],
+      "note": "T 方起始区域，可向中路车库、A 外场长道或 B 厅三路快速展开，也是 Z 连接瞬爆烟描点区"
+    },
+    {
+      "id": "CTSpawn",
+      "zh": "CT 出生区",
+      "en": "CT Spawn",
+      "area": "CT",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "CT Spawn",
+        "CTStart"
+      ],
+      "note": "CT 方起始区域，开局可投掷中路车库瞬爆烟，向北通 A 卡车、向东进 Z 连接、向南进树房"
+    },
+    {
+      "id": "Garage",
+      "zh": "中路车库",
+      "en": "Garage",
+      "area": "mid",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "MidGarage",
+        "TGarage"
+      ],
+      "note": "T 进入中路的主门户，常受 CT 开局车库烟封锁"
+    },
+    {
+      "id": "Boost",
+      "zh": "中路双架位",
+      "en": "Boost",
+      "area": "mid",
+      "nav_place": false,
+      "parent": "Garage",
+      "aliases": [
+        "MidBoost",
+        "ShroudBoost",
+        "SelfBoost"
+      ],
+      "note": "车库北侧高箱双架/跳箱位，可越过车库烟上沿偷看白箱与 Z 连接"
+    },
+    {
+      "id": "Middle",
+      "zh": "中路",
+      "en": "Middle",
+      "area": "mid",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Mid",
+        "Courtyard"
+      ],
+      "note": "地图中央开阔交火区，控下中路即可向北走小道夹 A 或向南钻通风管夹 B"
+    },
+    {
+      "id": "WhiteBox",
+      "zh": "白箱",
+      "en": "White Box",
+      "area": "mid",
+      "nav_place": false,
+      "parent": "Middle",
+      "aliases": [
+        "White Box",
+        "MidWhite"
+      ],
+      "note": "中路靠 CT 侧关键掩体，衔接 Z 连接与 A 小道（Highway）"
+    },
+    {
+      "id": "Sandbags",
+      "zh": "中路沙袋",
+      "en": "Sandbags",
+      "area": "mid",
+      "nav_place": false,
+      "parent": "Middle",
+      "aliases": [
+        "MidSandbags",
+        "UnderBoost"
+      ],
+      "note": "中路南侧近通风管外掩体，T 控中后常驻清点位"
+    },
+    {
+      "id": "ZConnector",
+      "zh": "Z 连接",
+      "en": "Z Connector",
+      "area": "connector",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Connector",
+        "Z",
+        "MidConnector"
+      ],
+      "note": "CT 出生区通往中路的折线通道，CT 狙击手架中路与转点核心枢纽"
+    },
+    {
+      "id": "Highway",
+      "zh": "A 小道",
+      "en": "Highway",
+      "area": "connector",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "ShortA",
+        "AConnector"
+      ],
+      "note": "由白箱斜坡通往 A 包点侧翼的必经要道，A 夹击核心路线"
+    },
+    {
+      "id": "Vent",
+      "zh": "通风管",
+      "en": "Vent",
+      "area": "connector",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Vents",
+        "VentRoom"
+      ],
+      "note": "连接中路与 B 区西洋棋室（Checkers）的管道，双向快速转点与夹 B 通道"
+    },
+    {
+      "id": "ALong",
+      "zh": "A 外场长道",
+      "en": "A Long",
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "LongA",
+        "OutsideA"
+      ],
+      "note": "T 出生区北侧通往 A 厅与蓝门的外场集结区，常见 A 爆弹描点位"
+    },
+    {
+      "id": "AMain",
+      "zh": "A 厅",
+      "en": "A Main",
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "A Main",
+        "AHalls"
+      ],
+      "note": "进攻 A 点的正面主通道，出口直面红箱、四联箱与小道交叉火力"
+    },
+    {
+      "id": "Squeaky",
+      "zh": "蓝门",
+      "en": "Squeaky",
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "BlueDoor",
+        "ASqueaky"
+      ],
+      "note": "A 区带声响铁门侧翼入口，用于拉扯 A 点准星与清理叉车/四联箱死角"
+    },
+    {
+      "id": "BombsiteA",
+      "zh": "A 点",
+      "en": "Bombsite A",
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "A Site",
+        "DefaultA",
+        "RedBox"
+      ],
+      "note": "A 包点红集装箱周边下包区，可下 A 厅包或小道包"
+    },
+    {
+      "id": "Forklift",
+      "zh": "叉车",
+      "en": "Forklift",
+      "area": "A",
+      "nav_place": false,
+      "parent": "BombsiteA",
+      "aliases": [
+        "Yellow",
+        "Fork"
+      ],
+      "note": "A 厅与蓝门之间的叉车掩体；CS2 官方重制版简化了车架镂空以提升对枪清晰度"
+    },
+    {
+      "id": "Quad",
+      "zh": "四联箱",
+      "en": "Quad",
+      "area": "A",
+      "nav_place": false,
+      "parent": "BombsiteA",
+      "aliases": [
+        "NBK",
+        "BackQuad"
+      ],
+      "note": "A 包点北侧深处箱体与 NBK 死角，CT 抗压刷屏常驻位"
+    },
+    {
+      "id": "Truck",
+      "zh": "A 卡车",
+      "en": "Truck",
+      "area": "A",
+      "nav_place": false,
+      "parent": "CTSpawn",
+      "aliases": [
+        "Car",
+        "ATruck"
+      ],
+      "note": "A 点西侧靠 CT 出生区的卡车掩体，狙击手架 A 厅及 CT 回防集结位"
+    },
+    {
+      "id": "BHalls",
+      "zh": "B 厅前廊",
+      "en": "B Halls",
+      "area": "B",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "B Halls",
+        "THallsB"
+      ],
+      "note": "T 出生区南侧通往阳光房与 B 主道的室内走廊"
+    },
+    {
+      "id": "Sunroom",
+      "zh": "阳光房",
+      "en": "Sunroom",
+      "area": "B",
+      "nav_place": false,
+      "parent": "BHalls",
+      "aliases": [
+        "ToxicSunroom",
+        "BSunroom"
+      ],
+      "note": "B 厅外侧采光隔间，T 方投掷 B 二楼烟、包点燃烧弹与守包穿射的核心点位"
+    },
+    {
+      "id": "BMain",
+      "zh": "B 主道",
+      "en": "B Main",
+      "area": "B",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "B Main",
+        "BEntrance"
+      ],
+      "note": "进攻 B 包点的正面咽喉，需同步清理左侧西洋棋室与正面包点高台交叉枪线"
+    },
+    {
+      "id": "Checkers",
+      "zh": "西洋棋室",
+      "en": "Checkers",
+      "area": "B",
+      "nav_place": false,
+      "parent": "BMain",
+      "aliases": [
+        "VentRoomB",
+        "Chess"
+      ],
+      "note": "B 主道北侧黑白格房间，上接通风管、东接 B 主道、西通 B 包点"
+    },
+    {
+      "id": "BombsiteB",
+      "zh": "B 点",
+      "en": "Bombsite B",
+      "area": "B",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "B Site",
+        "DefaultB",
+        "Generator"
+      ],
+      "note": "B 包点核心下包区，受二楼高台与一楼树房双层回防威胁"
+    },
+    {
+      "id": "BHeaven",
+      "zh": "B 二楼高台",
+      "en": "B Heaven",
+      "area": "B",
+      "nav_place": false,
+      "parent": "CTSpawn",
+      "aliases": [
+        "Heaven",
+        "BRafters"
+      ],
+      "note": "B 点西侧二楼高台窗口，俯瞰整个 B 包点与 B 主道出口"
+    },
+    {
+      "id": "TreeRoom",
+      "zh": "树房",
+      "en": "Tree Room",
+      "area": "CT",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "CTHalls",
+        "Tree"
+      ],
+      "note": "CT 出生区通往 B 一楼与 B 二楼阶梯的分叉房间，B 回防必经枢纽"
+    }
+  ],
+  "ct_setups": [
+    {
+      "id": "2-1-2_standard",
+      "name_zh": "2-1-2 标准均衡站位",
+      "counts": {
+        "A": 2,
+        "mid": 1,
+        "B": 2
+      },
+      "positions": [
+        {
+          "zone": "Forklift",
+          "role": "A 主防：听蓝门与 A 厅动静，配合闪光交叉接敌"
+        },
+        {
+          "zone": "Highway",
+          "role": "A 副防/补防：兼看 A 厅正面与中路白箱方向，随时支援中路"
+        },
+        {
+          "zone": "ZConnector",
+          "role": "中路主架（常为 AWP）：利用开局车库烟拖延后架设中路与双架位"
+        },
+        {
+          "zone": "Checkers",
+          "role": "B 近点抗压：控制通风管下口并听 B 厅脚步"
+        },
+        {
+          "zone": "BombsiteB",
+          "role": "B 包点主防：在包点掩体或二楼高台用燃烧弹与烟雾拖延 B 主道推进"
+        }
+      ],
+      "when": "长枪全起局基础默认阵型",
+      "notes": "若 T 投掷 Z 连接烟与白箱火强控中路，Z 与 Highway 队员需及时退守 A 小道与树房建立二线交叉。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "1-3-1_heavy_mid",
+      "name_zh": "1-3-1 强争中路站位",
+      "counts": {
+        "A": 1,
+        "mid": 3,
+        "B": 1
+      },
+      "positions": [
+        {
+          "zone": "Quad",
+          "role": "A 单人死点抗压：放弃 A 厅前压，专职换人与拖延"
+        },
+        {
+          "zone": "WhiteBox",
+          "role": "中路前顶步枪手：借车库瞬爆烟掩护贴近白箱或沙袋反清"
+        },
+        {
+          "zone": "Highway",
+          "role": "小道补枪手：投掷反清闪协助白箱队友拿中路"
+        },
+        {
+          "zone": "ZConnector",
+          "role": "Z 连接狙击手：架死车库与双架箱过点"
+        },
+        {
+          "zone": "BHeaven",
+          "role": "B 单人信息位：在二楼或包点后侧保命拿信息，等待通风管队友回援"
+        }
+      ],
+      "when": "对手频繁依赖默认控中打夹击，CT 需要夺回中路与通风管主动权时",
+      "notes": "拿到中路无接触信息后，一人可立刻钻通风管补回西洋棋室恢复双 B 防线。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "3-1-1_a_aggressive_main",
+      "name_zh": "3-1-1 A 厅反清套餐",
+      "counts": {
+        "A": 3,
+        "mid": 1,
+        "B": 1
+      },
+      "positions": [
+        {
+          "zone": "AMain",
+          "role": "双步枪借高闪与烟火前压清通 A 厅至外场长道"
+        },
+        {
+          "zone": "Squeaky",
+          "role": "第三人同步控制或顶住蓝门防止侧翼反抓"
+        },
+        {
+          "zone": "ZConnector",
+          "role": "中路架枪防止 T 趁虚直插小道"
+        },
+        {
+          "zone": "BombsiteB",
+          "role": "B 单人满道具死守拖延"
+        }
+      ],
+      "when": "读到对手习惯单人挂 A 厅默认或准备慢摸 A 外场时",
+      "notes": "一旦确认 A 厅与外场无人，两名 A 队员迅速经中路或 CT 出生区回补 B 区形成赌点优势。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    }
+  ],
+  "t_defaults": [
+    {
+      "id": "mid_heavy_1_3_1",
+      "name_zh": "1-3-1 中路主控默认",
+      "description": "开局 T 出生区瞬爆封锁 Z 连接烟，配燃烧弹烧白箱与沙袋，三人合力抢占中路与通风管入口；A 厅与 B 厅各留一名自由人卡反清并收集 CT 前压信息。",
+      "early_zones": [
+        "Garage",
+        "Boost",
+        "AMain",
+        "BHalls"
+      ],
+      "utility": [
+        "cache_z_smoke",
+        "cache_whitebox_molly",
+        "cache_mid_flash"
+      ],
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "passive_contact_2_1_2",
+      "name_zh": "2-1-2 控图抓前顶默认",
+      "description": "先等 CT 开局车库烟与 A/B 主道防冲烟耗尽，双人架 A 外场与蓝门、单人架车库防白箱前顶、双人控 B 厅与阳光房，待 50 秒后视人头或道具交换决定主攻方向。",
+      "early_zones": [
+        "ALong",
+        "Squeaky",
+        "Garage",
+        "BHalls",
+        "Sunroom"
+      ],
+      "utility": [
+        "cache_highway_smoke",
+        "cache_b_site_molly"
+      ],
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    }
+  ],
+  "executes": [
+    {
+      "id": "A_split_highway",
+      "site": "A",
+      "name_zh": "中路转小道夹 A",
+      "kind": "split",
+      "entry_zones": [
+        "Highway",
+        "AMain",
+        "Squeaky"
+      ],
+      "utility": [
+        "cache_z_smoke",
+        "cache_a_cross_smoke",
+        "cache_forklift_molly",
+        "cache_quad_molly"
+      ],
+      "flashes_mollies_text": "中路组从白箱顺小道推进，与 A 厅/蓝门同步联动；燃烧弹清空叉车与四联箱，高空闪压制卡车回防视线。",
+      "typical_time_s": [
+        38,
+        70
+      ],
+      "description": "Cache 最具杀伤力的标志性夹击：小道枪线可直接瓦解 A 点红箱后与四联箱的掩体角度，迫使 CT 退回卡车与出生区。",
+      "counter": "CT 需在白箱失守瞬间向小道口补烟与燃烧弹切割同步，或由卡车狙击手优先架死小道坡顶。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "A_exec_main_squeaky",
+      "site": "A",
+      "name_zh": "A 厅蓝门正面爆弹",
+      "kind": "execute",
+      "entry_zones": [
+        "AMain",
+        "Squeaky"
+      ],
+      "utility": [
+        "cache_a_cross_smoke",
+        "cache_highway_smoke",
+        "cache_forklift_molly",
+        "cache_quad_molly"
+      ],
+      "flashes_mollies_text": "A 外场投掷小道封烟与卡车过点烟，蓝门队员开门吸引枪线并用火烧叉车/四联箱，A 厅主集团借连闪扑包点下包。",
+      "typical_time_s": [
+        30,
+        65
+      ],
+      "description": "不经过中路争夺直接强吃 A 点，用双烟隔绝小道与卡车两侧补防，将包点变成局部多打一或五打二。",
+      "counter": "CT 留反清闪在卡车后反刷包点，或从蓝门外提前穿射破坏 T 同步。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "B_split_vent",
+      "site": "B",
+      "name_zh": "通风管西洋棋室夹 B",
+      "kind": "split",
+      "entry_zones": [
+        "Vent",
+        "BMain"
+      ],
+      "utility": [
+        "cache_z_smoke",
+        "cache_b_heaven_smoke",
+        "cache_b_tree_smoke",
+        "cache_b_site_molly"
+      ],
+      "flashes_mollies_text": "控下中路后两人打破通风管落入西洋棋室，阳光房同步封死 B 二楼与一楼树房烟并烧包点死角，与 B 主道双线合围。",
+      "typical_time_s": [
+        40,
+        75
+      ],
+      "description": "通过通风管直接拔掉 CT 在西洋棋室的交叉支点，使 B 包点孤立无援。",
+      "counter": "CT 西洋棋室队员提前用火封住通风管出口或退回二楼高台与树房打同步回防。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "B_fast_sunroom_exec",
+      "site": "B",
+      "name_zh": "B 区阳光房快爆",
+      "kind": "rush",
+      "entry_zones": [
+        "BMain"
+      ],
+      "utility": [
+        "cache_b_heaven_smoke",
+        "cache_b_tree_smoke",
+        "cache_b_site_molly"
+      ],
+      "flashes_mollies_text": "一人进阳光房连投二楼烟、树房烟、西洋棋室火与包点高抛闪，其余四人不停步从 B 主道冲锋清点。",
+      "typical_time_s": [
+        15,
+        32
+      ],
+      "description": "针对半起局或 B 单人防守的提速打法，在 CT 中路队员经树房回防到位前完成占点下包。",
+      "counter": "CT 开局在 B 主道口续烟/燃烧弹，西洋棋室与二楼交叉拉枪换人。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    }
+  ],
+  "fakes": [
+    {
+      "id": "sunroom_utility_fake_to_a",
+      "name_zh": "阳光房全套道具假打 B 转 A",
+      "fake_site": "B",
+      "real_site": "A",
+      "signals": "阳光房单人即可投出 B 二楼烟、一楼烟与闪光，若 B 主道只有闪光声而无多人出点脚步、且中路小道未见 T 露面，极可能是 A 厅与蓝门四人静步潜伏。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only",
+      "note": "练习假设，未统计职业队使用频率。"
+    },
+    {
+      "id": "squeaky_door_fake_to_b",
+      "name_zh": "A 外场爆烟开蓝门假打转通风管 B",
+      "fake_site": "A",
+      "real_site": "B",
+      "signals": "单人自由人投出 A 小道烟并反复开关蓝门制造进攻假象，主力趁 Z 连接 CT 向 A 靠拢时从车库钻通风管速吃 B 点。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only",
+      "note": "练习假设，未统计职业队使用频率。"
+    }
+  ],
+  "mid_round": [
+    {
+      "id": "vent_drop_on_mid_overrotate",
+      "name_zh": "CT 重兵顶小道时转钻通风管下 B",
+      "trigger": "T 控中路后发现 Highway 与 ZConnector 双烟/多把长枪死架，说明 CT 将 B 副防抽调至中路与 A 侧。",
+      "description": "停止硬闯 A 小道，留一人在车库架 Z 连接断后，主力立刻跳通风管配合 B 厅留守队员强吃单人防守的 B 点。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "ct_tree_info_push_b_halls",
+      "name_zh": "中路交火期 CT 西洋棋室前压 B 厅拿信息",
+      "trigger": "开局 35 秒内 T 在中路大量投掷道具但 B 厅完全静音。",
+      "description": "Checkers 队员借队友单闪摸出 B 主道侦察阳光房：若确认无人即可留单人看通风管，另一名 B 队员提前转往 CT 出生区支援中路与 A 点。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    }
+  ],
+  "retakes": [
+    {
+      "id": "A_retake_highway_truck_pinch",
+      "site": "A",
+      "name_zh": "A 小道与卡车双路夹击回防",
+      "entry_zones": [
+        "Highway",
+        "Truck"
+      ],
+      "utility_text": "用燃烧弹逼出四联箱（Quad）与叉车（Forklift）死角守包人，烟雾封锁 A 厅口切断外场直架，卡车与小道同步高闪出击。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "B_retake_heaven_tree_checkers",
+      "site": "B",
+      "name_zh": "B 二楼、一楼树房与通风管三向回防",
+      "entry_zones": [
+        "BHeaven",
+        "TreeRoom",
+        "Vent"
+      ],
+      "utility_text": "必须先封烟堵死 B 主道口（防阳光房与 B 厅远距离架包），二楼向下投火烧包点死角与西洋棋室，一楼树房与二楼同时拉出补枪；若人数占优可分一人走通风管抄西洋棋室后路。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    }
+  ],
+  "post_plant": [
+    {
+      "id": "A_postplant_main_squeaky_cross",
+      "site": "A",
+      "name_zh": "A 厅包外撤交叉守包",
+      "positions": [
+        "AMain",
+        "Squeaky",
+        "Forklift"
+      ],
+      "utility_text": "下面向 A 厅与蓝门的开放包，守包队员退回 A 厅掩体与叉车/蓝门形成交叉，手里留燃烧弹延缓强拆。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "B_postplant_sunroom_checkers",
+      "site": "B",
+      "name_zh": "B 主道、阳光房与西洋棋室三角守包",
+      "positions": [
+        "BMain",
+        "Sunroom",
+        "Checkers"
+      ],
+      "utility_text": "下面向 B 主道包后，一人在西洋棋室防一楼与通风管，两人在 B 主道与阳光房准备投掷拖拆燃烧弹与闪光，避免全员困在包点被二楼火烧死。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    }
+  ],
+  "timings": [
+    {
+      "id": "ct_garage_smoke_bloom",
+      "side": "CT",
+      "from": "CTSpawn",
+      "to": "Garage",
+      "seconds": 6.5,
+      "basis": "estimate",
+      "note": "复盘定位参考秒数，未附可复核的原始测时样本。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "t_mid_first_contact",
+      "side": "T",
+      "from": "TSpawn",
+      "to": "Garage",
+      "seconds": 8.0,
+      "basis": "estimate",
+      "note": "复盘定位参考秒数，未附可复核的原始测时样本。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "t_rush_b_main",
+      "side": "T",
+      "from": "TSpawn",
+      "to": "BMain",
+      "seconds": 13.5,
+      "basis": "estimate",
+      "note": "复盘定位参考秒数，未附可复核的原始测时样本。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "t_rush_a_squeaky",
+      "side": "T",
+      "from": "TSpawn",
+      "to": "Squeaky",
+      "seconds": 16.5,
+      "basis": "estimate",
+      "note": "复盘定位参考秒数，未附可复核的原始测时样本。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "ct_rotate_a_to_b_via_ct",
+      "side": "CT",
+      "from": "BombsiteA",
+      "to": "BombsiteB",
+      "seconds": 13.0,
+      "basis": "estimate",
+      "note": "复盘定位参考秒数，未附可复核的原始测时样本。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only"
+    }
+  ],
+  "economy": [
+    {
+      "id": "mid_utility_drain",
+      "name_zh": "中路道具消耗决定长枪局主动权",
+      "description": "CT 若每局固定交车库烟与白箱防冲火，经济吃紧局将缺乏回防烟闪；半起或劣势长枪局 CT 常主动放弃中路第一波，省下道具退守包点打交叉。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only",
+      "note": "练习假设，未统计职业队使用频率。"
+    },
+    {
+      "id": "awp_z_highway_value",
+      "name_zh": "CT 单狙统治 Z 连接与小道长线",
+      "description": "Z 连接、A 卡车与 B 二楼均具备极强单向架点能力，CT 保住一把 AWP 能迫使 T 必须凑齐烟闪才能出中路，因此残局 2v4 以下 CT 极倾向保狙。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only",
+      "note": "练习假设，未统计职业队使用频率。"
+    },
+    {
+      "id": "t_force_fast_b_smg",
+      "name_zh": "T 强起局封小道或直冲 B 主道近战翻盘",
+      "description": "T 输掉手枪局但下包后的强起/次局对抗中，常全员配冲锋枪或沙鹰利用阳光房单烟速冲 B 主道与西洋棋室，规避中路与 A 区的远距离对枪劣势。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only",
+      "note": "练习假设，未统计职业队使用频率。"
+    }
+  ],
+  "standard_utility": [
+    {
+      "id": "cache_z_smoke",
+      "type": "smokegrenade",
+      "side": "T",
+      "site": "mid",
+      "name_zh": "Z 连接烟",
+      "en": "Z Connector smoke",
+      "target_zone": "ZConnector",
+      "landing_hint": "Z 连接通往中路门框口内侧",
+      "thrown_from_zones": [
+        "TSpawn",
+        "Garage"
+      ],
+      "purpose": "封堵 CT 出生区与 Z 连接狙击手架中路的视线，掩护 T 抢占白箱与通风管",
+      "phase": "default",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "cache_ct_garage_smoke",
+      "type": "smokegrenade",
+      "side": "CT",
+      "site": "mid",
+      "name_zh": "CT 车库防冲烟",
+      "en": "Mid Garage smoke",
+      "target_zone": "Garage",
+      "landing_hint": "中路车库出口正中",
+      "thrown_from_zones": [
+        "CTSpawn",
+        "ZConnector"
+      ],
+      "purpose": "开局瞬爆封锁车库出口，延缓 T 快出中路并掩护 CT 队员抢占白箱或架枪位",
+      "phase": "ct_setup",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "cache_whitebox_molly",
+      "type": "fire",
+      "side": "T",
+      "site": "mid",
+      "name_zh": "白箱燃烧弹",
+      "en": "White Box molotov",
+      "target_zone": "WhiteBox",
+      "landing_hint": "中路白箱后侧与小道坡口交界处",
+      "thrown_from_zones": [
+        "Garage",
+        "Boost"
+      ],
+      "purpose": "逼退贴靠白箱前顶或反架车库的 CT 步枪手",
+      "phase": "default",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "cache_mid_flash",
+      "type": "flashbang",
+      "side": "T",
+      "site": "mid",
+      "name_zh": "中路出车库高空闪",
+      "en": "Mid pop flash",
+      "target_zone": "Middle",
+      "landing_hint": "车库上方屋檐弹入中路半空",
+      "thrown_from_zones": [
+        "Garage",
+        "TSpawn"
+      ],
+      "purpose": "致盲架设车库口与双架位的 CT，掩护第一身位拉出中路",
+      "phase": "default",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "cache_a_cross_smoke",
+      "type": "smokegrenade",
+      "side": "T",
+      "site": "A",
+      "name_zh": "A 卡车过点烟",
+      "en": "A Truck / Cross smoke",
+      "target_zone": "Truck",
+      "landing_hint": "A 包点与卡车/CT 回防道之间空隙",
+      "thrown_from_zones": [
+        "ALong",
+        "AMain",
+        "Highway"
+      ],
+      "purpose": "切断卡车狙击手与 CT 出生区回防视线，掩护进 A 包点下包",
+      "phase": "execute",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "cache_highway_smoke",
+      "type": "smokegrenade",
+      "side": "T",
+      "site": "A",
+      "name_zh": "A 小道封烟",
+      "en": "Highway smoke",
+      "target_zone": "Highway",
+      "landing_hint": "A 小道进入 A 包点上坡口",
+      "thrown_from_zones": [
+        "ALong",
+        "AMain"
+      ],
+      "purpose": "正面打 A 时隔绝中路与小道副防 CT 的侧翼交叉枪线",
+      "phase": "execute",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "cache_forklift_molly",
+      "type": "fire",
+      "side": "T",
+      "site": "A",
+      "name_zh": "叉车燃烧弹",
+      "en": "Forklift molotov",
+      "target_zone": "Forklift",
+      "landing_hint": "A 点叉车机身及后侧夹角",
+      "thrown_from_zones": [
+        "Squeaky",
+        "AMain",
+        "Highway"
+      ],
+      "purpose": "驱赶卡在叉车死角抗压的 A 主防队员",
+      "phase": "execute",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "cache_quad_molly",
+      "type": "fire",
+      "side": "T",
+      "site": "A",
+      "name_zh": "四联箱/NBK 燃烧弹",
+      "en": "Quad / NBK molotov",
+      "target_zone": "Quad",
+      "landing_hint": "A 包点深处四联箱后与 NBK 墙角",
+      "thrown_from_zones": [
+        "Squeaky",
+        "AMain",
+        "Highway"
+      ],
+      "purpose": "清空 A 包点最难搜点的四联箱后与 NBK 死角",
+      "phase": "execute",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "cache_b_heaven_smoke",
+      "type": "smokegrenade",
+      "side": "T",
+      "site": "B",
+      "name_zh": "B 二楼高台烟",
+      "en": "B Heaven smoke",
+      "target_zone": "BHeaven",
+      "landing_hint": "B 二楼高台护栏窗口上",
+      "thrown_from_zones": [
+        "Sunroom",
+        "BHalls"
+      ],
+      "purpose": "封死 B 二楼高台俯视包点与 B 主道的制高点枪线",
+      "phase": "execute",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "cache_b_tree_smoke",
+      "type": "smokegrenade",
+      "side": "T",
+      "site": "B",
+      "name_zh": "B 一楼树房烟",
+      "en": "B CT / Tree smoke",
+      "target_zone": "TreeRoom",
+      "landing_hint": "B 点通往树房的一楼回防门口",
+      "thrown_from_zones": [
+        "Sunroom",
+        "BMain"
+      ],
+      "purpose": "封锁 CT 从树房一楼直架 B 包点下包区的视线",
+      "phase": "execute",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "cache_b_site_molly",
+      "type": "fire",
+      "side": "T",
+      "site": "B",
+      "name_zh": "B 包点死角燃烧弹",
+      "en": "B Site / Default molotov",
+      "target_zone": "BombsiteB",
+      "landing_hint": "B 包点主箱后与下包默认位（同时可用于阳光房拖拆）",
+      "thrown_from_zones": [
+        "Sunroom",
+        "BMain"
+      ],
+      "purpose": "爆弹进点时清空包点死角，或下包后从阳光房远程阻止 CT 强拆",
+      "phase": "post_plant",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "cache_squeaky_ct_he",
+      "type": "hegrenade",
+      "side": "CT",
+      "site": "A",
+      "name_zh": "CT 炸蓝门高爆手雷",
+      "en": "CT Squeaky door-break HE",
+      "target_zone": "Squeaky",
+      "landing_hint": "A 蓝门铁门内侧门框",
+      "thrown_from_zones": [
+        "BombsiteA",
+        "Forklift",
+        "Highway"
+      ],
+      "purpose": "预先炸毁蓝门铁门，剥夺 T 开门掩护与假打开关门手段并炸伤近门队员",
+      "phase": "ct_setup",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    }
+  ],
+  "review_prompt_zh": "T 从车库控制中路后，核对走高速上 A 或通风管去 B 的时点，再看正面是否已经进点。",
+  "source_scope_zh": "所列资料用于核对地图报点、道具类型和战术背景。具体阵型、路线、参数、坐标及计时是项目整理的示例，未逐条向原作者求证。"
+}
