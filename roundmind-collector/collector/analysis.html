@@ -314,11 +314,14 @@
   </div>
 </section>
 <section id="replay" hidden>
-  <h2 id="replay-title" tabindex="-1">回合 2D 复盘</h2>
-  <p id="replay-status" role="status"></p>
-  <div id="replay-controls" class="replay-controls" hidden>
-    <label>回合<select id="replay-round"></select></label>
+  <div class="replay-heading">
+    <h2 id="replay-title" tabindex="-1">回合复盘</h2>
+    <p id="replay-status" role="status"></p>
     <button type="button" id="replay-fullscreen">全屏回放</button>
+  </div>
+  <div id="replay-controls" class="replay-controls" hidden>
+    <div class="replay-pickers">
+    <label>回合<select id="replay-round"></select></label>
     <label>2D 轨迹<select id="replay-trails"><option value="">关闭</option><option value="T">T 方</option><option value="CT">CT 方</option><option value="both">双方</option></select></label>
     <label>关键事件<select id="replay-moment"></select></label>
     <label>关注玩家<select id="replay-player"></select></label>
@@ -326,11 +329,14 @@
     <label>播放速度<select id="replay-speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
     <label>道具图层<input type="checkbox" id="replay-effects-toggle" checked></label>
     <label>画面<select id="replay-view"><option value="2d">2D 雷达</option><option value="orbit">3D 自由观察</option><option value="follow">3D 跟随</option><option value="pov">重建玩家视角</option></select></label>
+    </div>
+    <div class="replay-transport">
     <button type="button" id="replay-play">播放</button>
     <input type="range" id="replay-tick" class="replay-range" aria-label="复盘进度 tick">
     <button type="button" id="replay-prev-tick">前一 tick</button>
     <button type="button" id="replay-next-tick">后一 tick</button>
-    <small class="kbd-hint">快捷键：空格 播放/暂停 · ← / → 按采样步进（按住 Shift 逐 tick）· 数字键 1–9 / 0 切换关注玩家</small>
+    </div>
+    <small class="kbd-hint">空格 播放或暂停　·　← → 按采样步进　·　Shift + ← → 逐 tick　·　数字键 切换选手</small>
     <div id="replay-3d-controls" hidden>
       <div class="mirror-3d-bar">
         <button type="button" id="replay-3d-reset">重置镜头</button>
@@ -344,11 +350,6 @@
         <button type="button" id="replay-3d-mirror-cam" aria-pressed="false" hidden>镜像机位</button>
         <button type="button" id="replay-3d-rev-play" aria-pressed="false" hidden>倒放时间轴</button>
       </div>
-      <div id="replay-mirror-hud" class="mirror-3d-hud" role="region" aria-label="镜面位置与轨迹对照" hidden>
-        <strong>对称平面</strong> · <span id="col-mirror-plane">等待选手位置</span>
-        <p>青色线记录实战轨迹，橙色线显示镜像轨迹。半透明人物只用于对照。点击「倒放时间轴」切换播放方向。</p>
-      </div>
-      <p id="replay-3d-status" role="status"></p>
     </div>
     <div class="replay-layout">
       <div>
@@ -358,6 +359,11 @@
       <div class="replay-sidebar">
         <p id="replay-clock"></p>
         <p id="replay-sample"></p>
+      <div id="replay-mirror-hud" class="mirror-3d-hud" role="region" aria-label="镜面位置与轨迹对照" hidden>
+        <strong>对称平面</strong> · <span id="col-mirror-plane">等待选手位置</span>
+        <p>青色线记录实战轨迹，橙色线显示镜像轨迹。半透明人物只用于对照。点击「倒放时间轴」切换播放方向。</p>
+      </div>
+      <p id="replay-3d-status" role="status"></p>
         <p><small>金色 T · 蓝色 CT · 短线为朝向</small></p>
         <p id="replay-effects-status"></p>
         <p><small>灰圈烟雾 · 橙圈燃烧区 · 白圈受闪 · 黄点近期爆点。范围为参考模型。</small></p>
