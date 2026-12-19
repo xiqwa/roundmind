@@ -31,30 +31,75 @@
   #replay-layer-label[hidden]{display:none}
   #replay-canvas[hidden]{display:none}#replay-3d-host{position:relative;aspect-ratio:16/11;min-height:220px;background:#10171e;border:1px solid #344452;border-radius:8px;overflow:hidden}#replay-3d-host canvas{width:100%;height:100%;border:0}#replay-3d-crosshair{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:white;pointer-events:none;text-shadow:0 0 3px black}
   .agent-layout{display:grid;grid-template-columns:minmax(230px,300px) minmax(0,1fr);gap:16px}.agent-settings,.agent-chat{padding:16px;border:1px solid var(--line);border-radius:12px;background:rgba(7,16,25,.55)}.agent-settings label{display:flex;margin:0 0 12px}.agent-settings input{width:100%}.agent-chat{min-height:480px;display:flex;flex-direction:column}.agent-messages{flex:1;min-height:300px;max-height:58vh;overflow:auto;padding:10px}.agent-message{max-width:85%;padding:11px 14px;margin:8px 0;border:1px solid var(--line);border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere}.agent-message.user{margin-left:auto;background:#12362f;border-color:#1b785b}.agent-message.assistant{background:#13212c}.agent-compose{display:flex;gap:8px;align-items:flex-end}.agent-compose textarea{flex:1;min-height:58px;max-height:180px;resize:vertical;padding:10px;color:var(--text);background:var(--bg);border:1px solid #516a80;border-radius:9px;font:inherit}.agent-status{min-height:1.5em}.agent-range{width:100%;accent-color:var(--mint)}@media(max-width:760px){.agent-layout{grid-template-columns:1fr}.agent-chat{min-height:400px}}
+  .subpanel{margin:16px 0;padding:18px;border:1px solid var(--line);border-radius:13px;background:rgba(7,16,25,.58);min-width:0}
+  .subpanel h3{margin:0 0 10px;font-size:18px}.subpanel h4{margin:16px 0 8px;font-size:15px;color:#d6e9f2}
+  .mini-btn,.evidence-chip{padding:4px 9px;font-size:12px;border-radius:7px;margin:2px 4px 2px 0;box-shadow:none}
+  .evidence-chip{background:#163447;border-color:#35759e;color:#e5f6ff}.evidence-chip:hover{background:#1d455e}
+  .role-badge-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr));gap:10px;margin:12px 0}
+  .role-pill{padding:11px 13px;border-radius:10px;border:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;gap:3px;min-width:0}
+  .role-pill small{font-size:11px;letter-spacing:.05em;text-transform:uppercase}.role-pill strong{font-size:16px;color:var(--text)}
+  .role-pill.primary{border-color:var(--mint);background:linear-gradient(145deg,rgba(18,56,48,.85),rgba(13,30,38,.92))}.role-pill.primary strong{color:var(--mint)}
+  .role-pill.t-side{border-color:#eab308;background:rgba(66,48,12,.38)}.role-pill.t-side strong{color:#fde047}
+  .role-pill.ct-side{border-color:var(--cyan);background:rgba(14,50,74,.45)}.role-pill.ct-side strong{color:#7dd3fc}
+  .role-rationale{color:#dcebf2;margin:8px 0 4px}.role-alt{font-size:13px;color:var(--muted);margin:4px 0 10px}
+  .feature-bars{display:grid;gap:8px;margin:8px 0 14px}
+  .feature-row{display:grid;grid-template-columns:minmax(7rem,1.2fr) minmax(5rem,2.4fr) minmax(5rem,1.2fr);gap:10px;align-items:center;min-width:0}
+  .feature-label{font-size:13px;color:#cde0ea}.feature-val{font-size:13px;color:var(--muted);text-align:right;overflow-wrap:anywhere}
+  .feature-track{height:9px;background:#0d1822;border:1px solid #283f50;border-radius:999px;overflow:hidden}
+  .feature-fill{height:100%;background:linear-gradient(90deg,#159e74,var(--mint),var(--cyan));border-radius:999px}
+  .weakness-card{padding:14px 16px;margin:10px 0;border:1px solid var(--line);border-left:4px solid #eab308;border-radius:11px;background:rgba(12,23,33,.88);min-width:0}
+  .weakness-card.sev-high{border-left-color:var(--danger)}.weakness-card.sev-low{border-left-color:var(--cyan)}
+  .weakness-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+  .sev-tag{font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid #6b5318;background:rgba(234,179,8,.15);color:#fde047}
+  .sev-tag.sev-high{border-color:#7f2731;background:rgba(255,110,119,.16);color:#ff9aa1}
+  .sev-tag.sev-low{border-color:#235875;background:rgba(72,201,255,.14);color:#8ce0ff}
+  .weakness-metric{margin:5px 0;color:#e3eff5}.weakness-advice{margin:5px 0;color:#a7f3d0}.weakness-alt{margin:5px 0;font-size:13px;color:var(--muted)}
+  .evidence-bar{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:8px}
+  .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));gap:10px;margin:12px 0}
+  .kpi-card{padding:11px 13px;border:1px solid var(--line);border-radius:10px;background:var(--bg);display:flex;flex-direction:column;gap:3px;min-width:0}
+  .kpi-card strong{font-size:17px;color:var(--mint)}
+  .coach-markdown{white-space:pre-wrap;padding:12px;background:var(--bg);border:1px solid var(--line);border-radius:9px;color:#dcebf2;font-size:14px;margin-top:8px}
+  .active-row{background:rgba(33,230,170,.08)}.kbd-hint{display:block;margin:6px 0;font-size:12px;color:var(--muted)}
+  @media(max-width:640px){.feature-row{grid-template-columns:1fr}.feature-val{text-align:left}}
 </style>
-<main>
+<link rel="stylesheet" href="/assets/studio.css">
+<main class="studio">
 <header class="app-header">
-  <img class="app-logo" src="/assets/roundmind-icon.png" alt="RoundMind">
-  <div class="app-brand"><div class="app-kicker">CS2 Intelligence</div><h1>RoundMind</h1><p>把每一场 Demo 变成可回看的决策证据。</p></div>
+  <img class="app-logo" src="/assets/roundmind-icon.png" alt="">
+  <div class="app-brand"><h1>RoundMind</h1><div class="app-kicker">CS2 REPLAY · 启豪</div></div>
 </header>
 <nav class="app-nav" aria-label="主导航">
-  <a href="#home" aria-current="location">首页</a><a href="#matches">比赛</a>
-  <button type="button" data-module="results" disabled>枪法</button><button type="button" data-module="combat" disabled>个人</button>
-  <button type="button" data-module="combat" disabled>团队</button><button type="button" data-module="utility" disabled>道具</button>
-  <button type="button" data-module="replay" disabled>回放</button>
-  <a href="#inferno-library">Inferno 点位库</a><a href="#professional-catalog">职业</a><button type="button" data-module="coach" disabled>训练建议</button><a href="#agent">AI Agent</a><a href="#map-support">资源与设置</a>
+  <span>工作台</span>
+  <a href="#home" aria-current="location">比赛中心</a>
+  <a href="#tactics" id="nav-tactics">地图战术</a>
+  <a href="#inferno-library">Inferno 点位库</a>
+  <span>本场复盘</span>
+  <button type="button" data-module="results" disabled>比赛数据</button>
+  <button type="button" data-module="coach" disabled>位置与短板</button>
+  <button type="button" data-module="replay" disabled>回放室</button>
+  <button type="button" data-module="combat" disabled>个人与团队</button>
+  <button type="button" data-module="aim" disabled>枪法与对枪</button>
+  <button type="button" data-module="utility" disabled>道具实验室</button>
+  <span>更多</span>
+  <a href="#professional-catalog">职业比赛</a><a href="#agent">AI 助手</a><a href="#map-support">地图资源</a>
 </nav>
-<section id="home">
-  <h2>导入比赛录像</h2><p class="hero-copy">拖入一份 CS2 Demo，或选择本机文件。</p>
-  <form class="dropzone" id="import-form"><label>Demo 文件<input id="demo" type="file" accept=".dem" multiple></label>
-    <span id="picked-demo"></span><button id="submit">开始分析</button></form>
-  <p class="privacy-note"><strong>本地处理</strong> · 可离线打开本机已解析的比赛和回放。</p>
+<div class="desk-bar"><strong id="desk-label">比赛中心</strong><span id="desk-match">本机分析</span></div>
+<section id="home" class="active-screen">
+  <div class="eyebrow">ROUND REVIEW　 /　 01</div>
+  <h2>从一个回合开始<span>.</span></h2>
+  <p class="hero-copy">选中你的名字，回看一次漂亮的配合，再找一个能改的细节。</p>
+  <form class="dropzone" id="import-form">
+    <label for="demo" class="choose-demo">＋　选择录像<input id="demo" type="file" accept=".dem" multiple></label>
+    <button id="submit">开始分析</button>
+    <span id="picked-demo">也可将 .dem 文件拖到这里</span>
+  </form>
+  <p class="privacy-note">录像在本机解析，支持批量导入和离线复盘。</p><p class="dedication">师生合作，充满智慧与爱的作品</p>
   <p id="status" class="status" role="status"></p>
   <progress id="import-progress" aria-label="导入进度" hidden></progress>
   <ul id="import-results" hidden></ul>
 </section>
-<section id="matches">
-  <h2>比赛中心</h2>
+<section id="matches" class="active-screen">
+  <h2>我的比赛</h2>
   <div class="toolbar">
     <label>搜索比赛<input id="match-search" type="search" placeholder="文件名、地图或选手"></label>
     <label>地图<select id="match-map"><option value="">全部</option></select></label>
@@ -72,6 +117,7 @@
 </section>
 <section id="results" hidden>
   <h2 id="match"></h2>
+  <p class="lead">点选手旁的「复盘」，看位置倾向、做得好的回合和可以再练的细节。</p>
   <details id="quality"><summary>Demo 数据覆盖</summary><p id="quality-status" role="status"></p></details>
   <details id="history"><summary>同选手跨场枪法</summary>
     <p>沿用选手、枪械和阵营，按比赛分别列出最近 20 份缓存中的记录。</p>
@@ -90,6 +136,8 @@
   <button type="button" id="open-replay">打开 2D 复盘</button>
   <button type="button" id="open-combat">个人与队伍分析</button>
   <button type="button" id="open-aim">枪法与对枪复盘</button>
+  <button type="button" id="open-coach">教练报告 · 位置与短板</button>
+  <button type="button" id="open-tactics">本场地图战术</button>
   <a class="section-link" href="#utility">跳到道具实验室</a>
   <p id="match-source"></p><p id="stats-status" class="status" role="status"></p>
   <div class="scroll" tabindex="0" aria-label="枪法统计表"><table><thead><tr><th>玩家</th><th>回合</th><th>K</th><th>D</th><th>K/D</th><th>ADR</th><th>爆头率</th><th>首杀</th><th>首死</th><th>开枪</th><th>开枪平均速度</th></tr></thead><tbody id="stats"></tbody></table></div>
@@ -132,7 +180,50 @@
     </div>
   </div>
 </section>
-<section id="coach" hidden><h2>训练建议</h2><p id="coach-status" role="status"></p><ol id="coach-rows"></ol></section>
+<section id="coach" hidden>
+  <h2>教练报告 · 位置与短板</h2>
+  <div class="toolbar">
+    <label>诊断选手<select id="coach-player" aria-label="选择要诊断职业位置与短板的选手"></select></label>
+    <button type="button" id="coach-refresh">刷新报告</button>
+  </div>
+  <div id="coach-role-panel" class="subpanel" role="region" aria-label="选手位置定位与短板诊断">
+    <h3>选手位置定位与短板诊断</h3>
+    <p id="coach-role-status" class="status" role="status" aria-live="polite"></p>
+    <div id="coach-roster-roles"></div>
+    <div id="coach-role-card"></div>
+    <div id="coach-weaknesses"></div>
+  </div>
+  <div id="coach-report-panel" class="subpanel" role="region" aria-label="全场教练复盘报告">
+    <h3>全场战术与经济复盘报告</h3>
+    <p id="coach-report-status" class="status" role="status" aria-live="polite"></p>
+    <div id="coach-report-body"></div>
+  </div>
+  <div class="subpanel" role="region" aria-label="关键阵亡与即时复盘证据">
+    <h3>关键交火与首死复盘证据</h3>
+    <p id="coach-status" class="status" role="status" aria-live="polite"></p>
+    <ol id="coach-rows"></ol>
+  </div>
+</section>
+<section id="tactics">
+  <h2>地图战术 · 本场识别与公共战术库</h2>
+  <div id="tactics-match-panel" class="subpanel" role="region" aria-label="本场地图战术识别">
+    <h3>本场回合战术识别</h3>
+    <p id="tactics-match-status" class="status" role="status" aria-live="polite">导入或打开一场本机比赛后，可在此查看逐回合攻防战术识别与回放证据。</p>
+    <div id="tactics-match-body"></div>
+  </div>
+  <div id="tactics-kb-panel" class="subpanel" role="region" aria-label="公共地图战术知识库">
+    <h3>CS2 地图战术知识库</h3>
+    <div class="toolbar">
+      <label>地图<select id="tactics-map-select"><option value="">加载中…</option></select></label>
+      <label>阵营<select id="tactics-side-filter"><option value="">全部</option><option value="T">T 进攻</option><option value="CT">CT 防守</option></select></label>
+      <label>战术分类<select id="tactics-category-filter"><option value="">全部类型</option><option value="默认">默认控图</option><option value="爆弹">爆弹进攻</option><option value="防守">防守站位</option><option value="回防">回防残局</option><option value="经济">经济局 / 手枪局</option><option value="道具">关键道具</option><option value="时机">到位时间</option><option value="点位">地图点位</option></select></label>
+      <label>搜索词条<input id="tactics-search" type="search" placeholder="包点、道具或战术名"></label>
+      <button type="button" id="tactics-refresh">刷新战术库</button>
+    </div>
+    <p id="tactics-kb-status" class="status" role="status" aria-live="polite">点击导航栏「地图战术」或刷新按钮加载战术知识库。</p>
+    <div id="tactics-kb-body"></div>
+  </div>
+</section>
 <section id="utility" hidden>
   <h2>道具实验室</h2>
   <p id="utility-status" role="status"></p>
@@ -238,6 +329,7 @@
     <input type="range" id="replay-tick" class="replay-range" aria-label="复盘进度 tick">
     <button type="button" id="replay-prev-tick">前一 tick</button>
     <button type="button" id="replay-next-tick">后一 tick</button>
+    <small class="kbd-hint">快捷键：空格 播放/暂停 · ← / → 按采样步进（按住 Shift 逐 tick）· 数字键 1–9 / 0 切换关注玩家</small>
     <div id="replay-3d-controls" hidden>
       <button type="button" id="replay-3d-reset">重置镜头</button>
       <label>水平剖切<input type="range" id="replay-3d-cut" aria-label="3D 水平剖切高度"></label>
@@ -297,6 +389,7 @@
 <script src="/combat.js"></script>
 <script src="/aim.js"></script>
 <script src="/coordination.js"></script>
+<script src="/coach_tactics.js"></script>
 <script src="/agent.js"></script>
 <script>
 const el = id => document.getElementById(id);
@@ -304,6 +397,7 @@ const replay = typeof RoundReplay === 'function' ? new RoundReplay(el, jsonRespo
 const combat = typeof CombatReport === 'function' ? new CombatReport(el, jsonResponse, replay) : null;
 const aim = typeof AimReport === 'function' ? new AimReport(el, jsonResponse, replay, filterParams) : null;
 const coordination = typeof CoordinationReport === 'function' ? new CoordinationReport(el, jsonResponse, replay, filterParams) : null;
+const coachTactics = typeof CoachAndTacticsView === 'function' ? new CoachAndTacticsView(el, jsonResponse, replay) : null;
 const fields = ['player', 'weapon', 'side', 'round_number'];
 let matchId = null;
 let filterRevision = 0;
@@ -361,13 +455,17 @@ function render(rows) {
       chart.append(item);
     }
   }
+  const tableFrag = document.createDocumentFragment();
+  const breakdownFrag = document.createDocumentFragment();
   if (!rows.length) {
-    const td = table.insertRow().insertCell();
+    const tr = document.createElement('tr');
+    const td = tr.insertCell();
     td.colSpan = 11;
     td.textContent = '没有符合条件的参赛记录';
+    tableFrag.append(tr);
   }
   for (const row of rows) {
-    const tr = table.insertRow();
+    const tr = document.createElement('tr');
     const speed = `${format(row.avg_shot_speed)} (${row.speed_samples} 次)`;
     const values = [row.name, row.rounds, row.kills, row.deaths, format(row.kd), format(row.adr),
       row.hs_pct == null ? '不可计算' : `${format(row.hs_pct)}%`];
@@ -375,8 +473,18 @@ function render(rows) {
       `${row.rounds} 个参赛回合`, `${row.kills} 次敌方击杀`];
     for (const [index, value] of values.entries()) {
       const cell = tr.insertCell();
-      cell.textContent = value;
-      if (index) cell.title = `本机 Demo · ${index >= 4 ? '推导 · 分母 ' : '观察 · 样本 '}${samples[index]}`;
+      if (index === 0) {
+        cell.append(value, ' ');
+        const diag = document.createElement('button');
+        diag.type = 'button';
+        diag.className = 'mini-btn';
+        diag.textContent = '复盘 ↗';
+        diag.onclick = () => coachTactics?.openPlayerDiagnosis(row.id);
+        cell.append(diag);
+      } else {
+        cell.textContent = value;
+        cell.title = `本机 Demo · ${index >= 4 ? '推导 · 分母 ' : '观察 · 样本 '}${samples[index]}`;
+      }
     }
     for (const [label, count, focus] of [['首杀', row.opening_kills, 'opening_kills'], ['首死', row.opening_deaths, 'opening_deaths']]) {
       const cell = tr.insertCell();
@@ -385,15 +493,18 @@ function render(rows) {
     }
     tr.insertCell().textContent = row.shots;
     tr.insertCell().textContent = speed;
+    tableFrag.append(tr);
     const line = document.createElement('p');
     const weapons = Object.entries(row.weapons).map(([name, w]) => `${name} · ${w.kills} 击杀 / ${w.hp} HP / ${w.shots} 开枪`);
     const hitgroups = Object.entries(row.hitgroups).map(([name, count]) => `${name} ${count}`);
     line.textContent = `${row.name}　${weapons.join('，') || '无武器事件'}　命中部位 ${hitgroups.join('，') || '无'}`;
-    breakdown.append(line);
+    breakdownFrag.append(line);
     for (const [name, totals] of Object.entries(row.weapons)) {
-      if (totals.kills) breakdown.append(jumpButton(`${row.name} · ${name} · ${totals.kills} 击杀`, row.id, 'kills', name), ' ');
+      if (totals.kills) breakdownFrag.append(jumpButton(`${row.name} · ${name} · ${totals.kills} 击杀`, row.id, 'kills', name), ' ');
     }
   }
+  table.append(tableFrag);
+  breakdown.append(breakdownFrag);
 }
 
 async function jsonResponse(response) {
@@ -463,7 +574,10 @@ function displayMatch(result, status) {
   combat?.setMatch(result);
   aim?.setMatch(result);
   coordination?.setMatch(result);
+  coachTactics?.setMatch(result);
   el('results').hidden = false;
+  el('desk-match').textContent = (result.map || 'Demo') + ' · ' + result.rounds.length + ' 回合';
+  activatePanel('results');
   if (el('quality').open) loadQuality();
   if (el('history').open) loadHistory();
   document.querySelectorAll('[data-module]').forEach(button => { button.disabled = false; });
@@ -643,6 +757,7 @@ function renderTimeline(names) {
   el('events-next').disabled = eventPage + 1 >= pages;
   el('events-prev').onclick = () => { eventPage--; renderTimeline(names); };
   el('events-next').onclick = () => { eventPage++; renderTimeline(names); };
+  const frag = document.createDocumentFragment();
   for (const event of rnd.events.slice(start, start + pageSize)) {
     const item = document.createElement('details');
     const summary = document.createElement('summary');
@@ -681,8 +796,9 @@ function renderTimeline(names) {
       jump.onclick = () => replay.open(event.round, event, true, null, el('player').value || event.actor_id);
       item.append(document.createElement('br'), jump);
     }
-    content.append(item);
+    frag.append(item);
   }
+  content.append(frag);
 }
 
 async function showTimeline(selection, jump = false) {
@@ -698,7 +814,7 @@ async function showTimeline(selection, jump = false) {
   el('timeline-round').replaceChildren();
   el('timeline-events').replaceChildren();
   el('timeline-pages').hidden = true;
-  if (jump) el('timeline-title').focus();
+  if (jump) { activatePanel('timeline'); el('timeline-title').focus({preventScroll:true}); }
   try {
     const result = await jsonResponse(await fetch(`/api/analysis/${matchId}/timeline?${params}`));
     if (revision !== timelineRevision) return;
@@ -755,7 +871,7 @@ function renderLibrary() {
     const card = document.createElement('article');
     card.className = 'match-card';
     const title = document.createElement('h3');
-    title.textContent = row.filename || row.map || '未知地图';
+    title.textContent = row.filename || ('本机录像 · ' + row.id.slice(0, 8));
     const score = document.createElement('p');
     score.textContent = `${row.map || '未知地图'} · ${row.round_count} 回合 · ${row.score ? '队伍 A / B ' + row.score.join(' : ') : '比分不可确认'}`;
     const meta = document.createElement('small');
@@ -764,7 +880,7 @@ function renderLibrary() {
     const players = document.createElement('p');
     players.textContent = row.players.map(player => player.name).join('、') || '选手缺失';
     const open = document.createElement('button');
-    open.textContent = '打开枪法报告';
+    open.textContent = '打开复盘  →';
     open.dataset.match = row.id;
     open.onclick = async () => {
       const revision = ++openRevision;
@@ -779,7 +895,11 @@ function renderLibrary() {
         if (revision === openRevision) setStatus('library-status', error.message, 'error');
       }
     };
-    card.append(title, score, meta, players, open);
+    const mapLabel = document.createElement('span');
+    mapLabel.className = 'map-label';
+    mapLabel.textContent = (row.map || '未知地图').replace(/^de_/, '').toUpperCase();
+    players.className = 'lineup';
+    card.append(mapLabel, title, score, meta, players, open);
     el('match-list').append(card);
   }
 }
@@ -799,15 +919,27 @@ async function refreshLibrary() {
   }
 }
 
+function activatePanel(id) {
+  if (id === 'matches') id = 'home';
+  const group = {timeline:'results',coordination:'utility'};
+  const navId = group[id] || id;
+  const active = document.querySelector('.app-nav a[href="#' + navId + '"], .app-nav button[data-module="' + navId + '"]');
+  if (id !== 'replay') replay?.pause();
+  document.querySelectorAll('.studio > section').forEach(s => s.classList.toggle('active-screen',
+    s.id === id || (id === 'home' && s.id === 'matches')));
+  document.querySelectorAll('.app-nav [aria-current]').forEach(item => item.removeAttribute('aria-current'));
+  if (active) active.setAttribute('aria-current','location');
+  el('desk-label').textContent = id === 'timeline' ? '回合时间轴' : id === 'coordination' ? '多人道具配合' : active?.textContent || '比赛中心';
+  window.scrollTo({top:0,behavior:'instant'});
+}
 function goTo(id, trigger) {
   const section = el(id);
   if (section.hidden) return;
-  document.querySelectorAll('.app-nav [aria-current]').forEach(item => item.removeAttribute('aria-current'));
-  if (trigger?.closest('.app-nav')) trigger.setAttribute('aria-current', 'location');
+  activatePanel(id);
   const heading = section.querySelector('h2');
   heading.tabIndex = -1;
   heading.focus({preventScroll: true});
-  section.scrollIntoView({block: 'start'});
+  if (id === 'replay' && replay?.data) replay.render();
 }
 
 function evidenceJump(event, label, player) {
@@ -820,24 +952,9 @@ function evidenceJump(event, label, player) {
 }
 
 async function loadCoach() {
-  const id = matchId;
-  const player = el('player').value;
-  el('coach').hidden = false;
-  el('coach-rows').replaceChildren();
-  setStatus('coach-status', '正在提取本机复盘证据…');
-  try {
-    const data = await fetch(`/api/analysis/${id}/coach?${new URLSearchParams(player ? {player} : {})}`).then(jsonResponse);
-    if (id !== matchId || player !== el('player').value) return;
-    setStatus('coach-status', `本机规则摘要 · ${data.sample_n} 条候选阵亡 · 优先展示首死`);
-    for (const card of data.cards) {
-      const item = document.createElement('li');
-      const event = card.evidence;
-      item.textContent = `事实 · 第 ${event.round} 回合，tick ${event.tick}，${event.weapon}${card.opening ? ' · 首死' : ''}。建议 · ${card.suggestion} 未知 · ${card.unknowns} `;
-      item.append(evidenceJump(event, '回看证据', event.victim_id));
-      el('coach-rows').append(item);
-    }
-  } catch (error) {
-    if (id === matchId) setStatus('coach-status', error.message, 'error');
+  if (coachTactics) {
+    await coachTactics.loadCoach(el('player').value || '');
+    return;
   }
 }
 
@@ -1009,13 +1126,19 @@ for (const button of document.querySelectorAll('[data-module]')) {
   button.onclick = () => {
     const id = button.dataset.module;
     if (id === 'coach') loadCoach();
+    if (id === 'aim') el('open-aim').click();
     if (el(id).hidden && id === 'combat') el('open-combat').click();
     if (el(id).hidden && id === 'replay') el('open-replay').click();
     goTo(id, button);
   };
 }
 for (const link of document.querySelectorAll('.app-nav a')) {
-  link.onclick = event => { event.preventDefault(); goTo(link.hash.slice(1), link); };
+  link.onclick = event => {
+    event.preventDefault();
+    const targetId = link.hash.slice(1);
+    if (targetId === 'tactics') coachTactics?.loadTactics();
+    goTo(targetId, link);
+  };
 }
 for (const id of ['match-search', 'match-map', 'match-date']) {
   el(id).oninput = () => { libraryPage = 0; renderLibrary(); };
@@ -1107,7 +1230,10 @@ importForm.addEventListener('submit', async event => {
     pendingDemos = failed.length ? failed : pendingDemos;
     el('submit').textContent = failed.length ? '重试失败文件' : '开始分析';
     const message = `导入完成 · ${outcomes.children.length - failed.length} 项成功，${failed.length} 项失败`;
-    if (latest) displayMatch(latest, message);
+    if (latest) {
+      displayMatch(latest, message);
+      if (failed.length) activatePanel('home');
+    }
     else setStatus('status', message, 'error');
     await refreshLibrary();
   } finally {
@@ -1140,6 +1266,11 @@ el('filters').addEventListener('change', async event => {
   }
 });
 
+document.querySelector('a[href="#utility"]').onclick = event => {
+  event.preventDefault(); goTo('utility');
+};
+el('timeline').prepend(Object.assign(document.createElement('button'), {textContent:'← 比赛数据',onclick:() => goTo('results')}));
+el('coordination').prepend(Object.assign(document.createElement('button'), {textContent:'← 道具实验室',onclick:() => goTo('utility')}));
 const initialParams = new URLSearchParams(location.search);
 fetch('/api/maps').then(jsonResponse).then(result => {
   const summary = result.summary;

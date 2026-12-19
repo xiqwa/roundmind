@@ -1,0 +1,1130 @@
+{
+  "map": "de_overpass",
+  "name_zh": "死亡游乐园",
+  "name_en": "Overpass",
+  "pool_status": "reserve",
+  "pool_note": "2026 年 7 月 Premier S5 名单快照，未入选。不同赛事请按当期规则核对。",
+  "last_reviewed": "2026-12-19",
+  "sources": [
+    {
+      "id": "callouts",
+      "title": "Overpass Callouts",
+      "publisher": "Total CS",
+      "url": "https://totalcsgo.com/callouts/overpass",
+      "covers": [
+        "callouts"
+      ]
+    },
+    {
+      "id": "utility",
+      "title": "Overpass Nades",
+      "publisher": "CSNADES",
+      "url": "https://csnades.gg/overpass",
+      "covers": [
+        "standard_utility"
+      ]
+    },
+    {
+      "id": "guide",
+      "title": "CS2 Overpass Guide: Callouts & Monster and Long A",
+      "publisher": "MetaBot",
+      "url": "https://metabot.gg/en/cs2/guides/cs2-overpass-guide",
+      "covers": [
+        "tactical_background"
+      ]
+    },
+    {
+      "id": "pool",
+      "title": "Cache replaces Overpass in Active Duty pool",
+      "publisher": "HLTV",
+      "url": "https://www.hltv.org/news/44984/cache-replaces-overpass-in-active-duty-pool",
+      "covers": [
+        "pool_status"
+      ]
+    }
+  ],
+  "callouts": [
+    {
+      "id": "TSpawn",
+      "zh": "T 出生区",
+      "en": "T Spawn",
+      "area": "T",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "T Spawn",
+        "TStart"
+      ],
+      "note": "T 方起始低谷区，向左上阶梯进游乐场，向右沿铁轨小巷直通怪兽与下水道；也是厕所烟、工地火等远程道具起点"
+    },
+    {
+      "id": "CTSpawn",
+      "zh": "CT 出生区",
+      "en": "CT Spawn",
+      "area": "CT",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "CT Spawn",
+        "CTStart"
+      ],
+      "note": "紧邻 A 包点后侧的上层出生区，开局可按出生位跳投怪兽（Monster）瞬爆烟，向下可跳入 B 二楼（Heaven）或经小桥进 B"
+    },
+    {
+      "id": "TStairs",
+      "zh": "T 阶梯",
+      "en": "T Stairs",
+      "area": "T",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "UpperTunnels",
+        "Tunnels"
+      ],
+      "note": "T 出生区通往游乐场与下层水道的分叉阶梯段"
+    },
+    {
+      "id": "Playground",
+      "zh": "游乐场",
+      "en": "Playground",
+      "area": "mid",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Park",
+        "Slide"
+      ],
+      "note": "T 上层首片开阔公园区，向北通喷泉与 A 大道"
+    },
+    {
+      "id": "Fountain",
+      "zh": "喷泉",
+      "en": "Fountain",
+      "area": "mid",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "FountainPlaza"
+      ],
+      "note": "上层中枢广场，衔接游乐场、A 大道与气球区（Party），双方前期抢图焦点"
+    },
+    {
+      "id": "Party",
+      "zh": "气球区",
+      "en": "Party",
+      "area": "mid",
+      "nav_place": false,
+      "parent": "Fountain",
+      "aliases": [
+        "Balloons",
+        "Picnic"
+      ],
+      "note": "喷泉东侧野餐桌区域，上接厕所入口、下通中路连接（Connector）上口"
+    },
+    {
+      "id": "Restroom",
+      "zh": "厕所",
+      "en": "Toilets",
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Toilets",
+        "Bathrooms"
+      ],
+      "note": "连接气球区与 A 小道的室内长卫浴走廊，控下厕所即可同时威胁 A 包点与连接上口"
+    },
+    {
+      "id": "LongA",
+      "zh": "A 大道",
+      "en": "Long A",
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "ALong",
+        "LongPark"
+      ],
+      "note": "地图最西侧外弧长廊，狙击手长线对枪通道，末端与 A 小道汇合进 A 点"
+    },
+    {
+      "id": "AShort",
+      "zh": "A 小道/隔断",
+      "en": "A Short",
+      "area": "A",
+      "nav_place": false,
+      "parent": "Restroom",
+      "aliases": [
+        "Divider",
+        "OutsideToilets"
+      ],
+      "note": "厕所北出口至 A 包点前的混凝土隔断掩体区，CT 退守 A 点前的二线卡点"
+    },
+    {
+      "id": "BombsiteA",
+      "zh": "A 点",
+      "en": "Bombsite A",
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "A Site",
+        "StairsA"
+      ],
+      "note": "上层包点核心区域，紧贴 CT 出生区，CT 回防距离极短但易被烟墙分割"
+    },
+    {
+      "id": "Truck",
+      "zh": "A 卡车",
+      "en": "Truck",
+      "area": "A",
+      "nav_place": false,
+      "parent": "BombsiteA",
+      "aliases": [
+        "DefaultA",
+        "Optimus"
+      ],
+      "note": "A 包点东侧军用卡车，最常见的正面安全下包位与架枪点"
+    },
+    {
+      "id": "Dice",
+      "zh": "骰子箱",
+      "en": "Dice",
+      "area": "A",
+      "nav_place": false,
+      "parent": "BombsiteA",
+      "aliases": [
+        "BoxesA",
+        "FireboxA"
+      ],
+      "note": "A 包点中央铁箱掩体，适合下面向 A 大道与厕所的开放包"
+    },
+    {
+      "id": "Bank",
+      "zh": "银行",
+      "en": "Bank",
+      "area": "A",
+      "nav_place": false,
+      "parent": "CTSpawn",
+      "aliases": [
+        "BackBank",
+        "Dumpster"
+      ],
+      "note": "A 包点北侧最高后台及垃圾箱一侧，A 爆弹必封的头号烟雾点位"
+    },
+    {
+      "id": "Connector",
+      "zh": "中路连接",
+      "en": "Connector",
+      "area": "connector",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Underpass",
+        "SqueakyConnector",
+        "Paradise"
+      ],
+      "note": "连接上层气球区铁门与下层水道的双层楼梯通道，决定全图转点速度的战略心脏"
+    },
+    {
+      "id": "Alley",
+      "zh": "匪家B小巷",
+      "en": "Alley",
+      "area": "B",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Tracks",
+        "TAlley"
+      ],
+      "note": "T 出生区东侧沿下坡通往怪兽管道与下水道入口的必经坡道"
+    },
+    {
+      "id": "Water",
+      "zh": "下水道",
+      "en": "Water",
+      "area": "connector",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "ShortTunnels",
+        "LowerPark",
+        "SqueakyWater"
+      ],
+      "note": "连接下口外积水区，控制此处即可切断 CT 工地前顶并随时转连接上 A 或走工地夹 B"
+    },
+    {
+      "id": "Construction",
+      "zh": "工地/B小道",
+      "en": "Construction",
+      "area": "B",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "BShort",
+        "ShortB",
+        "Sandbags"
+      ],
+      "note": "下水道通往 B 包点西侧的工地管道与沙袋区，B 区夹击的核心路线"
+    },
+    {
+      "id": "Pipe",
+      "zh": "工地水泥管",
+      "en": "Short Pipe",
+      "area": "B",
+      "nav_place": false,
+      "parent": "Construction",
+      "aliases": [
+        "ShortPipe",
+        "Tube"
+      ],
+      "note": "下水道钻入工地的圆形水泥管道，进出需蹲行，易遭燃烧弹与穿射拦截"
+    },
+    {
+      "id": "Monster",
+      "zh": "怪兽管道",
+      "en": "Monster",
+      "area": "B",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "CanalTunnel",
+        "MonsterPipe"
+      ],
+      "note": "直通 B 包点南侧的巨型排水圆管，T 快攻 B 最短通道，也是双方开局瞬爆烟火焦点"
+    },
+    {
+      "id": "BombsiteB",
+      "zh": "B 点",
+      "en": "Bombsite B",
+      "area": "B",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "B Site",
+        "DefaultB",
+        "Pit"
+      ],
+      "note": "下层运河木质平台与浅水包点区，受二楼 Heaven、小桥与油桶三向火力覆盖"
+    },
+    {
+      "id": "Pillar",
+      "zh": "B 大柱子",
+      "en": "Pillar",
+      "area": "B",
+      "nav_place": false,
+      "parent": "BombsiteB",
+      "aliases": [
+        "BPillar",
+        "GraffitiPillar"
+      ],
+      "note": "B 包点前方巨型高架桥立柱，CT 绕柱抗压与反闪刷屏经典掩体"
+    },
+    {
+      "id": "Barrels",
+      "zh": "油桶/毒桶",
+      "en": "Barrels",
+      "area": "B",
+      "nav_place": false,
+      "parent": "BombsiteB",
+      "aliases": [
+        "Toxic",
+        "Woodwall"
+      ],
+      "note": "B 包点东北角油桶死角，可架死怪兽出口但极怕 T 高抛燃烧弹"
+    },
+    {
+      "id": "Bridge",
+      "zh": "B 小桥/连接口",
+      "en": "Bridge",
+      "area": "B",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Walkway",
+        "ABC"
+      ],
+      "note": "CT 一层回防进入 B 包点的小桥通道，B 爆弹时与二楼烟同步封锁"
+    },
+    {
+      "id": "Heaven",
+      "zh": "B 二楼狙击位",
+      "en": "Heaven",
+      "area": "B",
+      "nav_place": false,
+      "parent": "CTSpawn",
+      "aliases": [
+        "BHeaven",
+        "SniperNest",
+        "Balcony"
+      ],
+      "note": "从 CT 出生区直接进入的 B 上层阳台，俯瞰怪兽、工地与整个 B 包点"
+    }
+  ],
+  "ct_setups": [
+    {
+      "id": "aggressive_3A-2B_toilets",
+      "name_zh": "3A-2B 强控厕所与喷泉前压站位",
+      "counts": {
+        "A": 3,
+        "B": 2
+      },
+      "positions": [
+        {
+          "zone": "LongA",
+          "role": "A 主狙（AWP）：前压架设喷泉外弧，压缩 T 上层活动空间"
+        },
+        {
+          "zone": "Restroom",
+          "role": "厕所主控步枪：配合深水/气球防冲烟火卡住厕所中段"
+        },
+        {
+          "zone": "Party",
+          "role": "机动协防手：在厕所与连接上口之间补枪，拿完信息后退回连接"
+        },
+        {
+          "zone": "Monster",
+          "role": "B 主防抗压：利用警家瞬爆怪兽烟与燃烧弹单锁怪兽管道"
+        },
+        {
+          "zone": "Construction",
+          "role": "B 副防/工地位：顶在沙袋或水泥管外侦听下水道，随时退回二楼"
+        }
+      ],
+      "when": "CT 枪械与道具齐全、需要主动攫取上半区信息以便重防 B 区时",
+      "notes": "一旦确认喷泉与 A 大道无人，A 区可立刻缩编为单人守银行/卡车，抽调两人回补连接与 B 二楼。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "standard_2-1-2_connector",
+      "name_zh": "2A-1连接-2B 稳健中枢站位",
+      "counts": {
+        "A": 2,
+        "connector": 1,
+        "B": 2
+      },
+      "positions": [
+        {
+          "zone": "AShort",
+          "role": "A 步枪手：主动放掉前厕所，在隔断（Divider）与骰子箱用道具阻滞出点"
+        },
+        {
+          "zone": "Bank",
+          "role": "A 狙击手：在银行与卡车交替架 A 大道及厕所出口"
+        },
+        {
+          "zone": "Connector",
+          "role": "连接枢纽队员：关铁门听下水道与气球脚步，双向快速支援"
+        },
+        {
+          "zone": "Construction",
+          "role": "工地副防：开局向水泥管投火防快抢下水道，随后回撤大柱子或二楼"
+        },
+        {
+          "zone": "Barrels",
+          "role": "B 死点主防：在油桶/包点后接应怪兽方向推进"
+        }
+      ],
+      "when": "对手频繁投掷前厕所烟与反前顶闪、开局前压风险过高时",
+      "notes": "连接队员绝对不能白给；一旦连接沦陷，A 与 B 的回防路线将被彻底腰斩。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "passive_1A-1Conn-3B_gamble",
+      "name_zh": "1A-1连接-3B 放 A 赌 B 重防阵型",
+      "counts": {
+        "A": 1,
+        "connector": 1,
+        "B": 3
+      },
+      "positions": [
+        {
+          "zone": "Truck",
+          "role": "A 单人信息位：只求看见人交烟保命，依托极短回防距离打 5v5 回防 A"
+        },
+        {
+          "zone": "Connector",
+          "role": "连接中段策应：防止 T 无声摸通连接断后"
+        },
+        {
+          "zone": "Construction",
+          "role": "工地与沙袋双人交叉反清下水道"
+        },
+        {
+          "zone": "Heaven",
+          "role": "B 二楼狙击或步枪架高台支援怪兽与工地"
+        },
+        {
+          "zone": "BombsiteB",
+          "role": "B 包点近点刷屏与补火"
+        }
+      ],
+      "when": "CT 半起/经济吃紧，或读到对手偏好快攻/夹击 B 区时",
+      "notes": "利用 A 包点紧挨警家的地形特点，把难以回防的 B 点锁死，迫使 T 进 A 后面对 CT 整齐回防。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    }
+  ],
+  "t_defaults": [
+    {
+      "id": "water_connector_control",
+      "name_zh": "下水道+连接中枢默认控图",
+      "description": "开局投掷工地水泥管防前顶火与怪兽牵制道具，三人迅速抢下下水道（Water）并打开中路连接（Connector），一人在游乐场/喷泉防 A 前压，一人卡怪兽外防反清。",
+      "early_zones": [
+        "Water",
+        "Connector",
+        "Playground",
+        "Alley"
+      ],
+      "utility": [
+        "overpass_shortpipe_molly",
+        "overpass_toilets_smoke"
+      ],
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "fountain_toilets_top_control",
+      "name_zh": "喷泉+前厕所上层渐进默认",
+      "description": "开局从 T 阶梯封出前厕所烟隔绝 CT 狙击视线，双人排点清通游乐场、气球区与厕所内走廊，下层留双人控住下水道维持 B 夹击威胁。",
+      "early_zones": [
+        "Playground",
+        "Fountain",
+        "Party",
+        "Restroom",
+        "Water"
+      ],
+      "utility": [
+        "overpass_toilets_smoke",
+        "overpass_shortpipe_molly"
+      ],
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    }
+  ],
+  "executes": [
+    {
+      "id": "B_split_monster_short",
+      "site": "B",
+      "name_zh": "怪兽+工地双路标准爆弹夹 B",
+      "kind": "split",
+      "entry_zones": [
+        "Monster",
+        "Construction"
+      ],
+      "utility": [
+        "overpass_b_heaven_smoke",
+        "overpass_b_bridge_smoke",
+        "overpass_barrels_molly",
+        "overpass_b_exec_flash"
+      ],
+      "flashes_mollies_text": "铁轨与下水道同步投出 B 二楼（Heaven）烟、小桥（Bridge）烟与油桶燃烧弹，连续三颗过顶高闪压制大柱子与包点后，工地与怪兽两路同时扑上包点。",
+      "typical_time_s": [
+        35,
+        70
+      ],
+      "description": "Overpass 职业赛场使用率最高的 B 区体系：二楼烟与小桥烟切断警家支援，油桶火逼出死角主防，双路夹角令大柱子掩体失效。",
+      "counter": "CT 二楼队员趁烟未散跳下小桥补防，或由怪兽主防在火后反投深烟与背闪拖延工地同步。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "A_exec_bank_stairs",
+      "site": "A",
+      "name_zh": "厕所+A 大道正面双烟爆 A",
+      "kind": "execute",
+      "entry_zones": [
+        "Restroom",
+        "LongA"
+      ],
+      "utility": [
+        "overpass_a_bank_smoke",
+        "overpass_a_stairs_smoke",
+        "overpass_a_truck_molly"
+      ],
+      "flashes_mollies_text": "控下厕所与 A 大道后，投出银行烟与警家楼梯/垃圾箱烟组成后排烟墙，双火齐烧卡车与骰子箱，高闪掩护占点下包。",
+      "typical_time_s": [
+        45,
+        80
+      ],
+      "description": "用后排双烟把紧贴包点的 CT 出生区彻底隔开，逼迫场内锚点孤立接战。",
+      "counter": "CT 从银行高台借队友反闪穿烟反刷，或留一名连接队员从气球区快速抄厕所后路。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "A_connector_split",
+      "site": "A",
+      "name_zh": "中路连接+A 大道提速夹 A",
+      "kind": "split",
+      "entry_zones": [
+        "Connector",
+        "Restroom",
+        "LongA"
+      ],
+      "utility": [
+        "overpass_toilets_smoke",
+        "overpass_a_bank_smoke",
+        "overpass_a_truck_molly"
+      ],
+      "flashes_mollies_text": "下水道队员攻破连接上口直插厕所侧翼，与 A 大道外围潜伏队员汇合，瞬投银行烟与卡车火速占 A 点。",
+      "typical_time_s": [
+        38,
+        72
+      ],
+      "description": "利用连接捷径跳过漫长的喷泉清点流程，专门惩罚重兵缩在 B 与包点后侧的 CT。",
+      "counter": "CT 连接队员提前听门并用燃烧弹封死连接楼梯。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "B_fast_monster_rush",
+      "site": "B",
+      "name_zh": "开局反清烟火怪兽提速 Rush B",
+      "kind": "rush",
+      "entry_zones": [
+        "Monster",
+        "Construction"
+      ],
+      "utility": [
+        "overpass_b_heaven_smoke",
+        "overpass_barrels_molly",
+        "overpass_b_exec_flash"
+      ],
+      "flashes_mollies_text": "后出生位队员在铁轨直接投二楼瞬爆烟与连环高闪，前出生位三人带灭火烟强穿怪兽管道，一人走水泥管侧翼包抄。",
+      "typical_time_s": [
+        15,
+        28
+      ],
+      "description": "抢在 CT 上层前压厕所队员来不及长途回防的窗口直接强吃 B 点。",
+      "counter": "CT 警家开局瞬爆怪兽烟衔接 B 主防怪兽口燃烧弹与高爆手雷套餐。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    }
+  ],
+  "fakes": [
+    {
+      "id": "b_exec_smokes_connector_to_a",
+      "name_zh": "下水道投全套 B 爆弹烟闪、主力钻连接秒转 A",
+      "fake_site": "B",
+      "real_site": "A",
+      "signals": "B 区落下二楼烟与小桥烟且怪兽有开火声，但 4 秒内无人真正踏上 B 平台；T 主力借助连接超短内线在 CT 从银行跳下 B 二楼的瞬间反扑空虚的 A 点。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only",
+      "note": "练习假设，未统计职业队使用频率。"
+    },
+    {
+      "id": "a_bank_smoke_lurk_fake_to_b",
+      "name_zh": "A 大道单人投银行烟制造爆 A 假象、四人下层静音吃 B",
+      "fake_site": "A",
+      "real_site": "B",
+      "signals": "A 点仅出现单颗银行烟与零星闪光而厕所正面无脚步推进，CT 若将 B 二楼队员调上警家，下层 T 立刻双路扑 B。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only",
+      "note": "练习假设，未统计职业队使用频率。"
+    }
+  ],
+  "mid_round": [
+    {
+      "id": "punish_ct_a_aggression_via_connector",
+      "name_zh": "捕捉 CT 多人前压喷泉信息后经连接速转 B",
+      "trigger": "开局 25 秒喷泉留守队员侦测到 CT 交出深游乐场道具或双人前顶 A 大道。",
+      "description": "上层单人仅做架枪拖延不恋战，下水道四人直接跳过慢摸，立刻投出二楼烟强吃人数不足的 B 区，令前压喷泉的 CT 陷入超长绕路回防。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "ct_toilets_info_rotate_b",
+      "name_zh": "CT 清空游乐场后抽调两人加固 B 与连接",
+      "trigger": "中期 50 秒 CT 前探游乐场与喷泉未见 T 踪影且未拾获包信息。",
+      "description": "判定 T 重兵集结在下水道与铁轨，一名 CT 留守喷泉/A 大道抄后，其余队员迅速回撤把连接、B 二楼与工地补成四重防线。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    }
+  ],
+  "retakes": [
+    {
+      "id": "A_retake_bank_long_toilets",
+      "site": "A",
+      "name_zh": "银行/警家正面与厕所抄后同步回防 A",
+      "entry_zones": [
+        "Bank",
+        "CTSpawn",
+        "Restroom"
+      ],
+      "utility_text": "等待 T 银行烟散或等待绕连接/A 大道的抄后队友就位，燃烧弹烧骰子箱（Dice）与卡车（Truck）死角，高闪致盲隔断后架枪的 T 同步拉出。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "B_retake_heaven_bridge_water",
+      "site": "B",
+      "name_zh": "B 二楼、小桥与下水道三路合围回防",
+      "entry_zones": [
+        "Heaven",
+        "Bridge",
+        "Construction"
+      ],
+      "utility_text": "B 回防难度极高，必须先封住怪兽口烟切断铁轨远点狙击/拖拆视角，二楼向下烧大柱子后与包点水坑，连接抄下水道的队友清掉工地守包人后再拆包。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    }
+  ],
+  "post_plant": [
+    {
+      "id": "A_postplant_toilets_long_cross",
+      "site": "A",
+      "name_zh": "退守厕所隔断与 A 大道远距离架包",
+      "positions": [
+        "AShort",
+        "Restroom",
+        "LongA"
+      ],
+      "utility_text": "下面向厕所与 A 大道的骰子箱开放包（避免下死卡车后被银行烟后强拆），双人退回隔断与大道交叉拉扯，留银行/包点燃烧弹拖时间。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "B_postplant_monster_short_cross",
+      "site": "B",
+      "name_zh": "怪兽深处与工地沙袋双线守包",
+      "positions": [
+        "Monster",
+        "Construction",
+        "Pillar"
+      ],
+      "utility_text": "下面向怪兽与工地均可见的平台包，一人退入怪兽管道架包、一人守工地防连接抄后并看二楼跳桥，切忌全员缩在油桶被单火烧空。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    }
+  ],
+  "timings": [
+    {
+      "id": "ct_instant_monster_smoke_bloom",
+      "side": "CT",
+      "from": "CTSpawn",
+      "to": "Monster",
+      "seconds": 7.0,
+      "basis": "estimate",
+      "note": "复盘定位参考秒数，未附可复核的原始测时样本。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "t_water_pipe_arrival",
+      "side": "T",
+      "from": "TSpawn",
+      "to": "Water",
+      "seconds": 12.0,
+      "basis": "estimate",
+      "note": "复盘定位参考秒数，未附可复核的原始测时样本。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "t_rush_monster_contact",
+      "side": "T",
+      "from": "TSpawn",
+      "to": "Monster",
+      "seconds": 15.0,
+      "basis": "estimate",
+      "note": "复盘定位参考秒数，未附可复核的原始测时样本。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "t_fountain_toilets_contact",
+      "side": "T",
+      "from": "TSpawn",
+      "to": "Fountain",
+      "seconds": 14.5,
+      "basis": "estimate",
+      "note": "复盘定位参考秒数，未附可复核的原始测时样本。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "t_vs_ct_rotate_asymmetry",
+      "side": "T",
+      "from": "Water",
+      "to": "BombsiteA",
+      "seconds": 11.5,
+      "basis": "estimate",
+      "note": "复盘定位参考秒数，未附可复核的原始测时样本。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only"
+    }
+  ],
+  "economy": [
+    {
+      "id": "ct_utility_tax_heavy",
+      "name_zh": "CT 开局刚性道具税极高、强起失败惩罚严厉",
+      "description": "CT 每局几乎必须消耗怪兽烟火、工地火与厕所道具才能遏制 T 快抢空间；一旦 CT 强起局失利，接下来两局因买不起全套防冲道具极易被 T 连续提速打穿。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only",
+      "note": "练习假设，未统计职业队使用频率。"
+    },
+    {
+      "id": "b_retake_low_winrate_save",
+      "name_zh": "B 点失守后少打多优先保枪",
+      "description": "B 区下层地形狭窄且只有二楼、小桥与工地三个暴露入口，3v4 或无烟无钳情况下强行回防成功率极低，职业队在 B 失守且人数劣势时普遍果断退回警家/A 大道保枪。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only",
+      "note": "练习假设，未统计职业队使用频率。"
+    },
+    {
+      "id": "t_force_connector_toilets_close",
+      "name_zh": "T 半起局集中钻连接与厕所抓单狙",
+      "description": "面对 CT 双长枪+AWP 守 A 大道时，T 半起/强起局常放弃外弧远距离对枪，全员配吹风机（MAC-10）或沙鹰走下水道强抢连接与厕所室内近距离拼抢。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only",
+      "note": "练习假设，未统计职业队使用频率。"
+    }
+  ],
+  "standard_utility": [
+    {
+      "id": "overpass_ct_instant_monster_smoke",
+      "type": "smokegrenade",
+      "side": "CT",
+      "site": "B",
+      "name_zh": "CT 警家瞬爆怪兽烟",
+      "en": "CT Spawn instant Monster smoke",
+      "target_zone": "Monster",
+      "landing_hint": "怪兽排水管道深处入口",
+      "thrown_from_zones": [
+        "CTSpawn"
+      ],
+      "purpose": "开局按出生位瞬爆封死怪兽管道，遏制 T 快冲并为工地/B 主防落位争取时间",
+      "phase": "ct_setup",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "overpass_ct_monster_molly",
+      "type": "fire",
+      "side": "CT",
+      "site": "B",
+      "name_zh": "CT 怪兽防冲燃烧弹",
+      "en": "CT Monster anti-rush incendiary",
+      "target_zone": "Monster",
+      "landing_hint": "怪兽管道出口地面",
+      "thrown_from_zones": [
+        "BombsiteB",
+        "Barrels",
+        "Heaven"
+      ],
+      "purpose": "在瞬爆烟散或听到铁轨急促脚步时阻断 T 冲出怪兽",
+      "phase": "ct_setup",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "overpass_shortpipe_molly",
+      "type": "fire",
+      "side": "T",
+      "site": "B",
+      "name_zh": "工地水泥管/沙袋反前顶火",
+      "en": "Shortpipe / Sandbags molotov",
+      "target_zone": "Construction",
+      "landing_hint": "工地水泥管出口与沙袋后",
+      "thrown_from_zones": [
+        "TSpawn",
+        "TStairs",
+        "Water"
+      ],
+      "purpose": "防止 CT 开局前顶工地沙袋偷袭抢下水道的 T 队员",
+      "phase": "default",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "overpass_toilets_smoke",
+      "type": "smokegrenade",
+      "side": "T",
+      "site": "A",
+      "name_zh": "前厕所封锁烟",
+      "en": "Front Toilets / Bathrooms smoke",
+      "target_zone": "Restroom",
+      "landing_hint": "厕所朝向喷泉/气球区正门或中段过道",
+      "thrown_from_zones": [
+        "TSpawn",
+        "TStairs",
+        "Playground"
+      ],
+      "purpose": "屏蔽 CT 狙击手在厕所前点直架喷泉与气球区的枪线，掩护 T 上层展开",
+      "phase": "default",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "overpass_b_heaven_smoke",
+      "type": "smokegrenade",
+      "side": "T",
+      "site": "B",
+      "name_zh": "B 二楼狙击位烟",
+      "en": "B Heaven smoke",
+      "target_zone": "Heaven",
+      "landing_hint": "B 二楼高台窗口前沿",
+      "thrown_from_zones": [
+        "Alley",
+        "Water"
+      ],
+      "purpose": "B 爆弹核心烟，彻底遮蔽二楼制高点对怪兽、工地与包点的俯射",
+      "phase": "execute",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "overpass_b_bridge_smoke",
+      "type": "smokegrenade",
+      "side": "T",
+      "site": "B",
+      "name_zh": "B 小桥回防烟",
+      "en": "B Bridge / Walkway smoke",
+      "target_zone": "Bridge",
+      "landing_hint": "B 包点后侧连接警家的小桥过道",
+      "thrown_from_zones": [
+        "Water",
+        "Alley"
+      ],
+      "purpose": "切断 CT 一层小桥支援与直架 B 平台下包位的视线",
+      "phase": "execute",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "overpass_barrels_molly",
+      "type": "fire",
+      "side": "T",
+      "site": "B",
+      "name_zh": "B 油桶死角燃烧弹",
+      "en": "Barrels / Toxic molotov",
+      "target_zone": "Barrels",
+      "landing_hint": "B 包点东北角油桶与木板墙夹角",
+      "thrown_from_zones": [
+        "Water",
+        "Construction",
+        "Alley"
+      ],
+      "purpose": "烧出躲在油桶死角交叉架怪兽出口的 B 主防队员",
+      "phase": "execute",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "overpass_b_exec_flash",
+      "type": "flashbang",
+      "side": "T",
+      "site": "B",
+      "name_zh": "B 包点过墙高空闪",
+      "en": "B Site over-wall pop flash",
+      "target_zone": "BombsiteB",
+      "landing_hint": "工地与怪兽隔墙上方瞬爆",
+      "thrown_from_zones": [
+        "Water",
+        "Alley"
+      ],
+      "purpose": "致盲绕大柱子与包点水坑接敌的 CT，掩护工地与怪兽双路同步出点",
+      "phase": "execute",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "overpass_a_bank_smoke",
+      "type": "smokegrenade",
+      "side": "T",
+      "site": "A",
+      "name_zh": "A 银行烟",
+      "en": "Bank smoke",
+      "target_zone": "Bank",
+      "landing_hint": "A 包点后方银行柜台与高台通道",
+      "thrown_from_zones": [
+        "LongA",
+        "Restroom",
+        "Party"
+      ],
+      "purpose": "A 爆弹必封烟，隔绝银行制高点及警家正面直架视线",
+      "phase": "execute",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "overpass_a_stairs_smoke",
+      "type": "smokegrenade",
+      "side": "T",
+      "site": "A",
+      "name_zh": "A 警家楼梯/垃圾箱烟",
+      "en": "A Stairs / Dumpster smoke",
+      "target_zone": "CTSpawn",
+      "landing_hint": "银行右侧通往 CT 出生区与 B 二楼的楼梯口",
+      "thrown_from_zones": [
+        "LongA",
+        "Restroom"
+      ],
+      "purpose": "与银行烟连成完整后排烟墙，封堵警家与垃圾箱侧回防枪线",
+      "phase": "execute",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "overpass_a_truck_molly",
+      "type": "fire",
+      "side": "T",
+      "site": "A",
+      "name_zh": "A 卡车燃烧弹",
+      "en": "A Truck molotov",
+      "target_zone": "Truck",
+      "landing_hint": "A 包点卡车车头与车侧掩体（亦可用于守包拖拆）",
+      "thrown_from_zones": [
+        "LongA",
+        "Restroom",
+        "AShort"
+      ],
+      "purpose": "进点时逼退卡车后架枪 CT，或下包后烧毁卡车位拆包企图",
+      "phase": "execute",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "overpass_ct_monster_he",
+      "type": "hegrenade",
+      "side": "CT",
+      "site": "B",
+      "name_zh": "CT 怪兽口防冲高爆手雷",
+      "en": "CT Monster anti-rush HE",
+      "target_zone": "Monster",
+      "landing_hint": "怪兽排水管道内侧出口",
+      "thrown_from_zones": [
+        "BombsiteB",
+        "Heaven",
+        "Barrels"
+      ],
+      "purpose": "配合怪兽瞬爆烟或燃烧弹对强冲管道的 T 集团造成高额爆炸伤害",
+      "phase": "ct_setup",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    }
+  ],
+  "review_prompt_zh": "从怪兽管、A 大和连接三个视角找第一波压力。打 B 时检查小桥、二楼烟何时覆盖到达出口的队友。",
+  "source_scope_zh": "所列资料用于核对地图报点、道具类型和战术背景。具体阵型、路线、参数、坐标及计时是项目整理的示例，未逐条向原作者求证。"
+}

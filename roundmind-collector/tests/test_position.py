@@ -46,9 +46,33 @@ def test_bundled_map_assets_match_the_release_manifest(monkeypatch):
 
 
 @needs_bundled_assets
-def test_map_capabilities_separate_assets_from_demo_validation(monkeypatch):
+def test_map_capabilities_match_installed_archive(monkeypatch):
+    """Some installs add new validation receipts after restoring P02."""
+    for name, folder in [('ROUNDMIND_MAPS', 'map-assets'), ('ROUNDMIND_GEOMETRY', 'geometry-assets')]:
+        monkeypatch.setenv(name, str(BUNDLED / folder / '2000939'))
+    validations = json.loads((BUNDLED / 'validation/demo-validation.json').read_text('utf8'))['demos']
+    report = analysis_web.map_capabilities()
+    assert len(validations) >= 2
+    assert report['summary'] == {'maps': 24, 'geometry': 24, 'radar': 16,
+                                 'validated_maps': len({v['map'] for v in validations}),
+                                 'validated_demos': len(validations)}
+    for item in report['maps']:
+        matches = [v for v in validations if v['map'] == item['map']]
+        assert item['validated_rounds'] == sum(v['rounds'] for v in matches)
+        assert item['validated_demos'] == len(matches)
+
+
+@needs_bundled_assets
+def test_map_capabilities_separate_assets_from_demo_validation(monkeypatch, tmp_path):
     for name, folder in [('ROUNDMIND_MAPS', 'map-assets'), ('ROUNDMIND_GEOMETRY', 'geometry-assets')]:
         monkeypatch.setenv(name, str(analysis_web.PROJECT / 'data' / folder / '2000939'))
+    # Exercise the five-record case independently of the two-record P02 archive.
+    records = [('inferno', 23), ('mirage', 9), ('mirage', 21), ('anubis', 21), ('inferno', 21)]
+    validation = tmp_path / 'data/validation/demo-validation.json'
+    validation.parent.mkdir(parents=True)
+    validation.write_text(json.dumps({'demos': [{'map': 'de_' + name, 'rounds': n}
+                                                for name, n in records]}), 'utf8')
+    monkeypatch.setattr(analysis_web, 'PROJECT', tmp_path)
     report = analysis_web.map_capabilities()
     assert report['summary'] == {'maps': 24, 'geometry': 24, 'radar': 16,
                                  'validated_maps': 3, 'validated_demos': 5}

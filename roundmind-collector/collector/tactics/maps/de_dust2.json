@@ -1,0 +1,1316 @@
+{
+  "map": "de_dust2",
+  "name_zh": "炙热沙城 II",
+  "name_en": "Dust2",
+  "pool_status": "active_duty",
+  "pool_note": "2026 年 7 月 Premier S5 名单快照，入选。不同赛事请按当期规则核对。",
+  "last_reviewed": "2026-12-19",
+  "sources": [
+    {
+      "id": "callouts",
+      "title": "Dust 2 Callouts",
+      "publisher": "Total CS",
+      "url": "https://totalcsgo.com/callouts/dust2",
+      "covers": [
+        "callouts"
+      ]
+    },
+    {
+      "id": "utility",
+      "title": "Dust 2 Nades",
+      "publisher": "CSNADES",
+      "url": "https://csnades.gg/dust2",
+      "covers": [
+        "standard_utility"
+      ]
+    },
+    {
+      "id": "guide",
+      "title": "How to play Dust 2 in CS2? Dust 2 Map Guide and tactics",
+      "publisher": "Bo3.gg",
+      "url": "https://bo3.gg/articles/dust2-guide",
+      "covers": [
+        "tactical_background"
+      ]
+    },
+    {
+      "id": "pool",
+      "title": "Cache replaces Overpass in Active Duty pool",
+      "publisher": "HLTV",
+      "url": "https://www.hltv.org/news/44984/cache-replaces-overpass-in-active-duty-pool",
+      "covers": [
+        "pool_status"
+      ]
+    }
+  ],
+  "callouts": [
+    {
+      "id": "ARamp",
+      "zh": "A 斜坡",
+      "en": "A Ramp",
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "A坡"
+      ],
+      "note": "A 大道跨过过点后上 A 包点平台的斜坡"
+    },
+    {
+      "id": "BDoors",
+      "zh": "B 门",
+      "en": "B Doors",
+      "area": "B",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "B Double Doors",
+        "B大门"
+      ],
+      "note": "从中路门外通往 B 包点的双扇铁门，B 回防与夹 B 主入口之一"
+    },
+    {
+      "id": "BombsiteA",
+      "zh": "A 包点平台",
+      "en": "Bombsite A",
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "A Plat",
+        "A Site",
+        "A平台"
+      ],
+      "note": "居高临下俯瞰 A 大道与小道楼梯的高台包点"
+    },
+    {
+      "id": "BombsiteB",
+      "zh": "B 包点",
+      "en": "Bombsite B",
+      "area": "B",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "B Site",
+        "B点",
+        "Back Plat"
+      ],
+      "note": "含后平台、大箱、B 车与死角的封闭式包点，易守难回防"
+    },
+    {
+      "id": "CTSpawn",
+      "zh": "CT 出生区",
+      "en": "CT Spawn",
+      "area": "CT",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "CT",
+        "警家"
+      ],
+      "note": "A 平台下方桥洞，连通中路门外与 A 过点，CS2 调整箱堆后可直接单人自助跳上小道"
+    },
+    {
+      "id": "Catwalk",
+      "zh": "A 小道中段",
+      "en": "Catwalk",
+      "area": "mid",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Short",
+        "A小",
+        "小道"
+      ],
+      "note": "从中路 Xbox 上方通往小道楼梯的高架走廊"
+    },
+    {
+      "id": "ExtendedA",
+      "zh": "A 延伸平台/电梯位",
+      "en": "Extended A",
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Elevator",
+        "A小平台",
+        "电梯位"
+      ],
+      "note": "小道上 A 平台前与警家上方衔接的侧翼平台区"
+    },
+    {
+      "id": "Hole",
+      "zh": "B 狗洞/窗口",
+      "en": "B Window",
+      "area": "B",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "B Window",
+        "Window",
+        "狗洞"
+      ],
+      "note": "B 包点东墙缺口高窗，俯瞰中路门外与 B 门，回防及守包关键交叉口"
+    },
+    {
+      "id": "LongA",
+      "zh": "A 大道",
+      "en": "Long A",
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "A Long",
+        "A大"
+      ],
+      "note": "东侧最开阔的长距离主干道，拥有大坑与 A 车掩体，是全图最核心的枪线争夺区"
+    },
+    {
+      "id": "LongDoors",
+      "zh": "A 门",
+      "en": "Long Doors",
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Bedroom",
+        "A House",
+        "A门"
+      ],
+      "note": "连接 A 门外至 A 大拐角蓝箱的双门房间，开局双方抢身位第一拼枪点"
+    },
+    {
+      "id": "LowerTunnel",
+      "zh": "B 下层暗道",
+      "en": "Lower Tunnels",
+      "area": "connector",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Lower B",
+        "B一层下",
+        "暗道"
+      ],
+      "note": "连通 B 一层通道与中路 Xbox 侧口的地下暗道，T 中路控图枢纽"
+    },
+    {
+      "id": "MidDoors",
+      "zh": "中路大门",
+      "en": "Mid Doors",
+      "area": "mid",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "CT Mid",
+        "Double Doors",
+        "中门"
+      ],
+      "note": "分隔中路与警家/B 门外走廊的标志性双门咽喉"
+    },
+    {
+      "id": "Middle",
+      "zh": "中路下段",
+      "en": "Middle",
+      "area": "mid",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Mid",
+        "中路"
+      ],
+      "note": "中门前至 Xbox 与暗道出口之间的中路主干区"
+    },
+    {
+      "id": "OutsideLong",
+      "zh": "A 门外",
+      "en": "Outside Long",
+      "area": "T",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "T Long",
+        "A大外"
+      ],
+      "note": "T 出生区东侧下坡进入 A 门前的广场与远投描点位"
+    },
+    {
+      "id": "OutsideTunnel",
+      "zh": "B 洞外",
+      "en": "Outside Tunnels",
+      "area": "T",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Titanic",
+        "B外"
+      ],
+      "note": "T 斜坡上方进入 B 一层通道前的平台"
+    },
+    {
+      "id": "Pit",
+      "zh": "A 大坑",
+      "en": "Pit",
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "A坑",
+        "大坑"
+      ],
+      "note": "A 大道南端低洼斜坡掩体，无论 CT 前顶防守还是 T 下 A 大包守包都极具统治力"
+    },
+    {
+      "id": "ShortStairs",
+      "zh": "小道楼梯",
+      "en": "Short Stairs",
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "A Short",
+        "小道台阶"
+      ],
+      "note": "A 小道拐角上台阶至 A 延伸平台前的近战咽喉"
+    },
+    {
+      "id": "Side",
+      "zh": "A 大侧道",
+      "en": "Side Alley",
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Long Corner",
+        "A大拐角外侧"
+      ],
+      "note": "A 大拐角与大坑东墙外侧边缘区域"
+    },
+    {
+      "id": "TRamp",
+      "zh": "T 西侧斜坡",
+      "en": "T Ramp",
+      "area": "T",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "B Ramp",
+        "匪家B坡"
+      ],
+      "note": "匪家通往 B 洞外平台的西侧长斜坡"
+    },
+    {
+      "id": "TSpawn",
+      "zh": "T 出生区",
+      "en": "T Spawn",
+      "area": "T",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "T Base",
+        "匪家",
+        "Suicide"
+      ],
+      "note": "T 方高台出生区，不同出生身位直接决定当回合能否快抢 A 大或快攻 B"
+    },
+    {
+      "id": "TopofMid",
+      "zh": "中路上段",
+      "en": "Top of Mid",
+      "area": "mid",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Top Mid",
+        "Palm",
+        "中路棕榈树"
+      ],
+      "note": "匪家下坡进入中路与绿箱/棕榈树区域"
+    },
+    {
+      "id": "TunnelStairs",
+      "zh": "B 洞旋转楼梯",
+      "en": "Tunnel Stairs",
+      "area": "connector",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "B Stairs",
+        "暗道楼梯"
+      ],
+      "note": "连接 B 一层上层通道与下层暗道的折返楼梯"
+    },
+    {
+      "id": "UnderA",
+      "zh": "A 过点/平台下",
+      "en": "Under A",
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "A Cross",
+        "过点"
+      ],
+      "note": "警家出桥洞跨越至 A 斜坡与电梯位下方的必经开阔过点"
+    },
+    {
+      "id": "UpperTunnel",
+      "zh": "B 一层通道",
+      "en": "Upper Tunnels",
+      "area": "B",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Upper B",
+        "B洞",
+        "B一层"
+      ],
+      "note": "直接通向 B 包点入口的室内大厅通道"
+    },
+    {
+      "id": "Xbox",
+      "zh": "中路木箱 (Xbox)",
+      "en": "Xbox",
+      "area": "mid",
+      "nav_place": false,
+      "parent": "Middle",
+      "aliases": [
+        "中路箱",
+        "X箱"
+      ],
+      "note": "中门前通往 A 小道的标志性大方箱，封 Xbox 烟即可遮挡中门狙击安全上小道"
+    },
+    {
+      "id": "Goose",
+      "zh": "鹅位",
+      "en": "Goose",
+      "area": "A",
+      "nav_place": false,
+      "parent": "BombsiteA",
+      "aliases": [
+        "A死角",
+        "Goose角"
+      ],
+      "note": "A 包点平台最北端墙角掩体，能单向避开小道第一视角并直架 A 大斜坡"
+    },
+    {
+      "id": "CarA",
+      "zh": "A 车",
+      "en": "A Car",
+      "area": "A",
+      "nav_place": false,
+      "parent": "LongA",
+      "aliases": [
+        "A大车",
+        "警家外车"
+      ],
+      "note": "A 大道北端紧邻过点前方的报废轿车掩体，进退 A 大必清交叉位"
+    },
+    {
+      "id": "Blue",
+      "zh": "A 大蓝箱",
+      "en": "Blue Container",
+      "area": "A",
+      "nav_place": false,
+      "parent": "LongDoors",
+      "aliases": [
+        "蓝箱",
+        "集装箱"
+      ],
+      "note": "出 A 门左侧大型蓝色集装箱，T 出 A 门后的首道落脚与躲闪掩体"
+    },
+    {
+      "id": "CarB",
+      "zh": "B 车",
+      "en": "B Car",
+      "area": "B",
+      "nav_place": false,
+      "parent": "BombsiteB",
+      "aliases": [
+        "B洞口车"
+      ],
+      "note": "B 一层通道出口右侧轿车掩体，CT 近点反刷 B 洞的常用单挑位"
+    },
+    {
+      "id": "Closet",
+      "zh": "B 西墙死角",
+      "en": "Closet",
+      "area": "B",
+      "nav_place": false,
+      "parent": "BombsiteB",
+      "aliases": [
+        "Fence",
+        "铁丝网角"
+      ],
+      "note": "B 包点西墙靠近 B 车后方的凹陷死角，进点不搜极易被偷背身"
+    }
+  ],
+  "ct_setups": [
+    {
+      "id": "3-1-1_long_heavy",
+      "name_zh": "3-1-1 开局重兵抢 A 大道标准阵型",
+      "counts": {
+        "A": 3,
+        "mid": 1,
+        "B": 1
+      },
+      "positions": [
+        {
+          "zone": "LongA",
+          "role": "第一身位步枪/主狙，吃队友过墙高闪抢大坑与 A 大拐角"
+        },
+        {
+          "zone": "CarA",
+          "role": "A 大第二人，给 A 门火/A 门深烟并负责拐角补枪"
+        },
+        {
+          "zone": "ShortStairs",
+          "role": "第 3 名 A 队员，在 A 大拿稳后经警家箱堆自助跳上小道看防 A 小"
+        },
+        {
+          "zone": "MidDoors",
+          "role": "中门观察与支援人，盯防 Xbox 上小道与出中门夹 B"
+        },
+        {
+          "zone": "BombsiteB",
+          "role": "B 单锚，开局给 B 洞口烟/火压慢节奏，存活等中门队友 3 秒回援"
+        }
+      ],
+      "when": "Dust2 职业局长枪回合最主流开局（按靠近 A 大的出生身位决定是否强抢）",
+      "notes": "控下 A 大并落一颗 A 门深烟后，A 大只需留 1 人站大坑，其余兵力迅速回补小道与中门转为 1大-1小-1中-2B。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "2-1-2_passive_crossfire",
+      "name_zh": "2-1-2 放 A 大稳守平台与小道均衡阵型",
+      "counts": {
+        "A": 2,
+        "mid": 1,
+        "B": 2
+      },
+      "positions": [
+        {
+          "zone": "BombsiteA",
+          "role": "A 平台/鹅位主防，配合小道队友交叉锁死 A 过点与斜坡"
+        },
+        {
+          "zone": "ShortStairs",
+          "role": "CS2 警家箱堆单人速上小道近点，铺小道火+烟卡死小道推进"
+        },
+        {
+          "zone": "MidDoors",
+          "role": "中门主狙，架下暗道出口或随时回退警家看 A 过点"
+        },
+        {
+          "zone": "Hole",
+          "role": "B 辅防（狗洞/B门外），既可帮中门补枪又能第一时间接应 B 点"
+        },
+        {
+          "zone": "BombsiteB",
+          "role": "B 后平台/大箱主锚"
+        }
+      ],
+      "when": "CT 出生身位整体偏 B、无把握抢赢 A 大拐角，或半起/经济吃紧需保枪线完整时",
+      "notes": "放弃 A 大后切忌单人在 A 车白给，应把决战线收回到 A 平台+小道+警家桥洞的三向交叉。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "1-2-2_catwalk_mid_trap",
+      "name_zh": "1-2-2 小道前顶配合中门双人锁中阵型",
+      "counts": {
+        "A": 1,
+        "mid": 2,
+        "B": 2
+      },
+      "positions": [
+        {
+          "zone": "BombsiteA",
+          "role": "A 平台/大坑单人远点侦察"
+        },
+        {
+          "zone": "Catwalk",
+          "role": "利用警家自助箱快速抢占小道中段，反清出暗道的 T"
+        },
+        {
+          "zone": "MidDoors",
+          "role": "中门狙击/步枪与小道形成上下夹角锁死中路"
+        },
+        {
+          "zone": "LowerTunnel",
+          "role": "前压暗道或卡 B 门随时夹击中路背身"
+        },
+        {
+          "zone": "BombsiteB",
+          "role": "B 包点单锚看守 B 洞上层"
+        }
+      ],
+      "when": "针对频繁打 Xbox 烟控小道或偏爱『中路夹 B』的 T 方",
+      "notes": "CS2 自助上小道改动使这套战术无需耗费第二人垫脚，隐蔽性与成型速度大幅提升。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    }
+  ],
+  "t_defaults": [
+    {
+      "id": "default_2_2_1_long_and_xbox",
+      "name_zh": "2-2-1 抢 A 大协同中路 Xbox 控图默认",
+      "description": "最佳东侧身位 2~3 人借高闪与拐角烟强抢 A 门与蓝箱，同时中路投掷 Xbox 烟由 2 人进入下层暗道控制小道入口，最后 1 人在 B 洞外架防 B 洞前压。",
+      "early_zones": [
+        "OutsideLong",
+        "LongDoors",
+        "Blue",
+        "LowerTunnel",
+        "Catwalk",
+        "OutsideTunnel"
+      ],
+      "utility": [
+        "dust2_xbox_smoke",
+        "dust2_long_corner_smoke"
+      ],
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "default_tunnel_mid_lurk",
+      "name_zh": "1-3-1 暗道控中压迫中门默认",
+      "description": "放弃开局在 A 门硬拼，A 门外只留 1 人架前顶，主力 3 人占领 B 一层与下层暗道，用中门烟和高爆压制中门 CT，迫使 A/B 两翼回缩协防中路。",
+      "early_zones": [
+        "OutsideLong",
+        "UpperTunnel",
+        "TunnelStairs",
+        "LowerTunnel",
+        "Middle"
+      ],
+      "utility": [
+        "dust2_xbox_smoke",
+        "dust2_mid_doors_smoke"
+      ],
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    }
+  ],
+  "executes": [
+    {
+      "id": "a_split_long_and_short",
+      "site": "A",
+      "name_zh": "A 大道协同 A 小道经典双路夹击",
+      "kind": "split",
+      "entry_zones": [
+        "LongA",
+        "UnderA",
+        "ARamp",
+        "Catwalk",
+        "ShortStairs",
+        "ExtendedA"
+      ],
+      "utility": [
+        "dust2_xbox_smoke",
+        "dust2_a_cross_smoke",
+        "dust2_car_a_molly"
+      ],
+      "flashes_mollies_text": "A 大投过点烟封锁警家桥洞视线并烧 A 车，小道部队越过楼梯烧鹅位/平台箱，两路高闪同步出击将 A 平台守军夹在中间。",
+      "typical_time_s": [
+        32,
+        72
+      ],
+      "description": "Dust2 破 A 成功率最高的黄金战术：小道封死平台掩体后侧面，A 大封过点并占领大坑确保下包后立于不败之地。",
+      "counter": "CT 必须提前在 A 大或小道择一主动反清破局，切忌两人被动缩在 A 平台坐等被两面合围。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "a_execute_short_catwalk",
+      "site": "A",
+      "name_zh": "A 小道单路爆弹上平台",
+      "kind": "execute",
+      "entry_zones": [
+        "Catwalk",
+        "ShortStairs",
+        "ExtendedA"
+      ],
+      "utility": [
+        "dust2_xbox_smoke",
+        "dust2_a_cross_smoke"
+      ],
+      "flashes_mollies_text": "小道楼梯口给平台近点自保烟（防 A 大/警家远架），燃烧弹清鹅位与平台默认箱，连丢两颗过顶背闪强占 A 平台。",
+      "typical_time_s": [
+        28,
+        65
+      ],
+      "description": "当 CT 3 人重防大坑导致 A 大难以突破时，全员借 Xbox 烟速转小道直接端掉单人防守的 A 平台。",
+      "counter": "CT 大坑队员不急于回爬斜坡，等警家队友到位后利用大坑远程枪线锁死小道守包位。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "a_rush_long_spawn_based",
+      "site": "A",
+      "name_zh": "按最佳出生身位全员抢 A 大快攻",
+      "kind": "rush",
+      "entry_zones": [
+        "OutsideLong",
+        "LongDoors",
+        "Blue",
+        "LongA"
+      ],
+      "utility": [
+        "dust2_long_corner_smoke",
+        "dust2_a_cross_smoke"
+      ],
+      "flashes_mollies_text": "2~3 颗连续 A 门上空高闪护送前两名最佳身位队员抢占蓝箱与大坑，不停留直接封过点烟烧 A 车平推上斜坡。",
+      "typical_time_s": [
+        12,
+        26
+      ],
+      "description": "当 T 获得 2 个以上极佳东侧出生位时直接以多打少碾压 CT A 大前顶组，顺势一鼓作气占领 A 点。",
+      "counter": "CT 若发现身位落后切勿强冲拐角，直接给 A 门深烟退回过点/平台保人数。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "b_split_mid_to_b",
+      "site": "B",
+      "name_zh": "中路出中门夹击 B 区 (Mid-to-B Split)",
+      "kind": "split",
+      "entry_zones": [
+        "Middle",
+        "MidDoors",
+        "BDoors",
+        "Hole",
+        "UpperTunnel"
+      ],
+      "utility": [
+        "dust2_xbox_smoke",
+        "dust2_mid_to_b_ct_smoke",
+        "dust2_mid_doors_flash"
+      ],
+      "flashes_mollies_text": "封死警家桥洞口烟（CT Spawn 烟），两颗中门后瞬爆闪送中路主力冲出中门直扑狗洞与 B 门，B 一层潜伏队员听中门交火同步冲出洞口。",
+      "typical_time_s": [
+        30,
+        68
+      ],
+      "description": "Dust2 攻克 B 点最致命的职业套路：用一颗警家烟把 A 区 2~3 名 CT 完全挡在桥洞另一侧，瞬间在 B 点形成 5 打 2 局部围剿。",
+      "counter": "CT 警家/小道队员用高爆炸开警家烟或提前站桥洞前侧交叉；B 主锚果断前压 B 洞先换掉洞内夹击组再回头接 B 门。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "b_execute_upper_tunnels",
+      "site": "B",
+      "name_zh": "B 一层封门窗标准爆弹",
+      "kind": "execute",
+      "entry_zones": [
+        "UpperTunnel"
+      ],
+      "utility": [
+        "dust2_b_doors_smoke",
+        "dust2_b_window_smoke"
+      ],
+      "flashes_mollies_text": "在 B 洞外或洞内投掷 B 门烟与狗洞烟隔绝回防，火烧 B 车或大箱后，高闪弹出洞口清扫西墙死角与后平台。",
+      "typical_time_s": [
+        32,
+        75
+      ],
+      "description": "用门窗双烟把 B 点封闭成独立斗兽场，适合读准 CT 仅单人守 B 或中门已无兵力协防时执行。",
+      "counter": "CT B 主锚开局留好洞口烟+火，听见爆弹立即丢洞口火切割第一人与补枪队友。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "b_rush_tunnels",
+      "site": "B",
+      "name_zh": "B 一层通道五人极限快攻",
+      "kind": "rush",
+      "entry_zones": [
+        "TRamp",
+        "OutsideTunnel",
+        "UpperTunnel"
+      ],
+      "utility": [
+        "dust2_b_doors_smoke"
+      ],
+      "flashes_mollies_text": "西侧最佳出生位持刀直奔 B 洞，第一人带灭火烟直接出洞口先搜 B 车与死角，第二人连丢两颗出洞背闪并顺手封 B 门。",
+      "typical_time_s": [
+        11,
+        21
+      ],
+      "description": "利用西侧出生位在 +13.7s 即冲出 B 洞口，专门惩罚 CT 开局 3-1-1 重抢 A 大留单人守 B 的空档。",
+      "counter": "CT B 单锚第一身位先丢洞口火再退后平台大箱后打闪拖延。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    }
+  ],
+  "fakes": [
+    {
+      "id": "fake_mid_to_b_smoke_hit_short_a",
+      "name_zh": "封警家烟佯装中路夹 B 实转小道上 A",
+      "fake_site": "B",
+      "real_site": "A",
+      "signals": "中路投出警家桥洞烟与出中门闪光吸引小道及 A 平台 CT 跳下警家回援 B，而暗道主力并未出中门，反而借警家烟掩护全员静步摸上 A 小道占领空虚的 A 平台。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only",
+      "note": "练习假设，未统计职业队使用频率。"
+    },
+    {
+      "id": "fake_long_pressure_hit_b",
+      "name_zh": "A 大过点烟假打牵制转 B 洞提速",
+      "fake_site": "A",
+      "real_site": "B",
+      "signals": "单名断后手在 A 大投掷过点烟+平台闪制造攻 A 声势把中门 CT 吸往警家，暗道与 B 一层 4 人立即冲破单锚 B 点。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only",
+      "note": "练习假设，未统计职业队使用频率。"
+    }
+  ],
+  "mid_round": [
+    {
+      "id": "long_control_pivot_via_spawn_or_cat",
+      "name_zh": "拿下 A 大后反撤转小道/中路夹 B",
+      "trigger": "T 方在开局拼抢中占领 A 大，但发现 CT 已在小道+平台摆好双狙/重兵交叉",
+      "description": "留 1 名狙击手或步枪手在大坑持续架过点给压力，主力 3~4 人迅速经 A 门退回中路转小道夹 A 或直接打中路夹 B。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "ct_self_boost_catwalk_flank",
+      "name_zh": "CT 借警家自助箱悄然反摸小道抄后",
+      "trigger": "中期中路与小道静默超过 15 秒，且 A 大与 B 洞均未见大部队",
+      "description": "警家或 A 平台队员利用 CS2 自助箱单人静步摸上小道推至 Xbox，从背后瓦解集结在暗道准备夹 B 的 T 阵型。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    }
+  ],
+  "retakes": [
+    {
+      "id": "retake_a_short_and_long_or_ramp",
+      "site": "A",
+      "name_zh": "A 区小道+警家斜坡同步回防（严防大坑）",
+      "entry_zones": [
+        "Catwalk",
+        "ShortStairs",
+        "ExtendedA",
+        "CTSpawn",
+        "UnderA"
+      ],
+      "utility_text": "若 T 已占领大坑并下出大坑包，回防难度剧增：必须用烟封死 A 大斜坡口隔绝大坑远射，再由小道与电梯位用火雷清空鹅位和平台箱强拆；若无烟封大坑且人数劣势应果断保枪。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "retake_b_window_doors_pincer",
+      "site": "B",
+      "name_zh": "B 区狗洞+B 门同步闪光破点回防",
+      "entry_zones": [
+        "Hole",
+        "BDoors",
+        "UpperTunnel"
+      ],
+      "utility_text": "Dust2 的 B 点是职业赛最难回防的包点之一：先落 B 洞口烟切断洞内阴人，警家外投过墙高闪致盲后平台与大箱，狗洞与 B 门必须卡同一秒同出。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    }
+  ],
+  "post_plant": [
+    {
+      "id": "post_plant_a_long_pit_dominance",
+      "site": "A",
+      "name_zh": "A 区下 A 大开放包退守大坑+小道交叉",
+      "positions": [
+        "Pit",
+        "LongA",
+        "Catwalk",
+        "Goose"
+      ],
+      "utility_text": "只要控有 A 大，务必下面向大坑的边缘开放包（Open for Long）：大坑狙击/步枪只需在听到拆包声或过点烟散时露头点射，小道队友卡侧翼不主动送首杀。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "post_plant_b_tunnel_backplat_cross",
+      "site": "B",
+      "name_zh": "B 区后平台+大箱+B 洞三点交叉守包",
+      "positions": [
+        "BombsiteB",
+        "CarB",
+        "Closet",
+        "UpperTunnel"
+      ],
+      "utility_text": "留烟续封 B 门或狗洞其一，将 CT 回防强行压缩为单通道进点，B 洞口与后平台形成零死角补枪。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    }
+  ],
+  "timings": [
+    {
+      "id": "ct_vs_t_long_doors_race",
+      "side": "T",
+      "from": "TSpawn",
+      "to": "LongDoors",
+      "seconds": 6.0,
+      "basis": "estimate",
+      "note": "复盘定位参考秒数，未附可复核的原始测时样本。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "t_vs_ct_b_rush_race",
+      "side": "T",
+      "from": "TSpawn",
+      "to": "BombsiteB",
+      "seconds": 13.75,
+      "basis": "estimate",
+      "note": "复盘定位参考秒数，未附可复核的原始测时样本。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "ct_fast_lower_tunnel_and_catwalk",
+      "side": "CT",
+      "from": "CTSpawn",
+      "to": "Catwalk",
+      "seconds": 8.25,
+      "basis": "estimate",
+      "note": "复盘定位参考秒数，未附可复核的原始测时样本。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "ct_rotate_a_to_b_via_ct_spawn",
+      "side": "CT",
+      "from": "BombsiteA",
+      "to": "BombsiteB",
+      "seconds": 9.5,
+      "basis": "estimate",
+      "note": "复盘定位参考秒数，未附可复核的原始测时样本。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only"
+    }
+  ],
+  "economy": [
+    {
+      "id": "double_awp_dust2_economy",
+      "name_zh": "Dust2 经典的狙击枪经济优先级与双狙体系",
+      "description": "开阔长视距使 AWP 在中门、A 大、大坑与小道平台统治力极强；双方经济充裕时普遍构建双狙体系，反之残局保下 AWP 的经济权重高于普通步枪。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only",
+      "note": "练习假设，未统计职业队使用频率。"
+    },
+    {
+      "id": "b_retake_low_ev_early_save",
+      "name_zh": "B 点失守后的高保枪倾向",
+      "description": "B 包点仅靠狗洞与 B 门两条极窄入口回防，若 T 存活 3 人以上且已封住门窗，职业 CT 极少在人数持平或劣势时硬闯送枪。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only",
+      "note": "练习假设，未统计职业队使用频率。"
+    }
+  ],
+  "standard_utility": [
+    {
+      "id": "dust2_xbox_smoke",
+      "type": "smokegrenade",
+      "side": "T",
+      "site": "mid",
+      "name_zh": "中路 Xbox 过点烟",
+      "en": "Xbox smoke",
+      "target_zone": "Xbox",
+      "landing_hint": "中路 Xbox 方箱顶面或正前侧（参考坐标 [-290, 1413, -26]）",
+      "thrown_from_zones": [
+        "TSpawn",
+        "TopofMid",
+        "OutsideLong",
+        "LowerTunnel"
+      ],
+      "purpose": "遮挡中门狙击看暗道出口与小道过点的视线，是 T 上小道控图的起手式",
+      "phase": "default",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "dust2_mid_doors_smoke",
+      "type": "smokegrenade",
+      "side": "T",
+      "site": "mid",
+      "name_zh": "中门封锁烟",
+      "en": "Mid Doors smoke",
+      "target_zone": "MidDoors",
+      "landing_hint": "中路双门门缝正中（参考坐标全图第一高频烟聚类 [-430, 1625, -85]，22 次命中）",
+      "thrown_from_zones": [
+        "TopofMid",
+        "Middle",
+        "LowerTunnel",
+        "Catwalk"
+      ],
+      "purpose": "彻底封死中门狙击手视野，用于推进中路下段或准备出中门夹 B",
+      "phase": "default",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "dust2_mid_to_b_ct_smoke",
+      "type": "smokegrenade",
+      "side": "T",
+      "site": "B",
+      "name_zh": "中路夹 B 封警家桥洞烟",
+      "en": "Mid-to-B CT Spawn smoke",
+      "target_zone": "CTSpawn",
+      "landing_hint": "中门后连接警家桥洞西口（参考坐标聚类 [-161, 2206, -82]，10 次命中）",
+      "thrown_from_zones": [
+        "Middle",
+        "Xbox",
+        "LowerTunnel",
+        "MidDoors"
+      ],
+      "purpose": "中路夹 B 灵魂道具，切断警家桥洞及小道下方对出中门队伍的侧射",
+      "phase": "execute",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "dust2_ct_long_doors_smoke",
+      "type": "smokegrenade",
+      "side": "CT",
+      "site": "A",
+      "name_zh": "CT 防守封 A 门深烟",
+      "en": "CT Long Doors choke smoke",
+      "target_zone": "LongDoors",
+      "landing_hint": "A 门双门出口内侧（参考坐标聚类 [559, 653, 3]，19 次命中）",
+      "thrown_from_zones": [
+        "LongA",
+        "CarA",
+        "UnderA",
+        "CTSpawn"
+      ],
+      "purpose": "CT 抢下 A 大后锁死 A 门出口，解放队友回防小道与中路",
+      "phase": "ct_setup",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "dust2_long_corner_smoke",
+      "type": "smokegrenade",
+      "side": "T",
+      "site": "A",
+      "name_zh": "A 大拐角封锁烟",
+      "en": "Long Corner smoke",
+      "target_zone": "LongA",
+      "landing_hint": "A 大道拐角墙边（参考坐标 [1306, 1153, -3]）",
+      "thrown_from_zones": [
+        "OutsideLong",
+        "TSpawn",
+        "LongDoors"
+      ],
+      "purpose": "开局远投封住 CT 在拐角架 A 门的大狙，掩护 T 先锋安全出 A 门抢蓝箱与大坑",
+      "phase": "default",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "dust2_long_doors_molly",
+      "type": "fire",
+      "side": "CT",
+      "site": "A",
+      "name_zh": "CT A 门/蓝箱前拦路火",
+      "en": "CT Long Doors choke incendiary",
+      "target_zone": "LongDoors",
+      "landing_hint": "A 门出口与蓝箱前地面（参考坐标聚类 [639, 1032, 3]，6 次命中）",
+      "thrown_from_zones": [
+        "LongA",
+        "OutsideLong",
+        "LongDoors"
+      ],
+      "purpose": "开局灼烧冲出 A 门抢蓝箱的 T 第一身位，为己方大狙落位拐角争取时间",
+      "phase": "ct_setup",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "dust2_mid_doors_flash",
+      "type": "flashbang",
+      "side": "T",
+      "site": "mid",
+      "name_zh": "出中门瞬爆反清闪",
+      "en": "Mid Doors pop flash",
+      "target_zone": "MidDoors",
+      "landing_hint": "中门门后紧贴门框爆开（参考坐标闪光聚类 [-471, 1754, -99]，9 次命中）",
+      "thrown_from_zones": [
+        "LowerTunnel",
+        "Middle",
+        "Catwalk"
+      ],
+      "purpose": "致盲中门后与 B 门外架枪的 CT，掩护中路夹 B 部队冲出中门",
+      "phase": "execute",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "dust2_a_cross_smoke",
+      "type": "smokegrenade",
+      "side": "T",
+      "site": "A",
+      "name_zh": "A 大过点烟",
+      "en": "A Cross smoke",
+      "target_zone": "UnderA",
+      "landing_hint": "警家出口与 A 过点之间（参考坐标 [588, 2317, 2]）",
+      "thrown_from_zones": [
+        "LongA",
+        "Pit",
+        "Blue"
+      ],
+      "purpose": "遮蔽警家与电梯位下方的交叉火力，掩护 A 大部队跨过过点推进 A 斜坡",
+      "phase": "execute",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "dust2_car_a_molly",
+      "type": "fire",
+      "side": "T",
+      "site": "A",
+      "name_zh": "A 车清角燃烧弹",
+      "en": "A Car molotov",
+      "target_zone": "CarA",
+      "landing_hint": "A 大北端报废轿车掩体区（参考坐标 [1707, 2170, 4]）",
+      "thrown_from_zones": [
+        "LongA",
+        "Catwalk",
+        "ShortStairs"
+      ],
+      "purpose": "烧出躲在 A 车后偷过点侧身的 CT，与 A 过点烟同步投掷",
+      "phase": "execute",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "dust2_short_choke_smoke",
+      "type": "smokegrenade",
+      "side": "CT",
+      "site": "A",
+      "name_zh": "CT A 小道楼梯封口烟",
+      "en": "CT Short Stairs choke smoke",
+      "target_zone": "ShortStairs",
+      "landing_hint": "小道上楼梯转角顶端（参考坐标 [377, 1917, 98]）",
+      "thrown_from_zones": [
+        "BombsiteA",
+        "ExtendedA",
+        "UnderA",
+        "Catwalk"
+      ],
+      "purpose": "封锁 A 小道出点视野，阻止 T 轻易登上 A 延伸平台",
+      "phase": "ct_setup",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "dust2_short_molly",
+      "type": "fire",
+      "side": "CT",
+      "site": "A",
+      "name_zh": "CT A 小道拦路燃烧弹",
+      "en": "CT Short Stairs incendiary",
+      "target_zone": "ShortStairs",
+      "landing_hint": "A 小道楼梯出口地面（参考坐标聚类 [434, 1948, 112]，10 次命中）",
+      "thrown_from_zones": [
+        "BombsiteA",
+        "ExtendedA",
+        "UnderA",
+        "CTSpawn"
+      ],
+      "purpose": "打断 A 小道提速或 A 大小夹击的同步时机",
+      "phase": "ct_setup",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "dust2_ct_b_tunnel_smoke",
+      "type": "smokegrenade",
+      "side": "CT",
+      "site": "B",
+      "name_zh": "CT 防守封 B 一层洞口烟",
+      "en": "CT Upper Tunnel choke smoke",
+      "target_zone": "UpperTunnel",
+      "landing_hint": "B 一层通道迈入 B 包点的窄门内（参考坐标聚类 [-1988, 1570, 34]，10 次命中）",
+      "thrown_from_zones": [
+        "BombsiteB",
+        "BDoors",
+        "MidDoors"
+      ],
+      "purpose": "B 主锚开局及残局回防必备烟，封死 B 洞出口迫使 T 混烟暴露全身",
+      "phase": "ct_setup",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "dust2_b_doors_smoke",
+      "type": "smokegrenade",
+      "side": "T",
+      "site": "B",
+      "name_zh": "B 门封锁烟",
+      "en": "B Doors smoke",
+      "target_zone": "BDoors",
+      "landing_hint": "B 大门门框正中（参考坐标 [-1305, 2205, 4]）",
+      "thrown_from_zones": [
+        "UpperTunnel",
+        "OutsideTunnel",
+        "MidDoors"
+      ],
+      "purpose": "B 一层爆弹时切断门外与警家回防视线",
+      "phase": "execute",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "dust2_b_window_smoke",
+      "type": "smokegrenade",
+      "side": "T",
+      "site": "B",
+      "name_zh": "B 狗洞/窗口烟",
+      "en": "B Window smoke",
+      "target_zone": "Hole",
+      "landing_hint": "B 东墙狗洞高台缺口上（参考坐标 [-1370, 2661, 127]）",
+      "thrown_from_zones": [
+        "UpperTunnel",
+        "OutsideTunnel",
+        "TSpawn"
+      ],
+      "purpose": "与 B 门烟配合彻底封死 B 包点东侧两个回防架枪口",
+      "phase": "execute",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    }
+  ],
+  "review_prompt_zh": "分别标记 A 大、中路、B 洞首次接触。若 B 洞提速，核对洞口烟闪的起爆与第一人出洞的先后。",
+  "source_scope_zh": "所列资料用于核对地图报点、道具类型和战术背景。具体阵型、路线、参数、坐标及计时是项目整理的示例，未逐条向原作者求证。"
+}

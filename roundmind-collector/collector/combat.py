@@ -1,7 +1,7 @@
 """Observed combat evidence and match, team, and player summaries."""
 import math
-from itertools import combinations
 from collections import defaultdict
+from itertools import combinations
 from statistics import median
 
 from .demo import GUNS
@@ -40,8 +40,10 @@ def _position_evidence(kill, states, roster):
     position = kill.get('victim_position')
     if states is None or not position:
         return {'status': 'unknown'}
+    v_side = kill['victim_side']
+    v_id = kill['victim_id']
     teammates = {state[0]: state for state in states
-                 if state[1] == kill['victim_side'] and state[0] != kill['victim_id']}
+                 if state[1] == v_side and state[0] != v_id}
     candidates = [
         (math.dist(position, state[3:6]), pid, state[5] - position[2])
         for pid, state in teammates.items() if state[2] and None not in state[3:6]
@@ -49,7 +51,7 @@ def _position_evidence(kill, states, roster):
     if candidates:
         distance, pid, height = min(candidates)
         return {'status': 'sampled', 'player_id': pid, 'distance': distance, 'height': height}
-    expected = {pid for pid, side in roster.items() if side == kill['victim_side'] and pid != kill['victim_id']}
+    expected = {pid for pid, side in roster.items() if side == v_side and pid != v_id}
     if len(expected) >= 4 and expected <= teammates.keys() and all(not state[2] for state in teammates.values()):
         return {'status': 'none_alive'}
     return {'status': 'unknown'}
@@ -59,49 +61,97 @@ def round_context(rnd, snapshots, team_by_side, side=None, team=None, player=Non
     """Build sampled opening shapes and first observed 1vX per side."""
     roster = rnd['players']
     shapes, clutches = [], []
+    live_states = snapshots.get(rnd['live_tick'], ())
+    pending_clutch_factions = []
+
     for faction in TEAM_SIDES:
         if (side and side != faction) or (team and team_by_side.get(faction) != team):
             continue
         own = {pid for pid, current in roster.items() if current == faction}
-        opening = {state[0]: state[3:6] for state in snapshots.get(rnd['live_tick'], [])
+        opening = {state[0]: state[3:6] for state in live_states
                    if state[1] == faction and state[2] and None not in state[3:6]}
         distances = [math.dist(a, b) for a, b in combinations(opening.values(), 2)]
         shapes.append({'round': rnd['number'], 'tick': rnd['live_tick'], 'side': faction,
                        'players': opening, 'expected': len(own),
                        'spread': max(distances) if len(own) == 5 and opening.keys() == own else None})
         # A complete matching roster is required to distinguish a dead player from a missing sample.
-        if len(roster) != 10 or len(own) != 5:
-            continue
-        for tick, states in sorted(snapshots.items()):
+        if len(roster) == 10 and len(own) == 5:
+            pending_clutch_factions.append(faction)
+
+    if pending_clutch_factions and snapshots:
+        ordered_snapshots = sorted(snapshots.items())
+        found_by_faction = {}
+        remaining = set(pending_clutch_factions)
+        for tick, states in ordered_snapshots:
+            if len(states) < 10:
+                continue
+            # Quick alive count precheck avoids allocating dict/lists on 95%+ of ticks
+            t_alive = 0
+            ct_alive = 0
+            for s in states:
+                if s[2]:
+                    if s[1] == 'T':
+                        t_alive += 1
+                    elif s[1] == 'CT':
+                        ct_alive += 1
+            if not (('T' in remaining and t_alive == 1 and ct_alive > 0)
+                    or ('CT' in remaining and ct_alive == 1 and t_alive > 0)):
+                continue
             if {state[0]: state[1] for state in states} != roster:
                 continue
             living = [state for state in states if state[2]]
-            allies = [state for state in living if state[1] == faction]
-            opponents = [state[0] for state in living if state[1] != faction]
-            if len(allies) == 1 and opponents:
-                lone = allies[0]
-                if player is None or player == lone[0]:
-                    clutches.append({'round': rnd['number'], 'tick': tick, 'player': lone[0],
-                                     'side': faction, 'opponents': opponents, 'hp': lone[8],
-                                     'position': lone[3:6], 'weapon': lone[9],
-                                     'won': rnd['winner_side'] == faction})
+            for faction in list(remaining):
+                allies = [state for state in living if state[1] == faction]
+                opponents = [state[0] for state in living if state[1] != faction]
+                if len(allies) == 1 and opponents:
+                    lone = allies[0]
+                    if player is None or player == lone[0]:
+                        found_by_faction[faction] = {
+                            'round': rnd['number'], 'tick': tick, 'player': lone[0],
+                            'side': faction, 'opponents': opponents, 'hp': lone[8],
+                            'position': lone[3:6], 'weapon': lone[9],
+                            'won': rnd['winner_side'] == faction,
+                        }
+                    remaining.discard(faction)
+            if not remaining:
                 break
+        for faction in pending_clutch_factions:
+            if faction in found_by_faction:
+                clutches.append(found_by_faction[faction])
+
     return shapes, clutches
 
 
-def _kill_evidence(kill, enemy_kills, blinds, states, rnd):
+def _kill_evidence(kill, kill_index, enemy_kills, blinds, states, rnd):
     trade = None
-    if kill['actor_id'] and kill['victim_id']:
-        end = kill['tick'] + TRADE_SECONDS * TICK_RATE
-        trade = next((event for event in enemy_kills if kill['tick'] < event['tick'] <= end
-                      and event['victim_id'] == kill['actor_id'] and event['side'] == kill['victim_side']
-                      and event['actor_id'] and event['actor_id'] != kill['victim_id']), None)
+    k_actor = kill['actor_id']
+    k_victim = kill['victim_id']
+    k_tick = kill['tick']
+    if k_actor and k_victim:
+        end = k_tick + TRADE_SECONDS * TICK_RATE
+        v_side = kill['victim_side']
+        for idx in range(kill_index + 1, len(enemy_kills)):
+            event = enemy_kills[idx]
+            e_tick = event['tick']
+            if e_tick <= k_tick:
+                continue
+            if e_tick > end:
+                break
+            if (event['victim_id'] == k_actor and event['side'] == v_side
+                    and event['actor_id'] and event['actor_id'] != k_victim):
+                trade = event
+                break
     flash = None
-    if kill['weapon'] in GUNS and kill['actor_id'] and kill['victim_id']:
-        flash = next((event for event in reversed(blinds.get(kill['victim_id'], []))
-                      if event['actor_id'] and event['actor_id'] != kill['actor_id']
-                      and event['side'] == kill['side'] and event['blind_seconds'] is not None
-                      and 0 <= (kill['tick'] - event['tick']) / TICK_RATE < event['blind_seconds']), None)
+    if kill['weapon'] in GUNS and k_actor and k_victim:
+        k_side = kill['side']
+        victim_blinds = blinds.get(k_victim)
+        if victim_blinds:
+            for event in reversed(victim_blinds):
+                if (event['actor_id'] and event['actor_id'] != k_actor
+                        and event['side'] == k_side and event['blind_seconds'] is not None
+                        and 0 <= (k_tick - event['tick']) / TICK_RATE < event['blind_seconds']):
+                    flash = event
+                    break
     return {
         'kill': {**kill, 'kind': 'kills'},
         'opening': kill['id'] == rnd['opening_kill'],
@@ -142,14 +192,27 @@ def combat_report(match, archive, *, player=None, team=None, side=None, round_nu
     participants = {}
     teams = {tid: _row(tid, f'队伍 {tid}') for tid in lineups if team is None or team == tid}
     enemies = defaultdict(list)
-    for kill in sorted(match['kills'], key=lambda event: (event['tick'], event['id'])):
+    raw_kills = match['kills']
+    kills_sorted = raw_kills
+    if len(raw_kills) > 1 and any(
+        (raw_kills[i]['tick'], raw_kills[i]['id']) > (raw_kills[i + 1]['tick'], raw_kills[i + 1]['id'])
+        for i in range(len(raw_kills) - 1)
+    ):
+        kills_sorted = sorted(raw_kills, key=lambda event: (event['tick'], event['id']))
+    for kill in kills_sorted:
         if kill['enemy']:
             enemies[kill['round']].append(kill)
     blinds = defaultdict(lambda: defaultdict(list))
-    for event in sorted(match.get('utility', []), key=lambda item: item['tick']):
+    raw_utility = match.get('utility', [])
+    util_sorted = raw_utility
+    if len(raw_utility) > 1 and any(
+        raw_utility[i]['tick'] > raw_utility[i + 1]['tick'] for i in range(len(raw_utility) - 1)
+    ):
+        util_sorted = sorted(raw_utility, key=lambda item: item['tick'])
+    for event in util_sorted:
         if event['action'] == 'blind' and event['relationship'] == 'enemy':
             blinds[event['round']][event['victim_id']].append(event)
-    assists_available = any('assister_id' in kill for kill in match['kills'])
+    assists_available = any('assister_id' in kill for kill in raw_kills)
     selected_kills = [kill for rnd in rounds for kill in enemies[rnd['number']]]
     flash_assists_available = assists_available and all(k.get('flash_assist') is not None for k in selected_kills)
     wanted = {rnd['number']: None if context else
@@ -163,12 +226,16 @@ def combat_report(match, archive, *, player=None, team=None, side=None, round_nu
     purchases = defaultdict(list)
     objectives = defaultdict(list)
     if context:
+        selected_round_nums = {r['number'] for r in rounds}
         for shot in match['shots']:
-            shots_by_player[shot['round'], shot['actor_id']].append(shot)
+            if shot['round'] in selected_round_nums:
+                shots_by_player[shot['round'], shot['actor_id']].append(shot)
         for purchase in match.get('purchases', []):
-            purchases[purchase['round']].append(purchase)
+            if purchase['round'] in selected_round_nums:
+                purchases[purchase['round']].append(purchase)
         for event in match.get('c4', []):
-            objectives[event['round']].append(event)
+            if event['round'] in selected_round_nums:
+                objectives[event['round']].append(event)
 
     for rnd in rounds:
         number = rnd['number']
@@ -180,18 +247,19 @@ def combat_report(match, archive, *, player=None, team=None, side=None, round_nu
             formations.extend(shapes)
             clutches.extend(episodes)
             wallets = match.get('economy', {}).get(str(number), {})
+            plants = [event for event in objectives[number] if event['action'] == 'bomb_planted']
+            plant_tick = plants[0]['tick'] if len(plants) == 1 else None
             for faction in TEAM_SIDES:
                 if (side and side != faction) or (team and team_by_side.get(faction) != team):
                     continue
                 roster = {pid: wallets.get(pid, {}) for pid, value in rnd['players'].items() if value == faction}
                 complete = len(roster) == 5 and all(wallet.get('equipment') is not None for wallet in roster.values())
-                plants = [event for event in objectives[number] if event['action'] == 'bomb_planted']
                 economy_rounds.append({
                     'round': number, 'tick': rnd['live_tick'], 'side': faction, 'team': team_by_side.get(faction),
                     'won': rnd['winner_side'] == faction, 'players': roster,
                     'equipment': sum(wallet['equipment'] for wallet in roster.values()) if complete else None,
                     'purchases': [entry for entry in purchases[number] if entry['side'] == faction],
-                    'plant_tick': plants[0]['tick'] if len(plants) == 1 else None,
+                    'plant_tick': plant_tick,
                     'c4': [entry for entry in objectives[number]
                            if entry['side'] == faction or entry['action'] == 'bomb_exploded'],
                     'available': 'economy' in match,
@@ -232,8 +300,9 @@ def combat_report(match, archive, *, player=None, team=None, side=None, round_nu
                                   'opening_side': opening['side'] if opening else None,
                                   'opening_team': team_by_side.get(opening['side']) if opening else None,
                                   'team_by_side': team_by_side})
-        for kill in kills:
-            item = _kill_evidence(kill, kills, blinds[number], snapshots.get(kill['tick']), rnd)
+        round_blinds = blinds[number]
+        for kill_idx, kill in enumerate(kills):
+            item = _kill_evidence(kill, kill_idx, kills, round_blinds, snapshots.get(kill['tick']), rnd)
             killer, killer_side = kill['actor_id'], kill['side']
             victim, victim_side = kill['victim_id'], kill['victim_side']
             assister, assister_side = kill.get('assister_id'), kill.get('assister_side')

@@ -1,10 +1,10 @@
-# RoundMind · 选手位置与教练报告
+# RoundMind · 桌面比赛中心
 
 **师生合作，充满智慧与爱的作品**
 
 作品署名　启豪　　定理作者　Yunchao Ma
 
-本分支提供按阵营识别位置、核对经济与补枪、判断道具效果的后端接口。完整字段和解释见[教练手册](roundmind-collector/COACH.md)。
+已接入教练与战术模块。启动和打包见[桌面开发说明](roundmind-collector/README.md)，以前的工作见[十二个子项目导览](docs/archive.md)。
 
 [完整桌面版、使用说明与验收结果](https://github.com/xiqwa/roundmind/tree/opt/integrated)
 

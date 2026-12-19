@@ -21,7 +21,8 @@ class CoordinationReport {
         element('coordination').hidden = false;
         this.load();
       }
-      element('coordination-title').focus();
+      window.activatePanel?.('coordination');
+      element('coordination-title').focus({preventScroll:true});
     };
     element('coordination-team').onchange = () => this.load();
     element('coordination-kind').onchange = () => this.renderRows();
@@ -97,9 +98,9 @@ class CoordinationReport {
     this.el('coordination-totals').textContent = rows.length
       ? `${rows.length} 条候选组合，展开可查看时间顺序和原始事件。` : '当前筛选没有可配对的组合。';
     const table = this.el('coordination-rows');
-    table.replaceChildren();
+    const frag = document.createDocumentFragment();
     for (const row of rows) {
-      const tr = table.insertRow();
+      const tr = document.createElement('tr');
       tr.insertCell().textContent = `第 ${row.round} 回合 · ${row.tick}`;
       tr.insertCell().textContent = sequenceNames[row.kind];
       tr.insertCell().textContent = `${row.side} · ${row.actors.map(id => this.name(id)).join('、')}`;
@@ -126,6 +127,8 @@ class CoordinationReport {
         details.append(line);
       }
       tr.insertCell().append(details);
+      frag.append(tr);
     }
+    table.replaceChildren(frag);
   }
 }

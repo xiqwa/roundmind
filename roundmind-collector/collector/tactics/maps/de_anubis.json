@@ -1,0 +1,1149 @@
+{
+  "map": "de_anubis",
+  "name_zh": "阿努比斯",
+  "name_en": "Anubis",
+  "pool_status": "active_duty",
+  "pool_note": "2026 年 7 月 Premier S5 名单快照，入选。不同赛事请按当期规则核对。",
+  "last_reviewed": "2026-12-19",
+  "sources": [
+    {
+      "id": "callouts",
+      "title": "Anubis Callouts",
+      "publisher": "Total CS",
+      "url": "https://totalcsgo.com/callouts/anubis",
+      "covers": [
+        "callouts"
+      ]
+    },
+    {
+      "id": "utility",
+      "title": "Anubis Nades",
+      "publisher": "CSNADES",
+      "url": "https://csnades.gg/anubis",
+      "covers": [
+        "standard_utility"
+      ]
+    },
+    {
+      "id": "guide",
+      "title": "CS2 Anubis Guide: Callouts & Canal and Mid Control",
+      "publisher": "MetaBot",
+      "url": "https://metabot.gg/en/cs2/guides/cs2-anubis-guide",
+      "covers": [
+        "tactical_background"
+      ]
+    },
+    {
+      "id": "pool",
+      "title": "Cache replaces Overpass in Active Duty pool",
+      "publisher": "HLTV",
+      "url": "https://www.hltv.org/news/44984/cache-replaces-overpass-in-active-duty-pool",
+      "covers": [
+        "pool_status"
+      ]
+    }
+  ],
+  "callouts": [
+    {
+      "id": "TSpawn",
+      "zh": "T 出生区",
+      "en": "T Spawn",
+      "area": "T",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "T Start",
+        "匪家"
+      ],
+      "note": "南端出生广场，五个固定出生点均可直接投掷中窗（House）与 B 水下连接（E-Box）出生瞬爆烟。"
+    },
+    {
+      "id": "CTSpawn",
+      "zh": "CT 出生区",
+      "en": "CT Spawn",
+      "area": "CT",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "CT Start",
+        "警家"
+      ],
+      "note": "北端出生区，紧邻 B 警家大道与中窗，去 B 点极快但支援东侧 A 高台路程较远；可投水路楼梯出生瞬爆烟。"
+    },
+    {
+      "id": "BombsiteA",
+      "zh": "A 点",
+      "en": "Bombsite A",
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "A Site"
+      ],
+      "note": "东北侧包点，2026-01 改版后主石柱增加脚手架且台阶上方箱体调整，给予防守方更丰富的抗压掩体。"
+    },
+    {
+      "id": "BombsiteB",
+      "zh": "B 点",
+      "en": "Bombsite B",
+      "area": "B",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "B Site"
+      ],
+      "note": "西北侧封闭式石室包点，以中央方尖碑大柱为核心，四周衔接 B 大道门、B 水下连接、B 后点、神庙与警家路。"
+    },
+    {
+      "id": "Middle",
+      "zh": "中路",
+      "en": "Middle",
+      "area": "mid",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Top Mid",
+        "中路前庭"
+      ],
+      "note": "T 出生区北上进入石桥前的走廊与台阶区。"
+    },
+    {
+      "id": "Bridge",
+      "zh": "石桥",
+      "en": "Bridge",
+      "area": "mid",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Mid Bridge",
+        "中桥"
+      ],
+      "note": "横跨水下河道上方的中路石桥；2026-01 改版后跳入水渠的缺口移至中路双门正前方，大幅改变中路跳水节奏。"
+    },
+    {
+      "id": "MidDoors",
+      "zh": "中路双门",
+      "en": "Mid Doors",
+      "area": "mid",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Double Doors",
+        "中门"
+      ],
+      "note": "石桥北端门洞；2026-01 更新翻转了双门朝向，CT 前顶架桥或从门前直接落水抢河道更加顺手。"
+    },
+    {
+      "id": "SnipersNest",
+      "zh": "中窗",
+      "en": "House / Window",
+      "area": "mid",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Mid House",
+        "Window",
+        "中路房"
+      ],
+      "note": "中路双门后方连接警家与 A 连接的高台房间，是 CT 狙击手锁定石桥与中门的主阵地。"
+    },
+    {
+      "id": "Canal",
+      "zh": "水下河道",
+      "en": "Canal",
+      "area": "connector",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Under Bridge",
+        "水下",
+        "水渠"
+      ],
+      "note": "石桥正下方的全图核心水渠枢纽，西通 B 水下连接（E-Box），东连 A 外水路与 A 连接。"
+    },
+    {
+      "id": "Water",
+      "zh": "A 外水路",
+      "en": "Water / Boat",
+      "area": "connector",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Boat",
+        "小船",
+        "A 水"
+      ],
+      "note": "水下河道东段停泊小船的浅水区，向上衔接 A 厅入口与 A 连接楼梯，也是投掷 A 高台烟的标准落脚点。"
+    },
+    {
+      "id": "Connector",
+      "zh": "B 水下连接",
+      "en": "B Connector / E-Box",
+      "area": "connector",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "E-Box",
+        "Dark",
+        "B 黑屋",
+        "水下黑屋"
+      ],
+      "note": "连接水下河道与 B 包点侧翼的室内暗房；2026-01 更新在 E-Box 顶部增开投掷物天窗孔洞，可直接与 B 后点互掷烟火闪。"
+    },
+    {
+      "id": "Alley",
+      "zh": "T 西侧街巷",
+      "en": "Alley",
+      "area": "T",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "T Side Alley",
+        "B 外后街"
+      ],
+      "note": "T 出生区向西绕往 B 外遗迹的街巷过道。"
+    },
+    {
+      "id": "Ruins",
+      "zh": "B 外遗迹",
+      "en": "Ruins",
+      "area": "B",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "B Ruins",
+        "B 外广场"
+      ],
+      "note": "进入 B 大道前的开阔遗迹区，T 投掷 B 区爆弹烟（神庙烟、警家路烟、后点火）的集结地。"
+    },
+    {
+      "id": "OutsideLong",
+      "zh": "B 大道",
+      "en": "B Main / B Long",
+      "area": "B",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "B Main",
+        "Gate",
+        "B 长廊"
+      ],
+      "note": "B 外遗迹通入 B 包点拱门（Gate）的正面主进攻走廊。"
+    },
+    {
+      "id": "BackofB",
+      "zh": "B 后点",
+      "en": "Back of B",
+      "area": "B",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Back Site B",
+        "Ninja",
+        "B 死点"
+      ],
+      "note": "B 包点北侧靠墙凹槽掩体区，2026-01 起受 E-Box 顶部新孔洞投掷物直接覆盖。"
+    },
+    {
+      "id": "PalaceInterior",
+      "zh": "B 神庙",
+      "en": "Temple / Palace",
+      "area": "B",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "B Temple",
+        "Cave",
+        "B 侧殿"
+      ],
+      "note": "B 包点东北侧连向中路/警家的室内侧殿（职业报点常称 Temple 或 Cave），CT 协防 B 点与连接的关键支点。"
+    },
+    {
+      "id": "Street",
+      "zh": "B 警家路",
+      "en": "CT Street / B CT",
+      "area": "CT",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "B CT",
+        "CT Lane B"
+      ],
+      "note": "CT 出生区一步迈入 B 包点北侧的短街口，B 区爆弹必封烟位。"
+    },
+    {
+      "id": "Main",
+      "zh": "A 厅",
+      "en": "A Main",
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "A Main",
+        "Carpet",
+        "红毯厅"
+      ],
+      "note": "A 外水路北上踏入 A 包点的主室内门厅。"
+    },
+    {
+      "id": "Fountain",
+      "zh": "喷泉",
+      "en": "Fountain",
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "A Fountain",
+        "水池边"
+      ],
+      "note": "A 厅出口东侧与包点相连的喷泉前区，前期 CT 前顶侦察或退守第一交火点。"
+    },
+    {
+      "id": "Walkway",
+      "zh": "A 平台走道",
+      "en": "Walkway / Plateau",
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Plat",
+        "A 侧台"
+      ],
+      "note": "A 包点东侧台阶上方走道；2026-01 更新将箱体移至台阶上方走道后，CT 在此架 A 厅出口拥有更稳固的半身掩体。"
+    },
+    {
+      "id": "Heaven",
+      "zh": "A 高台",
+      "en": "A Heaven",
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Heaven",
+        "A 二楼"
+      ],
+      "note": "A 包点正北侧高台瞭望位，俯瞰整个 A 点下包区与喷泉，是 CT 狙击手防守或回防 A 点的核心制高点。"
+    },
+    {
+      "id": "AConnector",
+      "zh": "A 连接（相机房）",
+      "en": "Camera / A Connector",
+      "area": "connector",
+      "nav_place": false,
+      "parent": "BombsiteA",
+      "aliases": [
+        "Camera",
+        "A Con",
+        "相机位"
+      ],
+      "note": "连接水下河道/中窗与 A 包点西侧的通道口，A 区爆弹必须与 A 高台烟同步封死。"
+    },
+    {
+      "id": "BPillar",
+      "zh": "B 包点大柱",
+      "en": "B Pillar",
+      "area": "B",
+      "nav_place": false,
+      "parent": "BombsiteB",
+      "aliases": [
+        "Obelisk",
+        "大柱后"
+      ],
+      "note": "B 包点正中央巨大方尖碑石柱，主 B 防守队员绕柱拉扯与 T 下包藏身的核心掩体。"
+    },
+    {
+      "id": "APillar",
+      "zh": "A 脚手架主柱",
+      "en": "A Pillar / Scaffold",
+      "area": "A",
+      "nav_place": false,
+      "parent": "BombsiteA",
+      "aliases": [
+        "Scaffold",
+        "A 大柱"
+      ],
+      "note": "A 包点核心主柱，2026-01 更新增设木质脚手架结构，带来新的高低差非预瞄架点与绕柱残局博弈。"
+    }
+  ],
+  "ct_setups": [
+    {
+      "id": "2a_1mid_2b_standard",
+      "name_zh": "2A-1中路-2B 均衡控图标准阵型",
+      "counts": {
+        "A": 2,
+        "mid": 1,
+        "B": 2
+      },
+      "positions": [
+        {
+          "zone": "Walkway",
+          "role": "A 平台新箱位或喷泉前点拿 A 厅信息，投火拖延快攻"
+        },
+        {
+          "zone": "Heaven",
+          "role": "A 高台/相机房补枪锚点，必要时前看 A 外水路"
+        },
+        {
+          "zone": "MidDoors",
+          "role": "中路双门/中窗主控，利用 2026 翻转双门优势架石桥或跳水抢河道"
+        },
+        {
+          "zone": "Connector",
+          "role": "B 水下连接（E-Box）看管水下河道，并可经顶部新孔洞向 B 点支援道具"
+        },
+        {
+          "zone": "BPillar",
+          "role": "B 包点大柱/B 后点主防，压制 B 大道门入口"
+        }
+      ],
+      "when": "全起长枪局最稳健的默认配置",
+      "notes": "由于警家偏 B，A 区两名队员在未确认 B 大道重兵前绝不轻易抽走；B 水下连接队员是全图防线腰眼，一旦阵亡必须立刻有人补防相机房与神庙。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "1a_2canal_2b_water_crunch",
+      "name_zh": "1A-2中水-2B 开局利用新双门落水抢河道阵型",
+      "counts": {
+        "A": 1,
+        "mid": 2,
+        "B": 2
+      },
+      "positions": [
+        {
+          "zone": "Heaven",
+          "role": "A 区单人退守高台/脚手架后，开局出生位先投 A 外水路楼梯瞬爆烟"
+        },
+        {
+          "zone": "Canal",
+          "role": "借翻转后的中路双门前缺口快速跳入水下河道，吃中窗高闪反清抢水 T"
+        },
+        {
+          "zone": "SnipersNest",
+          "role": "中窗/石桥上方打高空反清闪并架死中路石桥过点"
+        },
+        {
+          "zone": "Connector",
+          "role": "从 B 水下连接同步拉出河道形成水下双人交叉火力"
+        },
+        {
+          "zone": "BombsiteB",
+          "role": "单人带满火烟镇守 B 大道拱门"
+        }
+      ],
+      "when": "2026-01 改版后高频主动战术，针对习惯开局干拉下水控河道的 T 方",
+      "notes": "改版把石桥跳水口移到双门正前方后，CT 落水时机大幅提前且不再全身暴露给中路远端架枪，抢下水下河道即可彻底锁死 T 的中路夹击空间。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "1a_1mid_3b_ebox_heavy",
+      "name_zh": "1A-1中窗-3B 重防 B 区与 E-Box 天窗联动阵型",
+      "counts": {
+        "A": 1,
+        "mid": 1,
+        "B": 3
+      },
+      "positions": [
+        {
+          "zone": "OutsideLong",
+          "role": "开局前压 B 大道门槛丢深火并听遗迹集结脚步"
+        },
+        {
+          "zone": "BackofB",
+          "role": "B 后点抗压架枪，吃 E-Box 队友天窗反清闪拉出刷屏"
+        },
+        {
+          "zone": "Connector",
+          "role": "驻守 E-Box 兼顾水下，T 爆弹进 B 时透过顶部新孔洞往包点/门口补烟与瞬爆闪"
+        },
+        {
+          "zone": "SnipersNest",
+          "role": "中窗狙击手兼顾看中桥与回补 A 连接（相机房）"
+        },
+        {
+          "zone": "APillar",
+          "role": "A 点单人利用脚手架主柱与平台新掩体拖时间保命等回防"
+        }
+      ],
+      "when": "预判对手强起/长枪重打 B 区，或己方狙击手可独立看住中路与相机房时",
+      "notes": "充分利用 2026-01 新增的 E-Box 顶部孔洞与 A 点强化掩体，让 A 单人更好存活的同时把 B 区打造成高伤绞肉机。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    }
+  ],
+  "t_defaults": [
+    {
+      "id": "canal_water_take_default",
+      "name_zh": "出生瞬爆封连接+中窗烟抢占水下河道默认",
+      "description": "开局由 T 出生区投出 B 水下连接（E-Box）瞬爆烟与中窗烟，2~3 人配合水下反清闪迅速占领水下河道与 A 外水路；同时 B 外遗迹留 1 人卡防 B 大道前顶，把 CT 防线切裂为孤立的 A、B 两半。",
+      "early_zones": [
+        "Middle",
+        "Canal",
+        "Water",
+        "Ruins"
+      ],
+      "utility": [
+        "anubis_t_insta_bcon_smoke",
+        "anubis_t_insta_window_smoke",
+        "anubis_t_canal_flash"
+      ],
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "mid_bridge_to_camera_default",
+      "name_zh": "石桥强控中门压迫中窗/相机房默认",
+      "description": "针对 2026 翻转后的中路双门，T 先用火烧双门后侧并封中窗烟，步枪手推进石桥占住双门，既可从双门前缺口俯控水下河道，也可进一步挤压相机房打开夹 A 缺口。",
+      "early_zones": [
+        "Middle",
+        "Bridge",
+        "Water"
+      ],
+      "utility": [
+        "anubis_t_insta_window_smoke",
+        "anubis_t_canal_flash"
+      ],
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "spread_anti_aggression_default",
+      "name_zh": "1-3-1 慢控防抢水与防前顶默认",
+      "description": "开局不急于盲冲下水撞 CT 水路瞬爆烟套餐，而是在中路台阶、A 外水路楼梯上口与 B 遗迹三线架枪，等第 15 秒 CT 开局烟火消散后再二次交道具接管河道。",
+      "early_zones": [
+        "Middle",
+        "Alley",
+        "Ruins",
+        "Water"
+      ],
+      "utility": [
+        "anubis_t_insta_window_smoke"
+      ],
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    }
+  ],
+  "executes": [
+    {
+      "id": "B_split_long_ebox",
+      "site": "B",
+      "name_zh": "B 大道 + 水下连接（E-Box）双路夹击 B 区",
+      "kind": "split",
+      "entry_zones": [
+        "OutsideLong",
+        "Canal",
+        "Connector"
+      ],
+      "utility": [
+        "anubis_t_b_temple_smoke",
+        "anubis_t_b_ct_street_smoke",
+        "anubis_t_b_ebox_hole_smoke_or_molly"
+      ],
+      "flashes_mollies_text": "遗迹分队同步封死 B 神庙烟与 B 警家路烟并打高闪推进 B 大道；水下分队攻入 E-Box 后透过 2026 新增顶部孔洞精准烧掉 B 后点死角，两路前后合围大柱防守 CT。",
+      "typical_time_s": [
+        35,
+        70
+      ],
+      "description": "Anubis 最具统治力的中期杀招；E-Box 新天窗孔洞让连接分队无需露身就能烧清 B 后点，彻底瓦解大柱与后点的交叉架枪。",
+      "counter": "CT 必须提前在 E-Box 内摆双人或用燃烧弹死守连接入口，一旦 E-Box 失守，包点 CT 借神庙闪退入警家路等队友集结回防。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "A_main_water_execute",
+      "site": "A",
+      "name_zh": "A 厅标准双烟爆弹（高台烟+相机房烟+烧新平台）",
+      "kind": "execute",
+      "entry_zones": [
+        "Water",
+        "Main"
+      ],
+      "utility": [
+        "anubis_t_a_heaven_smoke",
+        "anubis_t_a_camera_smoke",
+        "anubis_t_a_pillar_walkway_molly"
+      ],
+      "flashes_mollies_text": "A 外水路同步投出 A 高台烟与相机房（A 连接）烟，前点队员用燃烧弹覆盖 2026 改版后的台阶上平台箱后与脚手架主柱，连打两颗过顶闪冲出 A 厅抢占下包位。",
+      "typical_time_s": [
+        30,
+        65
+      ],
+      "description": "由于 CT 从警家绕回 A 高台路途漫长，只要高台与相机房两颗烟封严并清掉平台与脚手架主柱近点，T 能在回防赶到前稳稳下包并展开守包阵型。",
+      "counter": "高台狙击手在落烟前退至相机房侧楼梯或直下包点反架，平台队员利用新箱体掩护打一换一拖住下包时间。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "A_mid_camera_main_split",
+      "site": "A",
+      "name_zh": "中路/水下破相机房 + A 厅双路夹击 A 区",
+      "kind": "split",
+      "entry_zones": [
+        "Bridge",
+        "Canal",
+        "AConnector",
+        "Main"
+      ],
+      "utility": [
+        "anubis_t_insta_window_smoke",
+        "anubis_t_a_heaven_smoke",
+        "anubis_t_a_pillar_walkway_molly"
+      ],
+      "flashes_mollies_text": "水下与石桥分队配闪攻破相机房（AConnector），直接抄掉平台与喷泉防守队员侧背身；A 厅分队给高台烟与平台火正面推进合流。",
+      "typical_time_s": [
+        40,
+        75
+      ],
+      "description": "专门破解 2026 改版后依托平台新箱体与脚手架主柱固守正面的 CT 阵型，从相机房横向抹平掩体优势。",
+      "counter": "中窗 CT 听到相机房交火立即从警家补枪夹击相机房走廊，高台队员架死相机房进包点过道。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "B_fast_ruins_rush",
+      "site": "B",
+      "name_zh": "开局提速强冲 B 大道（Fast B Main Rush）",
+      "kind": "rush",
+      "entry_zones": [
+        "Alley",
+        "Ruins",
+        "OutsideLong"
+      ],
+      "utility": [
+        "anubis_t_b_ct_street_smoke",
+        "anubis_t_insta_bcon_smoke"
+      ],
+      "flashes_mollies_text": "1 人出生位给水下连接瞬爆烟防侧翼前顶，其余 4 人经西侧街巷直奔遗迹，给警家路烟与连续高空闪顶着灭火烟硬闯 B 大道拱门。",
+      "typical_time_s": [
+        12,
+        22
+      ],
+      "description": "针对开局投入双人甚至三人去中门/河道抢水的 CT 阵型，趁 B 点仅剩单名主防队员时瞬间破点。",
+      "counter": "B 点主防开局必给 B 大道拱门火延迟第一波，E-Box 队友透过顶部天窗孔洞立即补出瞬爆反清闪协助刷屏。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    }
+  ],
+  "fakes": [
+    {
+      "id": "b_ruins_smokes_fake_to_canal_a",
+      "name_zh": "B 遗迹爆神庙+警家烟假打转水下快攻 A 区",
+      "fake_site": "B",
+      "real_site": "A",
+      "signals": "单人在 B 外遗迹连投神庙烟与警家路烟并丢闪扫射，诱使相机房/中窗 CT 急速向西回补警家；而潜伏在水下河道与 A 外水路的主力 4 人等 3 秒转点脚步后直接提速冲进 A 厅与相机房。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only",
+      "note": "练习假设，未统计职业队使用频率。"
+    },
+    {
+      "id": "a_water_smokes_fake_to_ebox_b",
+      "name_zh": "A 外水路给高台+相机烟佯攻转 E-Box 夹 B",
+      "fake_site": "A",
+      "real_site": "B",
+      "signals": "由于 CT 支援 A 点路程极长，看到 A 高台烟与相机房烟落下往往不得不提前抽调中路与神庙队员东援；T 实则只留 1 人在 A 厅门外晃身，主力从水下河道转身钻进 E-Box 配合遗迹队友瞬秒 B 点孤军。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only",
+      "note": "练习假设，未统计职业队使用频率。"
+    },
+    {
+      "id": "mid_bridge_pressure_fake_to_b_long",
+      "name_zh": "石桥双门猛烈交道具假夹 A 实则转遗迹爆弹打 B",
+      "fake_site": "A",
+      "real_site": "B",
+      "signals": "T 在中路封中窗烟并用火雷强轰双门与相机房方向，制造即将中路夹 A 的态势，随后主力静步退回中路前庭绕入 B 遗迹打满编 B 区爆弹。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only",
+      "note": "练习假设，未统计职业队使用频率。"
+    }
+  ],
+  "mid_round": [
+    {
+      "id": "t_canal_control_pinch_choice",
+      "name_zh": "T 拿稳水下河道后的东西双向读秒决策",
+      "trigger": "回合第 35~50 秒 T 占住水下河道与小船区，CT 丧失水下视野",
+      "description": "水下河道到 A 厅、相机房与 B 水下连接均只需 5~7 秒：若观察到 CT 频繁往 E-Box 补火防守，立即封高台与相机烟提速打 A；若听到中窗/相机房 CT 东移保 A，则立刻借 E-Box 顶部孔洞烧 B 后点发起夹 B。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "ct_middoors_drop_reclaim_canal",
+      "name_zh": "CT 中期利用翻转双门反清河道拿信息",
+      "trigger": "A 厅与 B 遗迹同时静默超过 15 秒，无法判断 T 主力在水下朝哪侧集结",
+      "description": "中窗与双门 CT 协同：1 人从中窗打过顶闪，另 1 人从翻转后的双门直接探头或落入水渠侦察河道；若发现水下空虚，即可断定 T 主力已退往 B 遗迹或 A 厅内准备单边一波。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "ct_early_save_on_lost_a_isolation",
+      "name_zh": "A 区失守且人数劣势时的CT 果断控损保枪",
+      "trigger": "T 无伤或四人生存攻占 A 点下包，而剩余 2~3 名 CT 仍在 B 点与警家西侧",
+      "description": "Anubis 从 B 点回防至 A 点路程远且只有高台与相机房两个窄口（A 厅通常有断后），职业 CT 在少打多且缺烟闪时极少盲目硬冲送全灭，而是卡住中窗截杀出击敌人保住长枪与狙击。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    }
+  ],
+  "retakes": [
+    {
+      "id": "B_retake_street_temple_ebox",
+      "site": "B",
+      "name_zh": "B 区警家路+神庙+E-Box 天窗道具三向回防",
+      "entry_zones": [
+        "Street",
+        "PalaceInterior",
+        "Connector"
+      ],
+      "utility_text": "B 点距警家极近，CT 集结快：先封死 B 大道拱门烟切断遗迹远端架包枪线，水下回防队员在 E-Box 透过顶部新孔洞投出包点瞬爆闪或烧大柱火，警家路与神庙队友同步拉出清点。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "A_retake_heaven_camera_pinch",
+      "site": "A",
+      "name_zh": "A 区高台+相机房同步推进回防",
+      "entry_zones": [
+        "Heaven",
+        "AConnector"
+      ],
+      "utility_text": "切忌从高台窗口逐个跳下送死；务必等齐高台与相机房两路人员，先用烟封住 A 厅出口，再用燃烧弹逼出脚手架主柱后与平台死角的守包 T，高台架枪掩护相机房队友平推拆包。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    }
+  ],
+  "post_plant": [
+    {
+      "id": "A_post_amain_camera_lurk",
+      "site": "A",
+      "name_zh": "A 区下高台/A 厅双可见包 + 脚手架主柱与 A 厅拉扯",
+      "positions": [
+        "Main",
+        "APillar",
+        "Walkway"
+      ],
+      "utility_text": "把包下在面向 A 厅与高台均可见的包点前侧，1 人绕 2026 新增脚手架主柱或平台周旋拖延，主力卡在 A 厅出口与喷泉后，等 CT 封烟强拆时用剩余燃烧弹与手雷延误拆包。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "B_post_long_ebox_crossfire",
+      "site": "B",
+      "name_zh": "B 区下大道包 + B 大道门与水下连接（E-Box）交叉守包",
+      "positions": [
+        "OutsideLong",
+        "Connector",
+        "BPillar"
+      ],
+      "utility_text": "下在面向 B 大道拱门的包位后，绝不把所有人挤在包点内吃火雷：1 人退回 B 大道架包、1 人占住 E-Box（可借顶部孔洞听音投雷并盯防连接）、1 人绕大柱看警家路与神庙。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    }
+  ],
+  "timings": [
+    {
+      "id": "t_water_amain_approach",
+      "side": "T",
+      "from": "TSpawn",
+      "to": "Water",
+      "seconds": 5.5,
+      "basis": "estimate",
+      "note": "复盘定位参考秒数，未附可复核的原始测时样本。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "t_ruins_blong_contact",
+      "side": "T",
+      "from": "TSpawn",
+      "to": "OutsideLong",
+      "seconds": 5.5,
+      "basis": "estimate",
+      "note": "复盘定位参考秒数，未附可复核的原始测时样本。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "mid_bridge_doors_duel",
+      "side": "T",
+      "from": "TSpawn",
+      "to": "Bridge",
+      "seconds": 9.0,
+      "basis": "estimate",
+      "note": "复盘定位参考秒数，未附可复核的原始测时样本。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "ct_spawn_to_b_site_fast",
+      "side": "CT",
+      "from": "CTSpawn",
+      "to": "BombsiteB",
+      "seconds": 5.0,
+      "basis": "estimate",
+      "note": "复盘定位参考秒数，未附可复核的原始测时样本。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "ct_spawn_to_a_walkway",
+      "side": "CT",
+      "from": "CTSpawn",
+      "to": "Walkway",
+      "seconds": 10.0,
+      "basis": "estimate",
+      "note": "复盘定位参考秒数，未附可复核的原始测时样本。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only"
+    }
+  ],
+  "economy": [
+    {
+      "id": "t_side_momentum_and_2026_rebalance",
+      "name_zh": "传统进攻方经济滚雪球效应与 2026 改版后的 CT 回暖",
+      "description": "Anubis 历来因水下转点极快、A 区回防难而容易让 T 连续拿分滚起满经济并迫使 CT 频繁保枪；2026-01 改版强化中门、E-Box 天窗与 A 点掩体后 CT 防守容错提升，但 CT 一旦输掉关键长枪局仍需果断保枪避免连输空经济局。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only",
+      "note": "练习假设，未统计职业队使用频率。"
+    },
+    {
+      "id": "awp_mid_heaven_anchor_value",
+      "name_zh": "CT 狙击枪在中窗、B 大道与 A 高台的高威慑力",
+      "description": "CT 拥有一把狙击枪即可在开局先架中桥或 B 大道前点拿首杀，中期退守中窗或 A 高台封锁长走廊，极大缓解步枪手看守多条水下分支的压力。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only",
+      "note": "练习假设，未统计职业队使用频率。"
+    },
+    {
+      "id": "b_retake_vs_a_save_asymmetry",
+      "name_zh": "B 点敢拼回防、A 点劣势优先保枪的经济铁律",
+      "description": "同为 3v4 残局，B 点因距警家近且有神庙、警家路与 E-Box 天窗三路协同，CT 普遍愿意投资道具拼回防；而 A 点失守后若无相机房近点队友策应，职业队倾向直接保下 3 把长枪打下一分。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only",
+      "note": "练习假设，未统计职业队使用频率。"
+    }
+  ],
+  "standard_utility": [
+    {
+      "id": "anubis_t_insta_window_smoke",
+      "type": "smokegrenade",
+      "side": "T",
+      "site": "A",
+      "name_zh": "T 出生瞬爆中窗（House）烟",
+      "en": "T instant Mid House / Window smoke",
+      "target_zone": "SnipersNest",
+      "landing_hint": "中路双门后方的中窗（SnipersNest）高台窗口处",
+      "thrown_from_zones": [
+        "TSpawn",
+        "Middle"
+      ],
+      "purpose": "开局封死中窗狙击视线，掩护 T 上石桥压制中门或安全跳入水下河道",
+      "phase": "default",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "anubis_t_insta_bcon_smoke",
+      "type": "smokegrenade",
+      "side": "T",
+      "site": "B",
+      "name_zh": "T 出生瞬爆 B 水下连接（E-Box）封口烟",
+      "en": "T instant B Connector / E-Box smoke",
+      "target_zone": "Connector",
+      "landing_hint": "水下河道进入 B 水下连接（E-Box）的门洞口",
+      "thrown_from_zones": [
+        "TSpawn",
+        "Canal"
+      ],
+      "purpose": "开局抢占水下河道时切断 E-Box 内 CT 看向水渠的近距离交叉枪线",
+      "phase": "default",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "anubis_t_canal_flash",
+      "type": "flashbang",
+      "side": "T",
+      "site": "A",
+      "name_zh": "水下河道反清过顶闪",
+      "en": "Canal / Water pop-flash",
+      "target_zone": "Canal",
+      "landing_hint": "越过中路围墙在水下河道与中门前落水口上空爆开",
+      "thrown_from_zones": [
+        "Middle",
+        "Bridge",
+        "Water"
+      ],
+      "purpose": "反制 2026 改版后借中门前缺口快速跳水前压的激进 CT",
+      "phase": "default",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "anubis_t_a_heaven_smoke",
+      "type": "smokegrenade",
+      "side": "T",
+      "site": "A",
+      "name_zh": "A 区高台（二楼）烟",
+      "en": "A Heaven smoke",
+      "target_zone": "Heaven",
+      "landing_hint": "A 包点北侧二楼高台瞭望口平台上",
+      "thrown_from_zones": [
+        "Water",
+        "Main"
+      ],
+      "purpose": "A 区爆弹第一核心烟，彻底封死高台狙击手与警家回防高点的俯视枪线",
+      "phase": "execute",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "anubis_t_a_camera_smoke",
+      "type": "smokegrenade",
+      "side": "T",
+      "site": "A",
+      "name_zh": "A 连接（相机房 Camera）烟",
+      "en": "A Camera / Connector smoke",
+      "target_zone": "AConnector",
+      "landing_hint": "相机房（A 连接）通往 A 包点西侧的台阶门洞口",
+      "thrown_from_zones": [
+        "Water",
+        "Main"
+      ],
+      "purpose": "与 A 高台烟配合隔离整个中路与警家西侧补防枪线，掩护 T 进点下包",
+      "phase": "execute",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "anubis_t_a_pillar_walkway_molly",
+      "type": "fire",
+      "side": "T",
+      "site": "A",
+      "name_zh": "A 平台新箱位/脚手架主柱清点燃烧弹",
+      "en": "A Walkway / Pillar molotov",
+      "target_zone": "Walkway",
+      "landing_hint": "A 包点东侧台阶上方平台箱体后侧或主柱脚手架死角",
+      "thrown_from_zones": [
+        "Main",
+        "Water"
+      ],
+      "purpose": "专门烧出 2026-01 改版后依托台阶上新箱位和脚手架死守包点的 CT 锚点队员",
+      "phase": "execute",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "anubis_t_b_temple_smoke",
+      "type": "smokegrenade",
+      "side": "T",
+      "site": "B",
+      "name_zh": "B 区神庙（侧殿 Temple）烟",
+      "en": "B Temple / Cave smoke",
+      "target_zone": "PalaceInterior",
+      "landing_hint": "B 神庙朝向 B 包点东北侧的门口",
+      "thrown_from_zones": [
+        "Ruins",
+        "OutsideLong"
+      ],
+      "purpose": "B 区爆弹必封烟，阻断驻守神庙内侧或从中路回补神庙的 CT 视线",
+      "phase": "execute",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "anubis_t_b_ct_street_smoke",
+      "type": "smokegrenade",
+      "side": "T",
+      "site": "B",
+      "name_zh": "B 区警家路（CT Street）烟",
+      "en": "B CT Street smoke",
+      "target_zone": "Street",
+      "landing_hint": "B 包点北侧通往 CT 出生区的短街通道口",
+      "thrown_from_zones": [
+        "Ruins",
+        "OutsideLong"
+      ],
+      "purpose": "与神庙烟成对封锁警家最快回防口，把包点大柱与 B 后点防守队员孤立在点内",
+      "phase": "execute",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "anubis_t_b_ebox_hole_smoke_or_molly",
+      "type": "fire",
+      "side": "T",
+      "site": "B",
+      "name_zh": "E-Box 顶部天窗烧 B 后点死角火",
+      "en": "E-Box ceiling hole to Back of B molotov",
+      "target_zone": "BackofB",
+      "landing_hint": "穿过 2026-01 新增的 E-Box 顶部孔洞落在 B 后点（Back of B）藏人凹槽",
+      "thrown_from_zones": [
+        "Connector",
+        "OutsideLong"
+      ],
+      "purpose": "夹击 B 区时无需露身出连接门即可把 B 后点死角老六烧出掩体，亦可反向用于 CT 回防",
+      "phase": "execute",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "anubis_ct_insta_water_stairs_smoke",
+      "type": "smokegrenade",
+      "side": "CT",
+      "site": "A",
+      "name_zh": "CT 出生瞬爆 A 外水路楼梯烟",
+      "en": "CT instant Water stairs smoke",
+      "target_zone": "Water",
+      "landing_hint": "T 进入 A 外水路（Boat/Water）的下水楼梯口或拱门处",
+      "thrown_from_zones": [
+        "CTSpawn"
+      ],
+      "purpose": "开局 0 秒从警家固定出生位跳投，延缓 T 下水控河道与快抢 A 厅的第一波节奏",
+      "phase": "ct_setup",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "anubis_ct_middoors_molly",
+      "type": "fire",
+      "side": "CT",
+      "site": "A",
+      "name_zh": "CT 石桥/中路前庭阻断燃烧弹",
+      "en": "CT Mid Bridge incendiary",
+      "target_zone": "Bridge",
+      "landing_hint": "中路石桥桥面中南段",
+      "thrown_from_zones": [
+        "MidDoors",
+        "SnipersNest"
+      ],
+      "purpose": "阻止 T 开局快速冲过石桥压制中门，掩护队友利用新双门前缺口安全落水控河道",
+      "phase": "ct_setup",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    }
+  ],
+  "review_prompt_zh": "先定位水下与中桥的首次接触，再看 B 外队员是否在同一窗口进点。两条路线走过同一块区域不等于完成夹击。",
+  "source_scope_zh": "所列资料用于核对地图报点、道具类型和战术背景。具体阵型、路线、参数、坐标及计时是项目整理的示例，未逐条向原作者求证。"
+}

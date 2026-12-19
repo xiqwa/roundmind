@@ -9,6 +9,12 @@ class RoundReplay {
     this.readJSON = readJSON;
     this.revision = 0;
     this.viewRevision = 0;
+    this.logicalWidth = 720;
+    this.logicalHeight = 720;
+    this.rafId = null;
+    this.timer = null;
+    this._lastNeighborKey = null;
+    this._dpr = 0;
     this.canvas = element('replay-canvas');
     this.context = this.canvas.getContext('2d');
     this.tick = element('replay-tick');
@@ -34,7 +40,10 @@ class RoundReplay {
       element('replay-fullscreen').textContent = document.fullscreenElement ? '退出全屏' : '全屏回放';
     });
     element('replay-round').onchange = event => this.open(Number(event.target.value), null, false);
-    element('replay-player').onchange = () => this.render();
+    element('replay-player').onchange = () => {
+      this._lastNeighborKey = null;
+      this.render();
+    };
     element('replay-trails').onchange = () => this.render();
     element('replay-layer').onchange = () => this.loadLayer();
     element('replay-play').onclick = () => this.togglePlayback();
@@ -62,6 +71,61 @@ class RoundReplay {
       this.pause();
       this.seek(Number(this.tick.value));
     };
+    window.addEventListener('resize', () => {
+      if (!this.el('replay').hidden && this.data) {
+        this._dpr = 0;
+        this.render();
+      }
+    });
+    document.addEventListener('keydown', event => this.handleKeydown(event));
+  }
+
+  handleKeydown(event) {
+    if (!this.el('replay').classList.contains('active-screen') || this.el('replay').hidden || this.el('replay-controls').hidden || !this.data) return;
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    const active = document.activeElement;
+    const tag = active?.tagName;
+    if (tag === 'TEXTAREA' || tag === 'SELECT' || active?.isContentEditable) return;
+    if (tag === 'INPUT' && !['range', 'checkbox', 'button'].includes(active.type)) return;
+
+    if (event.code === 'Space') {
+      if (tag === 'BUTTON' || active?.type === 'checkbox') return;
+      event.preventDefault();
+      this.togglePlayback();
+      return;
+    }
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      if (active === this.tick) return;
+      event.preventDefault();
+      this.pause();
+      const step = event.shiftKey ? 1 : (this.data.sample_step || 8);
+      const delta = event.key === 'ArrowLeft' ? -step : step;
+      const next = Math.max(this.data.live_tick, Math.min(this.data.end_tick, Number(this.tick.value) + delta));
+      this.seek(next, next === this.event?.tick ? this.event : null);
+      return;
+    }
+    if (/^[0-9]$/.test(event.key) && active !== this.tick) {
+      const select = this.el('replay-player');
+      const idx = event.key === '0' ? 10 : Number(event.key);
+      if (idx >= 1 && idx < select.options.length) {
+        event.preventDefault();
+        select.selectedIndex = idx;
+        this._lastNeighborKey = null;
+        this.render();
+      }
+    }
+  }
+
+  syncCanvasScale() {
+    const dpr = Math.min(Math.max(window.devicePixelRatio || 1, 1), 2);
+    const targetW = Math.round(this.logicalWidth * dpr);
+    const targetH = Math.round(this.logicalHeight * dpr);
+    if (this.canvas.width !== targetW || this.canvas.height !== targetH || this._dpr !== dpr) {
+      this.canvas.width = targetW;
+      this.canvas.height = targetH;
+      this._dpr = dpr;
+    }
+    this.context.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
   setMatch(result) {
@@ -83,6 +147,7 @@ class RoundReplay {
     this.effects = null;
     this.image = null;
     this.event = null;
+    this._lastNeighborKey = null;
     this.syncPositionEvidence();
     this.el('replay').hidden = true;
     this.el('replay-controls').hidden = true;
@@ -182,11 +247,16 @@ class RoundReplay {
   }
 
   async open(round, moment, focus = true, killId = null, playerId = null) {
+    round = Number(round);
     this.pause();
     const revision = ++this.revision;
     this.el('replay').hidden = false;
+    window.activatePanel?.('replay');
     const status = this.el('replay-status');
-    if (focus) this.el('replay-title').focus();
+    if (focus) {
+      this.el('replay-title').focus({preventScroll: true});
+      this.el('replay').scrollIntoView({block: 'nearest'});
+    }
     if (!this.available(round)) {
       this.el('replay-controls').hidden = true;
       status.textContent = '此回合还没有复盘采样。可以重新导入原 Demo。';
@@ -205,6 +275,7 @@ class RoundReplay {
         if (revision !== this.revision) return;
         this.data = data;
         this.effects = effects;
+        this._lastNeighborKey = null;
       } catch (error) {
         if (revision === this.revision) status.textContent = error.message;
         return;
@@ -222,15 +293,19 @@ class RoundReplay {
       new Option(name, id)));
     player.value = Object.hasOwn(this.data.players, keep) ? keep : '';
     if (killId !== null) moment = this.moments.find(event => event.kind === 'kills' && event.id === killId);
-    this.seek(moment?.tick ?? this.data.live_tick, moment);
+    const targetTick = moment?.tick != null
+      ? Math.max(this.data.live_tick, Math.min(this.data.end_tick, Number(moment.tick)))
+      : this.data.live_tick;
+    this.seek(targetTick, moment);
     if (killId !== null && !moment) status.textContent = '此回合没有对应的击杀事件。';
   }
 
   name(id) {
-    return this.data.players[id] || '未知玩家';
+    return this.data?.players?.[id] || '未知玩家';
   }
 
   eventLabel(event) {
+    if (event.label) return event.label;
     if (event.kind === 'c4') return c4ActionLabel(event);
     if (event.kind === 'context') return '阵型或残局采样';
     if (event.kind === 'shots') return `开枪 · ${this.name(event.actor_id)} · ${event.weapon}`;
@@ -239,9 +314,9 @@ class RoundReplay {
       return `${type} · ${this.name(event.actor_id)} → ${this.name(event.victim_id)} · ${event.weapon}`;
     }
     const name = {smokegrenade: '烟雾弹', flashbang: '闪光弹', fire: '燃烧弹', hegrenade: '高爆手雷',
-      decoy: '诱饵弹'}[event.type] || event.weapon;
-    const action = {throw: '投掷', start: '生效', detonate: '爆开', blind: '受闪', end: '结束'}[event.action];
-    return `${name}${action} · ${this.name(event.actor_id)}`;
+      decoy: '诱饵弹'}[event.type] || event.weapon || '事件';
+    const action = {throw: '投掷', start: '生效', detonate: '爆开', blind: '受闪', end: '结束'}[event.action] || '';
+    return event.actor_id ? `${name}${action} · ${this.name(event.actor_id)}` : `${name}${action}`;
   }
 
   seconds(tick) {
@@ -249,7 +324,8 @@ class RoundReplay {
   }
 
   seek(tick, event = null) {
-    this.tick.value = tick;
+    this.tick.value = Math.round(tick);
+    if (this.event !== event) this._lastNeighborKey = null;
     this.event = event;
     const index = event ? this.moments.findIndex(e => e.kind === event.kind && e.id === event.id) : -1;
     this.el('replay-moment').value = index < 0 ? '' : index;
@@ -257,29 +333,48 @@ class RoundReplay {
   }
 
   pause() {
-    clearInterval(this.timer);
-    this.timer = null;
+    if (this.rafId !== null) {
+      cancelAnimationFrame(this.rafId);
+      this.rafId = null;
+    }
+    if (this.timer !== null) {
+      clearInterval(this.timer);
+      this.timer = null;
+    }
     this.el('replay-play').textContent = '播放';
   }
 
   togglePlayback() {
-    if (this.timer) {
+    if (this.rafId !== null || this.timer !== null) {
       this.pause();
       return;
     }
     if (!this.data) return;
-    let tick = Number(this.tick.value);
-    if (tick >= this.data.end_tick) tick = this.data.live_tick;
+    let playTick = Number(this.tick.value);
+    if (playTick >= this.data.end_tick) playTick = this.data.live_tick;
     let previous = performance.now();
     this.el('replay-play').textContent = '暂停';
-    this.timer = setInterval(() => {
-      const now = performance.now();
-      const speed = Number(this.el('replay-speed').value);
-      tick = Math.min(this.data.end_tick, tick + (now - previous) * this.data.tick_rate * speed / 1000);
+
+    const step = now => {
+      if (!this.data) {
+        this.pause();
+        return;
+      }
+      const dt = Math.min(100, Math.max(0, now - previous));
       previous = now;
-      this.seek(Math.floor(tick));
-      if (tick === this.data.end_tick) this.pause();
-    }, 80);
+      const speed = Number(this.el('replay-speed').value) || 1;
+      playTick = Math.min(this.data.end_tick, playTick + dt * this.data.tick_rate * speed / 1000);
+      const nextInt = Math.floor(playTick);
+      if (nextInt !== Number(this.tick.value)) {
+        this.seek(nextInt);
+      }
+      if (playTick >= this.data.end_tick) {
+        this.pause();
+        return;
+      }
+      this.rafId = requestAnimationFrame(step);
+    };
+    this.rafId = requestAnimationFrame(step);
   }
 
   /**
@@ -349,8 +444,8 @@ class RoundReplay {
   }
 
   drawMarker(position, bounds, color, radius, solid) {
-    const {context, canvas} = this;
-    const [x, y] = this.project(position, bounds, canvas.width, canvas.height);
+    const {context, logicalWidth, logicalHeight} = this;
+    const [x, y] = this.project(position, bounds, logicalWidth, logicalHeight);
     context.beginPath();
     context.arc(x, y, radius, 0, 2 * Math.PI);
     context.fillStyle = color;
@@ -365,10 +460,13 @@ class RoundReplay {
     const side = this.el('replay-trails').value;
     if (!side) return;
     const paths = new Map();
-    const {context, canvas} = this;
-    context.save();
-    context.globalAlpha = .6;
-    context.lineWidth = 2;
+    const {context, logicalWidth, logicalHeight} = this;
+    const ctPath = new Path2D();
+    const tPath = new Path2D();
+    let hasCt = false;
+    let hasT = false;
+    const maxGap = this.data.sample_step;
+
     for (const [sampleTick, states] of this.data.frames) {
       if (sampleTick > tick) break;
       for (const [id, faction, alive, x, y, z] of states) {
@@ -377,17 +475,35 @@ class RoundReplay {
           paths.delete(id);
           continue;
         }
-        const point = this.project([x, y], this.bounds, canvas.width, canvas.height);
+        const point = this.project([x, y], this.bounds, logicalWidth, logicalHeight);
         const previous = paths.get(id);
-        if (previous && sampleTick - previous.tick <= this.data.sample_step) {
-          context.beginPath();
-          context.moveTo(...previous.point);
-          context.lineTo(...point);
-          context.strokeStyle = faction === 'CT' ? '#60caff' : '#ffc75f';
-          context.stroke();
+        if (previous && sampleTick - previous.tick <= maxGap) {
+          if (faction === 'CT') {
+            ctPath.moveTo(previous.point[0], previous.point[1]);
+            ctPath.lineTo(point[0], point[1]);
+            hasCt = true;
+          } else {
+            tPath.moveTo(previous.point[0], previous.point[1]);
+            tPath.lineTo(point[0], point[1]);
+            hasT = true;
+          }
         }
         paths.set(id, {tick: sampleTick, point});
       }
+    }
+    if (!hasCt && !hasT) return;
+    context.save();
+    context.globalAlpha = 0.6;
+    context.lineWidth = 2;
+    context.lineCap = 'round';
+    context.lineJoin = 'round';
+    if (hasCt) {
+      context.strokeStyle = '#60caff';
+      context.stroke(ctPath);
+    }
+    if (hasT) {
+      context.strokeStyle = '#ffc75f';
+      context.stroke(tPath);
     }
     context.restore();
   }
@@ -403,13 +519,14 @@ class RoundReplay {
   drawUtilityEffects(tick, states, onLayer) {
     const status = this.el('replay-effects-status');
     if (!this.el('replay-effects-toggle').checked || !this.effects?.available) {
-      status.textContent = this.effects?.available ? '道具图层已关闭。' : '当前回合未加载道具图层。';
+      const msg = this.effects?.available ? '道具图层已关闭。' : '当前回合未加载道具图层。';
+      if (status.textContent !== msg) status.textContent = msg;
       return;
     }
     const effects = this.activeEffects(tick);
     const flashed = new Set(effects.filter(effect => effect.action === 'blind').map(effect => effect.victim_id));
-    const {context, canvas} = this;
-    const project = point => this.project(point, this.bounds, canvas.width, canvas.height);
+    const {context, logicalWidth, logicalHeight} = this;
+    const project = point => this.project(point, this.bounds, logicalWidth, logicalHeight);
     const counts = {smokegrenade: 0, fire: 0, detonate: 0, start_only: 0};
     context.save();
     for (const effect of effects) {
@@ -465,7 +582,11 @@ class RoundReplay {
     return actor ? {id: actor[0], side: actor[1], position: actor.slice(3, 6)} : {id: event.actor_id};
   }
 
-  renderNeighbors(anchor, states) {
+  renderNeighbors(anchor, states, frameTick) {
+    const key = `${this.data?.round}:${frameTick}:${anchor?.id ?? ''}:${anchor?.side ?? ''}:${anchor?.position?.join(',') ?? ''}`;
+    if (this._lastNeighborKey === key) return;
+    this._lastNeighborKey = key;
+
     const list = this.el('replay-nearby');
     const status = this.el('replay-anchor');
     list.replaceChildren();
@@ -482,12 +603,14 @@ class RoundReplay {
       .map(([id, , , a, b, c]) => ({id, distance: Math.hypot(a - x, b - y, c - z), height: c - z}))
       .sort((a, b) => a.distance - b.distance);
     status.textContent = `${this.name(anchor.id)} · ${neighbors.length} 名队友有存活位置采样`;
+    const frag = document.createDocumentFragment();
     for (const neighbor of neighbors.slice(0, 3)) {
       const item = document.createElement('li');
       const height = Math.round(neighbor.height);
       item.textContent = `${this.name(neighbor.id)} · ${Math.round(neighbor.distance)} 单位 · 高差 ${height > 0 ? '+' : ''}${height}`;
-      list.append(item);
+      frag.append(item);
     }
+    list.append(frag);
   }
 
   findTrade(death) {
@@ -595,6 +718,7 @@ class RoundReplay {
         return `击杀者${labels[flashes?.actor] || labels.unknown}，阵亡者${labels[flashes?.victim] || labels.unknown}`;
       };
       status.textContent += ' ' + flashText(data.flashes) + '。';
+      const frag = document.createDocumentFragment();
       for (const scene of data.scenes) {
         const item = document.createElement('li');
         const link = document.createElement('a');
@@ -619,8 +743,9 @@ class RoundReplay {
         const explanation = document.createElement('small');
         explanation.textContent = ` · 地图、阵营、枪械、首杀状态匹配 · 职业排名权重 ×${scene.rank_weight} · 经济、队伍路线和意图未参与匹配`;
         item.append(explanation);
-        scenes.append(item);
+        frag.append(item);
       }
+      scenes.append(frag);
     } catch (error) {
       if (current()) status.textContent = error.message;
     } finally {
@@ -682,7 +807,7 @@ class RoundReplay {
     const labels = {clear: '通畅', mixed: '部分通畅', blocked: '受阻', unknown: '无法判断'};
     const kinds = {duel: '交火', support: '队友方向', exposure: '其他敌人方向'};
     const list = this.el('replay-position-lines');
-    list.replaceChildren();
+    const frag = document.createDocumentFragment();
     for (const line of this.positionLines()) {
       const item = document.createElement('li');
       const yaw = line.yaw_gap == null ? '' : ` · 与朝向相差 ${Math.round(line.yaw_gap)}°`;
@@ -693,20 +818,23 @@ class RoundReplay {
       item.textContent = `${kinds[line.kind]} · ${this.name(line.source_id)} → ${this.name(line.target_id)} · ` +
         `${labels[line.state]}（${line.clear_rays}/${line.tested_rays}） · ${Math.round(line.distance)} 单位${yaw}` +
         (smoke.length ? ` · 参考烟区相交 ${smoke.join('、')}` : '');
-      list.append(item);
+      frag.append(item);
     }
+    list.replaceChildren(frag);
   }
 
   drawPositionEvidence(onLayer) {
-    const {context, canvas} = this;
+    const {context, logicalWidth, logicalHeight} = this;
     const colors = {clear: '#54efa5', mixed: '#ffb75f', blocked: '#ff7f9e'};
+    const lines = this.positionLines();
+    if (!lines.length) return;
     context.save();
     context.setLineDash([7, 5]);
     context.lineWidth = 2.5;
-    for (const line of this.positionLines()) {
+    for (const line of lines) {
       if (!colors[line.state] || !onLayer(line.source[2]) || !onLayer(line.target[2])) continue;
-      const from = this.project(line.source, this.bounds, canvas.width, canvas.height);
-      const to = this.project(line.target, this.bounds, canvas.width, canvas.height);
+      const from = this.project(line.source, this.bounds, logicalWidth, logicalHeight);
+      const to = this.project(line.target, this.bounds, logicalWidth, logicalHeight);
       context.beginPath();
       context.moveTo(...from);
       context.lineTo(...to);
@@ -723,52 +851,58 @@ class RoundReplay {
     const frame = this.frameAt(tick);
     const states = (frame?.[1] || []).filter(([, , alive, x, y, z]) =>
       alive && [x, y, z].every(Number.isFinite));
-    const {context, canvas} = this;
-    const {width, height} = canvas;
+    const {context, canvas, logicalWidth, logicalHeight} = this;
     const hasRadar = Boolean(this.image?.naturalWidth);
     if (!hasRadar && this.boundsFor !== this.data) {
-      this.bounds = this.fieldBounds(width);
+      this.bounds = this.fieldBounds(logicalWidth);
       this.boundsFor = this.data;
     }
     const onLayer = z => !hasRadar ||
       (z >= (this.layer.z_min ?? -Infinity) && z < (this.layer.z_max ?? Infinity));
-    context.clearRect(0, 0, width, height);
-    if (hasRadar) context.drawImage(this.image, 0, 0, width, height);
-    if (!canvas.hidden) this.drawTrails(tick, onLayer);
-    this.drawUtilityEffects(tick, states, onLayer);
-    this.drawPositionEvidence(onLayer);
     const anchor = this.anchor(states);
-    context.font = '12px system-ui';
-    for (const [id, side, , x, y, z, yaw] of states) {
-      if (!onLayer(z)) continue;
-      const color = side === 'CT' ? '#60caff' : '#ffc75f';
-      const [px, py] = this.drawMarker([x, y], this.bounds, color, id === anchor?.id ? 8 : 6, true);
-      if (Number.isFinite(yaw)) {
-        const angle = yaw * Math.PI / 180;
-        context.beginPath();
-        context.moveTo(px, py);
-        context.lineTo(px + 18 * Math.cos(angle), py - 18 * Math.sin(angle));
-        context.strokeStyle = color;
-        context.stroke();
+
+    if (!canvas.hidden) {
+      this.syncCanvasScale();
+      context.clearRect(0, 0, logicalWidth, logicalHeight);
+      if (hasRadar) context.drawImage(this.image, 0, 0, logicalWidth, logicalHeight);
+      this.drawTrails(tick, onLayer);
+      this.drawUtilityEffects(tick, states, onLayer);
+      this.drawPositionEvidence(onLayer);
+      context.font = '12px system-ui';
+      for (const [id, side, , x, y, z, yaw] of states) {
+        if (!onLayer(z)) continue;
+        const color = side === 'CT' ? '#60caff' : '#ffc75f';
+        const [px, py] = this.drawMarker([x, y], this.bounds, color, id === anchor?.id ? 8 : 6, true);
+        if (Number.isFinite(yaw)) {
+          const angle = yaw * Math.PI / 180;
+          context.beginPath();
+          context.moveTo(px, py);
+          context.lineTo(px + 18 * Math.cos(angle), py - 18 * Math.sin(angle));
+          context.strokeStyle = color;
+          context.stroke();
+        }
+        context.lineWidth = 3;
+        context.strokeStyle = '#10171e';
+        context.strokeText(this.name(id), px + 10, py - 9, 120);
+        context.fillStyle = '#fff';
+        context.fillText(this.name(id), px + 10, py - 9, 120);
       }
-      context.lineWidth = 3;
-      context.strokeStyle = '#10171e';
-      context.strokeText(this.name(id), px + 10, py - 9, 120);
-      context.fillStyle = '#fff';
-      context.fillText(this.name(id), px + 10, py - 9, 120);
+      const position = this.event?.victim_position ?? this.event?.position;
+      if (position?.every(Number.isFinite) && onLayer(position[2])) {
+        this.drawMarker(position, this.bounds, '#ff7997', 11, false);
+      }
     }
-    const position = this.event?.victim_position ?? this.event?.position;
-    if (position?.every(Number.isFinite) && onLayer(position[2])) {
-      this.drawMarker(position, this.bounds, '#ff7997', 11, false);
-    }
+
     const version = this.radar?.asset_version ? ` ${this.radar.asset_version}` : '';
     const status = (hasRadar ? `本机雷达底图${version}` : '世界坐标俯视，无底图') +
       (this.event ? ` · ${this.eventLabel(this.event)}` : '');
     if (this.el('replay-status').textContent !== status) this.el('replay-status').textContent = status;
-    this.el('replay-clock').textContent = `${this.seconds(tick)} 秒 · tick ${tick}`;
-    this.el('replay-sample').textContent = frame
+    const clockText = `${this.seconds(tick)} 秒 · tick ${tick}`;
+    if (this.el('replay-clock').textContent !== clockText) this.el('replay-clock').textContent = clockText;
+    const sampleText = frame
       ? `采样 tick ${frame[0]} · ${states.length} 名玩家有存活位置` : '此时段没有玩家位置采样';
-    this.renderNeighbors(anchor, states);
+    if (this.el('replay-sample').textContent !== sampleText) this.el('replay-sample').textContent = sampleText;
+    this.renderNeighbors(anchor, states, frame?.[0] ?? -1);
     this.renderCombatEvidence();
     this.draw3D(tick, this.smoothStates(tick) ?? states);
   }

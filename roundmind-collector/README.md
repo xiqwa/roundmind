@@ -1,8 +1,24 @@
 # RoundMind Data Collector V0.1
 
+**师生合作，充满智慧与爱的作品**　作品署名　启豪　｜　定理作者　Yunchao Ma
+
+首次运行请按[仓库首页](../README.md)安装依赖，在这里执行 `python prepare_assets.py`，再从根目录运行 `Open-RoundMind.cmd --dev`。请在多份旧可执行文件并存时显式使用这个参数。新功能的入口见[位置与短板](COACH.md)、[战术资料](TACTICS.md)和[旧模块导览](../docs/archive.md)。
+
+### 构建与验收
+
+在此目录激活装好 `requirements-desktop.txt` 的虚拟环境。PowerShell 中运行以下命令生成便携目录。WebView2 需要可用。原生窗口检查会创建一个隐藏窗口，实际读取主页脚本并解析样本。测试输出放在发行目录之外，避免把录像数据分发出去。
+
+```powershell
+$env:ROUNDMIND_ONEDIR = "1"
+python -m PyInstaller --noconfirm RoundMind.spec
+New-Item -ItemType File -Path dist/RoundMind/portable.flag -Force
+$sample = (Get-Item "../RoundMind_V4.2_整理/P02 */demos/test_demo.dem").FullName
+.\dist\RoundMind\RoundMind.exe --smoke-demo "$sample" --smoke-output "$PWD\tests\out\verify.json" --smoke-webview
+```
+
 ## P01 · 桌面比赛中心
 
-双击工作区根目录的 `Open-RoundMind.cmd` 可启动 Windows 应用。开发环境也可在本目录运行 `python -m collector.desktop`。桌面端使用本地 WebView 和回环 API，导入及浏览本机缓存无需外网。首次导入可选择工作区的 `demos/test_demo.dem`（Mirage）。
+双击工作区根目录的 `Open-RoundMind.cmd` 可启动 Windows 应用。开发环境也可在本目录运行 `python -m collector.desktop`。桌面端使用本地 WebView 和回环 API，导入及浏览本机缓存无需外网。首次导入可选择工作区的 `RoundMind_V4.2_整理/P02 Demo解析与统一数据底座/demos/test_demo.dem`（Mirage）。
 
 首页支持拖放和选取 Demo，上传阶段显示实际字节进度，解析阶段显示等待状态。比赛中心按文件名、地图或选手搜索，按地图和缓存日期筛选。比分为可确认的队伍 A/B 在有效回合中的获胜数。旧缓存没有导入文件名时用地图名展示。枪法报告保留选手、武器、阵营和回合筛选，回合事件分批显示，可从有采样的事件跳到复盘 tick。
 
@@ -135,6 +151,15 @@ python -m collector.professional remove <sha256>
 ```
 
 移除命令撤下职业索引条目，普通的本机分析缓存仍可打开。职业场景对照用于找可以回看的案例，综合评价需要更多对照条件、足够的真实职业样本和验证。
+
+## 地图战术知识库与自动策略识别
+
+`collector/tactics/` 按手册中的赛季快照收录 7 图（Mirage、Inferno、Dust2、Nuke、Ancient、Anubis、Cache）与 2 张储备图（Train、Overpass）的结构化战术库（`maps/<map>.json`）与区域几何（`maps/<map>.geometry.json`），并直接从 `demo.py` 与 `replay.py` 的解析缓存识别每回合攻防战术、道具描点、区域控图及选手地图位置职责。详细分图表格与识别口径见 [TACTICS.md](TACTICS.md)。
+
+- **三层证据分离**：Demo 原始记录（tick、SteamID、坐标、道具爆点、C4、冻结结束装备价值）、3D/区域几何近似（世界坐标投射到导航网格多边形、高低层 Z 轴区间与常规道具落点半径）和战术推断分层返回。每条推断附带置信度与 `alternative_hypothesis` 替代解释；缺少位置采样或落点坐标时返回 `缺采样/无法核实`，不静默填 0。
+- **回合战术与道具识别**：T 方按每回合走位、道具波次与下包记录归为 `default`（默认控图）、`rush`（提速快攻）、`execute`（A/B 道具爆弹，关联知识库常规烟火闪）、`split`（多路夹击）、`fake`（假打转点）、`contact_late`（晚点干拉/静摸接触）和 `save`（保枪）；CT 方读取冻结结束后 +12s / +20s 站位阵型（如 2-1-2、3-1-1）、单点 3+ 人重防堆叠、前 20 秒前压以及异区触发后的启动/到位转点延迟。
+- **选手地图位置与路线短板诊断**：按具体地图防区与进攻路线归纳每位选手在 CT/T 两侧的实际职责（如 Mirage 中窗主狙、拱门连接协防人、B 区死守主点人、下水道/B 二楼自由人摸排、A 坡突破步枪手；Inferno 香蕉道争夺手、大坑主点人等），并筛查可验证的路线失误（CT 前压过深未补枪阵亡、T 方无烟闪掩护干拉阵亡、自由人与主力爆弹窗口脱节、CT 异区回防启动偏慢、闪光白队友无敌闪），逐条附 `[第 R 回合 · tick T]` 证据与替代解释。
+- **API 接口**：`GET /api/tactics/maps`、`GET /api/tactics/maps/{map_name}`、`GET /api/tactics/maps/{map_name}/lookup` 提供地图知识库与坐标查区；`GET /api/analysis/{id}/tactics`、`GET /api/analysis/{id}/tactics/rounds/{round_number}`、`GET /api/analysis/{id}/tactics/players` 返回整场、单回合控图时间线及选手地图角色诊断。
 
 A small **authorized-data-only** metadata index, leased job queue, and Windows downloader for a 2 vCPU / 2 GB Ubuntu server. This release **does not scrape HLTV, bypass access restrictions, or train models**. Data source adapters are implemented as a normalized JSON manifest importer; official/authorized source-specific adapters can be added later.
 

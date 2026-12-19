@@ -1,0 +1,1151 @@
+{
+  "map": "de_ancient",
+  "name_zh": "远古遗迹",
+  "name_en": "Ancient",
+  "pool_status": "active_duty",
+  "pool_note": "2026 年 7 月 Premier S5 名单快照，入选。不同赛事请按当期规则核对。",
+  "last_reviewed": "2026-12-19",
+  "sources": [
+    {
+      "id": "callouts",
+      "title": "Ancient Callouts",
+      "publisher": "Total CS",
+      "url": "https://totalcsgo.com/callouts/ancient",
+      "covers": [
+        "callouts"
+      ]
+    },
+    {
+      "id": "utility",
+      "title": "Ancient Nades",
+      "publisher": "CSNADES",
+      "url": "https://csnades.gg/ancient",
+      "covers": [
+        "standard_utility"
+      ]
+    },
+    {
+      "id": "guide",
+      "title": "CS2 Ancient Guide: Callouts & Mid and Donut Control",
+      "publisher": "MetaBot",
+      "url": "https://metabot.gg/en/cs2/guides/cs2-ancient-guide",
+      "covers": [
+        "tactical_background"
+      ]
+    },
+    {
+      "id": "pool",
+      "title": "Cache replaces Overpass in Active Duty pool",
+      "publisher": "HLTV",
+      "url": "https://www.hltv.org/news/44984/cache-replaces-overpass-in-active-duty-pool",
+      "covers": [
+        "pool_status"
+      ]
+    }
+  ],
+  "callouts": [
+    {
+      "id": "TSpawn",
+      "zh": "T 出生区",
+      "en": "T Spawn",
+      "area": "T",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "T Spawn",
+        "匪家"
+      ],
+      "note": "地图最南端低洼石室遗迹，五个固定出生点均可直接投掷中路红房、甜甜圈与黑屋出生瞬爆烟。"
+    },
+    {
+      "id": "CTSpawn",
+      "zh": "CT 出生区",
+      "en": "CT Spawn",
+      "area": "CT",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "CT Spawn",
+        "警家"
+      ],
+      "note": "地图最北端高台广场，居于 A、中路黑屋与 B 后巷正中，五个出生点均可投掷中路拐角（Elbow）瞬爆阻断烟。"
+    },
+    {
+      "id": "BombsiteA",
+      "zh": "A 点",
+      "en": "Bombsite A",
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "A Site",
+        "橙色包点"
+      ],
+      "note": "西北侧橙色标识露天广场包点，被 A 厅、甜甜圈、CT 巷与神庙四方向包围。"
+    },
+    {
+      "id": "BombsiteB",
+      "zh": "B 点",
+      "en": "Bombsite B",
+      "area": "B",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "B Site",
+        "蓝色包点"
+      ],
+      "note": "东北侧浅蓝色标识包点，核心中央立柱掩体连接 B 斜坡、B 黑屋与后方一道/二道回防口。"
+    },
+    {
+      "id": "Middle",
+      "zh": "中路",
+      "en": "Middle",
+      "area": "mid",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Mid",
+        "中庭"
+      ],
+      "note": "全图节奏枢纽；谁拿到中路控制权，谁就能随时发起甜甜圈夹 A 或黑屋夹 B，并切断对方横向捷径。"
+    },
+    {
+      "id": "TopofMid",
+      "zh": "中路上段",
+      "en": "Top of Mid",
+      "area": "mid",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Upper Mid",
+        "中路高坡"
+      ],
+      "note": "中路北端接近红房、甜甜圈与黑屋三岔口的高地。"
+    },
+    {
+      "id": "House",
+      "zh": "中路黑屋",
+      "en": "House",
+      "area": "mid",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Dom",
+        "CT Mid House",
+        "VIP"
+      ],
+      "note": "连接 CT 出生区与中路上段的室内建筑，含俯瞰中路的红房窗口。"
+    },
+    {
+      "id": "SideHall",
+      "zh": "甜甜圈",
+      "en": "Donut",
+      "area": "connector",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Donut",
+        "A Short",
+        "环形房"
+      ],
+      "note": "中路西侧环形石室，直接贯通中路与 A 包点；丢失甜甜圈意味着 A 点暴露在腹背受敌之下。"
+    },
+    {
+      "id": "MainHall",
+      "zh": "A 厅",
+      "en": "A Main",
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "A Main",
+        "A Halls",
+        "A 大厅"
+      ],
+      "note": "T 西侧进攻 A 点的主室内走廊，出口狭窄但自 2025-08 改版后不再被神庙内部直架。"
+    },
+    {
+      "id": "Outside",
+      "zh": "A 外侧走道",
+      "en": "A Outside",
+      "area": "T",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "T Side Upper",
+        "A 厅外空地"
+      ],
+      "note": "T 出生区向西通往 A 厅与中路拐角的露天石阶区，A 区爆弹烟（神庙烟、CT 巷烟、甜甜圈深烟）的主要投掷点。"
+    },
+    {
+      "id": "Alley",
+      "zh": "CT 巷",
+      "en": "CT Lane",
+      "area": "CT",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "CT Lane",
+        "A Street",
+        "A 警家路"
+      ],
+      "note": "连接 CT 出生区与 A 包点东侧的露天通道，是 A 区爆弹必封烟位及回防主路线。"
+    },
+    {
+      "id": "Water",
+      "zh": "水池河道",
+      "en": "Water",
+      "area": "T",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "River",
+        "B 河道"
+      ],
+      "note": "T 出生区东侧涉水通道，通往遗迹与 B 二道门；涉水脚步声明显。"
+    },
+    {
+      "id": "Ruins",
+      "zh": "遗迹",
+      "en": "Ruins",
+      "area": "B",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "B Outside",
+        "B 门外遗迹"
+      ],
+      "note": "水池北侧露天遗迹区，分岔进入 B 斜坡与 B 二道门，是 B 区一线爆弹烟与高闪的标准投掷阵地。"
+    },
+    {
+      "id": "Tunnel",
+      "zh": "B 二道门",
+      "en": "B Doors",
+      "area": "B",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Banana",
+        "B Tunnels",
+        "小道门"
+      ],
+      "note": "遗迹通往 B 小道与 B 黑屋的窄门通道，开局常遭遇 CT 燃烧弹与双雷轰炸。"
+    },
+    {
+      "id": "Ramp",
+      "zh": "B 斜坡",
+      "en": "B Ramp",
+      "area": "B",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "B Ramp",
+        "B 大坡"
+      ],
+      "note": "遗迹东侧直接冲上 B 包点的长坡道，受包点柱后、一道与二道交叉火力压制。"
+    },
+    {
+      "id": "SideEntrance",
+      "zh": "B 黑屋",
+      "en": "Cave",
+      "area": "connector",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Cave",
+        "Cheetah",
+        "Jaguar",
+        "小黑屋"
+      ],
+      "note": "连接中路上段、B 小道与 B 包点西侧的幽暗石洞（职业语境常细分中路端 Jaguar/Cheetah 与包点端 Cave）。"
+    },
+    {
+      "id": "BackAlley",
+      "zh": "B 后巷",
+      "en": "B Back Halls",
+      "area": "CT",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "CT Halls",
+        "B 回防总口"
+      ],
+      "note": "CT 出生区东侧分叉进入 B 一道（远道）与 B 二道（近道）的后方通道。"
+    },
+    {
+      "id": "Elbow",
+      "zh": "中路拐角",
+      "en": "Elbow",
+      "area": "mid",
+      "nav_place": false,
+      "parent": "Middle",
+      "aliases": [
+        "Mid Elbow",
+        "中路下口"
+      ],
+      "note": "T 西南侧进入中路的 L 形拐弯走廊，CT 开局瞬爆烟最核心的封锁目标。"
+    },
+    {
+      "id": "RedRoom",
+      "zh": "红房窗口",
+      "en": "Red Room",
+      "area": "mid",
+      "nav_place": false,
+      "parent": "House",
+      "aliases": [
+        "Window",
+        "Snipers Nest",
+        "中窗"
+      ],
+      "note": "中路黑屋朝南俯瞰中路与拐角的砖墙窗口，T 开局抢中路必须用出生瞬爆烟封死的狙击架点。"
+    },
+    {
+      "id": "Temple",
+      "zh": "神庙",
+      "en": "Temple",
+      "area": "A",
+      "nav_place": false,
+      "parent": "BombsiteA",
+      "aliases": [
+        "A Temple"
+      ],
+      "note": "A 包点北侧室内神庙，2025-08 更新封堵直架 A 厅角度后，主要承担包点交叉补枪与退守重夺支点。"
+    },
+    {
+      "id": "APlat",
+      "zh": "A 大箱平台",
+      "en": "A Plat",
+      "area": "A",
+      "nav_place": false,
+      "parent": "BombsiteA",
+      "aliases": [
+        "Big Box",
+        "Triple",
+        "大箱"
+      ],
+      "note": "A 包点西侧靠近 A 厅出口的高台与大箱掩体群。"
+    },
+    {
+      "id": "BLane",
+      "zh": "B 小道",
+      "en": "Lane",
+      "area": "B",
+      "nav_place": false,
+      "parent": "SideEntrance",
+      "aliases": [
+        "Catwalk",
+        "B 侧道"
+      ],
+      "note": "B 二道门出来衔接 B 黑屋与 B 斜坡侧翼的短过道，前期双方道具互换最密集的咽喉位。"
+    },
+    {
+      "id": "BLong",
+      "zh": "B 一道",
+      "en": "B Long",
+      "area": "B",
+      "nav_place": false,
+      "parent": "BackAlley",
+      "aliases": [
+        "Long",
+        "B 远道"
+      ],
+      "note": "B 包点东北角纵深最远的后点架枪位，直架 B 斜坡与包点下包位。"
+    },
+    {
+      "id": "BShort",
+      "zh": "B 二道",
+      "en": "B Short",
+      "area": "B",
+      "nav_place": false,
+      "parent": "BackAlley",
+      "aliases": [
+        "Short",
+        "B 近道"
+      ],
+      "note": "B 包点北侧靠近中路与黑屋一侧的回防通道口，B 区爆弹常与一道烟成对封死。"
+    }
+  ],
+  "ct_setups": [
+    {
+      "id": "1a_2mid_2b_mid_contest",
+      "name_zh": "1A-2中路-2B 开局抢中路标准职业阵型",
+      "counts": {
+        "A": 1,
+        "mid": 2,
+        "B": 2
+      },
+      "positions": [
+        {
+          "zone": "BombsiteA",
+          "role": "A 区单人主防（大箱后或 CT 巷口），靠道具拖延 A 厅干拉"
+        },
+        {
+          "zone": "SideHall",
+          "role": "甜甜圈控图支点，开局出生位投中路拐角瞬爆烟后卡甜甜圈"
+        },
+        {
+          "zone": "RedRoom",
+          "role": "红房/中路黑屋协防，给中路下段火或闪光配合甜甜圈抢占中路"
+        },
+        {
+          "zone": "SideEntrance",
+          "role": "B 黑屋/B 小道前压拿信息，开局与主 B 队友双火/双雷清二道门"
+        },
+        {
+          "zone": "BombsiteB",
+          "role": "B 包点立柱或一道主防，协助压制 B 斜坡"
+        }
+      ],
+      "when": "全起长枪局最主流阵型（尤其 2025-08 神庙改版后 A 点更难纯被动死守）",
+      "notes": "CT 借助出生位中路拐角瞬爆烟（0 秒投出）抢占中路主动权，一旦确认中路清空，黑屋或红房队员可随时抽回补防 A 或 B。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "2a_1donut_2b_passive",
+      "name_zh": "2A-1甜甜圈-2B 放中路稳守交叉阵型",
+      "counts": {
+        "A": 2,
+        "mid": 1,
+        "B": 2
+      },
+      "positions": [
+        {
+          "zone": "APlat",
+          "role": "A 包点近点抗压，与神庙/CT 巷形成交叉火力"
+        },
+        {
+          "zone": "Temple",
+          "role": "神庙内侧藏点补枪，待 T 进包点下包后拉出双架"
+        },
+        {
+          "zone": "SideHall",
+          "role": "甜甜圈深卡，严防 T 从中路静步摸穿 A 点侧翼"
+        },
+        {
+          "zone": "SideEntrance",
+          "role": "B 黑屋卡死中路转 B 通道兼顾看 B 小道"
+        },
+        {
+          "zone": "BLong",
+          "role": "B 一道远点长枪或狙击架死 B 斜坡"
+        }
+      ],
+      "when": "出生位不利于抢中路、道具储备有限或对手中路瞬爆烟+闪反清极凶时",
+      "notes": "主动让出中庭开阔地，但必须守住甜甜圈与 B 黑屋两道内门不失；一旦甜甜圈被烟封，A 点需做好立刻退 CT 巷打回防的准备。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "1a_1mid_3b_banana_crunch",
+      "name_zh": "1A-1中路-3B 开局重抢 B 小道/斜坡套餐",
+      "counts": {
+        "A": 1,
+        "mid": 1,
+        "B": 3
+      },
+      "positions": [
+        {
+          "zone": "BLane",
+          "role": "开局吃队友闪冲过 B 小道反清二道门"
+        },
+        {
+          "zone": "Ramp",
+          "role": "开局下斜坡燃烧弹+高爆手雷套餐炸伤抢遗迹的 T"
+        },
+        {
+          "zone": "BombsiteB",
+          "role": "包点后侧投掷反清高闪并随时补防中路黑屋"
+        },
+        {
+          "zone": "SideHall",
+          "role": "甜甜圈单人看中路并兼顾补防 A 点"
+        },
+        {
+          "zone": "Alley",
+          "role": "A 区单人退守 CT 巷拿信息保命等大部队回防"
+        }
+      ],
+      "when": "针对频繁在遗迹与 B 小道慢摆默认、或强起局喜欢直接提速冲 B 的对手",
+      "notes": "前 15 秒用三人的火雷套餐拿完遗迹控制权后，立即抽回 1 人经警家回补中路或 A 点，形成人数不对称防守。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    }
+  ],
+  "t_defaults": [
+    {
+      "id": "insta_mid_control_default",
+      "name_zh": "出生瞬爆红房+甜甜圈烟抢中路默认",
+      "description": "开局由 T 出生区直接投出红房窗口瞬爆烟（常配甜甜圈烟），2~3 人从拐角快速抢占中庭，用火和闪驱赶 B 黑屋前点 CT；同时 A 厅外与 B 遗迹各留 1 人控防前顶并保持两边爆弹假象。",
+      "early_zones": [
+        "Elbow",
+        "Middle",
+        "Outside",
+        "Ruins"
+      ],
+      "utility": [
+        "ancient_t_insta_redroom_smoke",
+        "ancient_t_donut_smoke"
+      ],
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "b_lane_cave_grind_default",
+      "name_zh": "B 遗迹+小道+黑屋道具消耗默认",
+      "description": "先在水池/遗迹避开 CT 开局前 10 秒的火雷套餐，随后利用黑屋火与闪光逐寸清理 B 二道门、B 小道与 B 黑屋，把 B 区 CT 逼退回包点后侧，视情况直接封一道/二道烟打 B 或从中路转甜甜圈夹 A。",
+      "early_zones": [
+        "Water",
+        "Ruins",
+        "Tunnel",
+        "BLane"
+      ],
+      "utility": [
+        "ancient_t_b_cave_molly",
+        "ancient_t_cave_mid_smoke"
+      ],
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "passive_anti_push_default",
+      "name_zh": "慢卡防前顶抓激进 CT 默认",
+      "description": "针对喜爱开局投中路拐角烟反清或 3B 抢遗迹的 CT，T 开局仅给一颗红房烟，全员在拐角后侧、A 外侧走道与水池架死过点，等 CT 前压闪光耗尽或露出破绽拿到首杀后再展开。",
+      "early_zones": [
+        "Outside",
+        "Elbow",
+        "Water"
+      ],
+      "utility": [
+        "ancient_t_insta_redroom_smoke"
+      ],
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    }
+  ],
+  "executes": [
+    {
+      "id": "A_main_3smoke_execute",
+      "site": "A",
+      "name_zh": "A 区三烟标准爆弹（神庙+CT 巷+甜甜圈）",
+      "kind": "execute",
+      "entry_zones": [
+        "Outside",
+        "MainHall"
+      ],
+      "utility": [
+        "ancient_t_a_temple_smoke",
+        "ancient_t_a_ctlane_smoke",
+        "ancient_t_a_donut_exec_smoke"
+      ],
+      "flashes_mollies_text": "A 外侧走道同步投出神庙、CT 巷、甜甜圈三颗满封烟，前点队员往大箱后与包点死角丢燃烧弹并连续打两颗高空过顶闪冲出 A 厅。",
+      "typical_time_s": [
+        35,
+        70
+      ],
+      "description": "将整个 A 包点与所有回防通道完全切割孤立；尤其在神庙直架 A 厅视线移除后，A 厅出点只需专注清理大箱与包点近点。",
+      "counter": "CT 甜甜圈或神庙队员等队友高闪反清混烟，或全员果断退守 CT 巷与神庙内侧保留人数等 B 区队友集结打 5v5/4v4 回防。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "A_donut_main_split",
+      "site": "A",
+      "name_zh": "中路甜甜圈 + A 厅双路夹击 A 区",
+      "kind": "split",
+      "entry_zones": [
+        "Middle",
+        "SideHall",
+        "MainHall"
+      ],
+      "utility": [
+        "ancient_t_insta_redroom_smoke",
+        "ancient_t_cave_mid_smoke",
+        "ancient_t_a_temple_smoke",
+        "ancient_t_a_ctlane_smoke"
+      ],
+      "flashes_mollies_text": "中路分队封黑屋侧翼烟与红房烟后用闪光强清甜甜圈；A 厅分队同步封神庙烟与 CT 巷烟拉出 A 厅，两路把包点内 CT 夹死在大箱处。",
+      "typical_time_s": [
+        40,
+        75
+      ],
+      "description": "职业赛场成功率最高的 A 区攻坚手段，攻破甜甜圈的同时也切断了中路 CT 最短的回防路径。",
+      "counter": "CT 必须在甜甜圈用燃烧弹和交叉枪线死拖至少一换一，红房队友第一时间从黑屋绕中路背身偷袭夹击队伍。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "B_ramp_cave_execute",
+      "site": "B",
+      "name_zh": "B 区一道+二道双烟夹击（斜坡+小道/黑屋）",
+      "kind": "execute",
+      "entry_zones": [
+        "Ruins",
+        "Ramp",
+        "BLane",
+        "SideEntrance"
+      ],
+      "utility": [
+        "ancient_t_b_long_smoke",
+        "ancient_t_b_short_smoke",
+        "ancient_t_b_cave_molly"
+      ],
+      "flashes_mollies_text": "遗迹后点同步投出 B 一道烟与 B 二道烟，前点用燃烧弹清光 B 黑屋与包点中央立柱后侧，伴随遗迹上空连续高闪由斜坡与小道/黑屋双路推进下包。",
+      "typical_time_s": [
+        30,
+        65
+      ],
+      "description": "Ancient 最经典的职业爆弹体系，一道与二道被封后包点内单名 CT 无处可退，极易抢下立柱前标准包位。",
+      "counter": "B 一道 CT 借队友反闪穿二道烟或退后巷保命，中路 CT 迅速穿进 B 黑屋反咬 T 的小道侧翼。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "B_fast_ramp_rush",
+      "site": "B",
+      "name_zh": "开局提速硬冲 B 斜坡（Fast B Rush）",
+      "kind": "rush",
+      "entry_zones": [
+        "Water",
+        "Ruins",
+        "Ramp"
+      ],
+      "utility": [
+        "ancient_t_b_short_smoke",
+        "ancient_t_b_cave_molly"
+      ],
+      "flashes_mollies_text": "后点出生队员在遗迹快速给出一颗近道烟与两颗斜坡过顶闪，前点 3~4 名步枪/冲锋枪手拿灭火烟强穿斜坡火直接扑上包点。",
+      "typical_time_s": [
+        11,
+        20
+      ],
+      "description": "手枪局、强起局或抓 CT 习惯重兵抢中路时的奇袭战术，赶在 CT 中路队员回补前抢占 B 点立柱。",
+      "counter": "CT 开局固定给斜坡深火接双高爆手雷，B 黑屋队员拉出小道侧身横扫上坡队列。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    }
+  ],
+  "fakes": [
+    {
+      "id": "a_exec_smokes_fake_to_b_ramp",
+      "name_zh": "A 区外侧给满三烟假打转水池快攻 B 区",
+      "fake_site": "A",
+      "real_site": "B",
+      "signals": "单名辅助队员在 A 外侧走道连投神庙烟、CT 巷烟并发出闪光与扫射声，但 A 厅始终无人踏入包点；与此同时主力 4 人早已在水池与遗迹静步就位，趁中路与 B 二道 CT 往警家移动瞬间直接爆弹冲上 B 斜坡。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only",
+      "note": "练习假设，未统计职业队使用频率。"
+    },
+    {
+      "id": "b_ruins_utility_fake_to_donut_a",
+      "name_zh": "B 遗迹给一道/二道烟佯攻转中路甜甜圈打 A",
+      "fake_site": "B",
+      "real_site": "A",
+      "signals": "T 在 B 遗迹投出一道/二道烟并烧黑屋逼迫中路甜甜圈 CT 往警家转点补 B，但 B 斜坡无人推进，控住中路的主力趁甜甜圈防守松动直接突入甜甜圈与 A 厅包夹 A 点。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only",
+      "note": "练习假设，未统计职业队使用频率。"
+    },
+    {
+      "id": "mid_insta_smokes_lurk_to_fast_b",
+      "name_zh": "开局双中路瞬爆烟吸引注意力实则四人rush B",
+      "fake_site": "A",
+      "real_site": "B",
+      "signals": "开局第 2 秒红房与甜甜圈同时落瞬爆烟且拐角单人丢闪制造抢中路假象，诱使 CT 黑屋与红房把道具全交向中路，实则 T 四人全速涉水直扑 B 斜坡。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only",
+      "note": "练习假设，未统计职业队使用频率。"
+    }
+  ],
+  "mid_round": [
+    {
+      "id": "mid_won_cave_or_donut_pivot",
+      "name_zh": "T 控下中路后的甜甜圈/黑屋双向择机转点",
+      "trigger": "回合进行至 35~55 秒，T 清空红房视野并占住中路上段",
+      "description": "根据刚才交火的道具消耗判断：若 CT 甜甜圈已交过火且仅单人驻守，封黑屋烟强吃甜甜圈夹 A；若 B 区刚才交完双火双雷，则封甜甜圈烟全员钻进 B 黑屋配合遗迹队友夹 B。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "ct_cave_reaggression_info",
+      "name_zh": "CT 中期反摸 B 小道/遗迹解放 A 区防线",
+      "trigger": "B 区遗迹与二道门连续 20 秒无动静，中路压力增大",
+      "description": "B 区两名 CT 配闪前探 B 小道与遗迹；一旦确认遗迹无人，立即留 1 人单守 B 包点/黑屋，另 1 人直接经警家回补甜甜圈与 CT 巷加固 A 区。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "ct_donut_smoke_early_give_a",
+      "name_zh": "A 区孤立无援时的果断退点保人数回防",
+      "trigger": "T 同步落下神庙、CT 巷与甜甜圈三烟且 A 包点内仅有 1 名 CT",
+      "description": "单守 A 点的 CT 不在大箱死换，趁烟刚爆开借闪退入神庙深处或 CT 巷，把 1v4 必死局转化为等齐 B 区队友后的 5v5 多向道具回防（Ancient 的 A 点极开阔，满编回防胜率显著高于强换失败后的 4v4）。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    }
+  ],
+  "retakes": [
+    {
+      "id": "A_retake_ctlane_temple_donut",
+      "site": "A",
+      "name_zh": "A 区 CT 巷+神庙+甜甜圈三路扇形回防",
+      "entry_zones": [
+        "Alley",
+        "Temple",
+        "SideHall"
+      ],
+      "utility_text": "回防前先封死 A 厅出口烟切断退守在 A 厅里的 T 看包视线（最关键一步），再用燃烧弹清理大箱后与包点死角，三路借警家高空闪同步拉出压缩包点空间。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "B_retake_long_short_cave",
+      "site": "B",
+      "name_zh": "B 区一道+二道+黑屋三口齐出回防",
+      "entry_zones": [
+        "BLong",
+        "BShort",
+        "SideEntrance"
+      ],
+      "utility_text": "切忌只从一道与二道硬顶烟后枪线；务必分 1~2 人从中路穿进 B 黑屋，用燃烧弹烧立柱后和斜坡口，必要时封住 B 斜坡烟隔断斜坡远端架包狙击手后直接强拆。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    }
+  ],
+  "post_plant": [
+    {
+      "id": "A_post_amain_open_plant",
+      "site": "A",
+      "name_zh": "A 区下 A 厅可见开阔包 + 退守 A 厅与甜甜圈拉扯",
+      "positions": [
+        "MainHall",
+        "APlat",
+        "SideHall"
+      ],
+      "utility_text": "把包下在面向 A 厅无遮挡位置，主力退回 A 厅内卡点、1 人在大箱或甜甜圈牵制；一旦 CT 封 A 厅口烟强拆，立即用燃烧弹与高爆手雷定点砸包。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "B_post_ramp_lane_crossfire",
+      "site": "B",
+      "name_zh": "B 区下斜坡/小道包 + 斜坡远点与黑屋交叉守包",
+      "positions": [
+        "Ramp",
+        "BLane",
+        "SideEntrance"
+      ],
+      "utility_text": "把包下在中央立柱南侧面向斜坡处，队员退至斜坡下段、小道与黑屋形成远近交叉；保留一颗一道或二道补烟在 CT 发起回防时二次拖延 18 秒。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    }
+  ],
+  "timings": [
+    {
+      "id": "insta_mid_smokes_bloom",
+      "side": "T",
+      "from": "TSpawn",
+      "to": "RedRoom",
+      "seconds": 5.5,
+      "basis": "estimate",
+      "note": "复盘定位参考秒数，未附可复核的原始测时样本。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "t_amain_early_contact",
+      "side": "T",
+      "from": "TSpawn",
+      "to": "MainHall",
+      "seconds": 5.0,
+      "basis": "estimate",
+      "note": "复盘定位参考秒数，未附可复核的原始测时样本。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "t_water_ruins_contact",
+      "side": "T",
+      "from": "TSpawn",
+      "to": "Ruins",
+      "seconds": 5.0,
+      "basis": "estimate",
+      "note": "复盘定位参考秒数，未附可复核的原始测时样本。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "mid_elbow_peek_duel",
+      "side": "T",
+      "from": "TSpawn",
+      "to": "Middle",
+      "seconds": 9.5,
+      "basis": "estimate",
+      "note": "复盘定位参考秒数，未附可复核的原始测时样本。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "ct_spawn_to_b_site",
+      "side": "CT",
+      "from": "CTSpawn",
+      "to": "BombsiteB",
+      "seconds": 7.5,
+      "basis": "estimate",
+      "note": "复盘定位参考秒数，未附可复核的原始测时样本。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only"
+    }
+  ],
+  "economy": [
+    {
+      "id": "spawn_smoke_and_utility_war",
+      "name_zh": "每回合固定瞬爆烟与 B 区双火雷的高道具消耗",
+      "description": "Ancient 职业局前 15 秒几乎必定交换 2~3 颗中路瞬爆烟以及 B 斜坡/二道门的火雷套餐；半起或强起若买不起足够烟火，中路与 B 小道会立刻失守。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only",
+      "note": "练习假设，未统计职业队使用频率。"
+    },
+    {
+      "id": "rifler_heavy_low_awp_dependency",
+      "name_zh": "五步枪阵容盛行、狙击枪非刚需",
+      "description": "由于中路红房和拐角常年被出生瞬爆烟封死，且各走廊拐角紧凑、穿烟混战频繁，许多职业队在 T 方甚至 CT 方经济吃紧时直接采用五步枪体系，把 4750 经济拆成全套道具与长枪。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only",
+      "note": "练习假设，未统计职业队使用频率。"
+    },
+    {
+      "id": "retake_kit_and_amain_smoke_value",
+      "name_zh": "CT 拆包器与保留回防烟的高残局回报",
+      "description": "Ancient 的 A 包点掩体少而回防入口宽，CT 只要留下一颗封 A 厅口的回防烟与拆包器，3v3/4v4 回防胜率极高；反之若无烟面对退守 A 厅的交叉火力则极难拆包，通常直接转入保枪。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only",
+      "note": "练习假设，未统计职业队使用频率。"
+    }
+  ],
+  "standard_utility": [
+    {
+      "id": "ancient_t_insta_redroom_smoke",
+      "type": "smokegrenade",
+      "side": "T",
+      "site": "A",
+      "name_zh": "T 出生瞬爆中路红房烟",
+      "en": "T instant Red Room / Window smoke",
+      "target_zone": "RedRoom",
+      "landing_hint": "中路黑屋朝南窗口（Red Room）正内侧平台上",
+      "thrown_from_zones": [
+        "TSpawn"
+      ],
+      "purpose": "开局第一时间封死 CT 中窗狙击与步枪架点，为 T 出拐角抢占中庭提供安全掩护",
+      "phase": "default",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "ancient_t_donut_smoke",
+      "type": "smokegrenade",
+      "side": "T",
+      "site": "A",
+      "name_zh": "中路甜甜圈（Donut）封口烟",
+      "en": "Mid Donut smoke",
+      "target_zone": "SideHall",
+      "landing_hint": "甜甜圈朝向中路的门洞口",
+      "thrown_from_zones": [
+        "TSpawn",
+        "Elbow",
+        "Middle"
+      ],
+      "purpose": "切断甜甜圈 CT 对中路的侧翼火力，掩护 T 控中路或钻入 B 黑屋发起 B 区夹击",
+      "phase": "default",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "ancient_t_cave_mid_smoke",
+      "type": "smokegrenade",
+      "side": "T",
+      "site": "B",
+      "name_zh": "中路封 B 黑屋口（Cheetah/Jaguar）烟",
+      "en": "Mid Cave / Cheetah smoke",
+      "target_zone": "SideEntrance",
+      "landing_hint": "中路上段进入 B 黑屋（Jaguar/Cave）的门口",
+      "thrown_from_zones": [
+        "TSpawn",
+        "Middle"
+      ],
+      "purpose": "抢占中路或准备攻打甜甜圈夹 A 时，封堵 B 黑屋方向 CT 的侧身偷袭枪线",
+      "phase": "default",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "ancient_t_a_temple_smoke",
+      "type": "smokegrenade",
+      "side": "T",
+      "site": "A",
+      "name_zh": "A 区神庙烟",
+      "en": "A Temple smoke",
+      "target_zone": "Temple",
+      "landing_hint": "神庙朝向 A 包点的正门入口处",
+      "thrown_from_zones": [
+        "Outside",
+        "MainHall"
+      ],
+      "purpose": "A 区爆弹必封烟，封死神庙内驻守与回防 CT 看向包点的视线",
+      "phase": "execute",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "ancient_t_a_ctlane_smoke",
+      "type": "smokegrenade",
+      "side": "T",
+      "site": "A",
+      "name_zh": "A 区 CT 巷（警家路）烟",
+      "en": "A CT Lane smoke",
+      "target_zone": "Alley",
+      "landing_hint": "CT 巷进入 A 包点东侧的拱门通道口",
+      "thrown_from_zones": [
+        "Outside",
+        "MainHall"
+      ],
+      "purpose": "阻断警家方向快速回防 CT 的远距离枪线，掩护 T 进包点安全下包",
+      "phase": "execute",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "ancient_t_a_donut_exec_smoke",
+      "type": "smokegrenade",
+      "side": "T",
+      "site": "A",
+      "name_zh": "A 区甜甜圈内口爆弹烟",
+      "en": "A Donut exit smoke",
+      "target_zone": "SideHall",
+      "landing_hint": "甜甜圈通往 A 包点的西侧出口门洞",
+      "thrown_from_zones": [
+        "Outside",
+        "MainHall"
+      ],
+      "purpose": "纯 A 厅一波爆弹时与神庙烟、CT 巷烟组成三烟封锁，防止中路甜甜圈 CT 侧身打靶",
+      "phase": "execute",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "ancient_t_b_long_smoke",
+      "type": "smokegrenade",
+      "side": "T",
+      "site": "B",
+      "name_zh": "B 区一道（远道）烟",
+      "en": "B Long smoke",
+      "target_zone": "BLong",
+      "landing_hint": "B 包点东北侧一道凹槽通道前口",
+      "thrown_from_zones": [
+        "Ruins",
+        "Water"
+      ],
+      "purpose": "封死 B 一道远点长枪与狙击手直架 B 斜坡和下包位的致命视线",
+      "phase": "execute",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "ancient_t_b_short_smoke",
+      "type": "smokegrenade",
+      "side": "T",
+      "site": "B",
+      "name_zh": "B 区二道（近道）烟",
+      "en": "B Short smoke",
+      "target_zone": "BShort",
+      "landing_hint": "B 包点北侧二道回防口（与一道烟并排封严后巷双口）",
+      "thrown_from_zones": [
+        "Ruins",
+        "Water"
+      ],
+      "purpose": "与一道烟共同切断警家后巷回防路线，孤立包点立柱及黑屋残余防守者",
+      "phase": "execute",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "ancient_t_b_cave_molly",
+      "type": "fire",
+      "side": "T",
+      "site": "B",
+      "name_zh": "B 黑屋（Cave）清点燃烧弹",
+      "en": "B Cave molotov",
+      "target_zone": "SideEntrance",
+      "landing_hint": "B 黑屋内部贴墙拐角至面向包点出口处",
+      "thrown_from_zones": [
+        "Ruins",
+        "Tunnel",
+        "BLane"
+      ],
+      "purpose": "逼出藏在 B 黑屋内准备偷袭上斜坡队伍侧翼的近点 CT",
+      "phase": "execute",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "ancient_ct_insta_elbow_smoke",
+      "type": "smokegrenade",
+      "side": "CT",
+      "site": "A",
+      "name_zh": "CT 出生瞬爆中路拐角（Elbow）阻断烟",
+      "en": "CT instant Mid Elbow smoke",
+      "target_zone": "Elbow",
+      "landing_hint": "中路西南拐角（Elbow）出口正中，完全封堵 T 进入中庭的第一视野",
+      "thrown_from_zones": [
+        "CTSpawn"
+      ],
+      "purpose": "开局 0 秒由五个警家出生位之一直接跳投，使 CT 能无伤前顶占领甜甜圈、中路上段与黑屋口",
+      "phase": "ct_setup",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "ancient_ct_bramp_molly_he",
+      "type": "fire",
+      "side": "CT",
+      "site": "B",
+      "name_zh": "CT 开局 B 斜坡/二道门防提速火",
+      "en": "CT early B Ramp / Doors incendiary",
+      "target_zone": "Ramp",
+      "landing_hint": "B 斜坡下口衔接遗迹台阶处",
+      "thrown_from_zones": [
+        "BombsiteB",
+        "SideEntrance",
+        "BLane"
+      ],
+      "purpose": "第一时间刹住 T 快攻 B 斜坡的势头，常与队友高爆手雷同步投出造成高额开局群体伤害",
+      "phase": "ct_setup",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    }
+  ],
+  "review_prompt_zh": "对比中路、甜甜圈与 A 厅三条时间线。中路突破若比正面早到，先查队友有没有被烟火拖住。",
+  "source_scope_zh": "所列资料用于核对地图报点、道具类型和战术背景。具体阵型、路线、参数、坐标及计时是项目整理的示例，未逐条向原作者求证。"
+}

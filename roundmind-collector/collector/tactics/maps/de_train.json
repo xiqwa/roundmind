@@ -1,0 +1,1073 @@
+{
+  "map": "de_train",
+  "name_zh": "列车停放站",
+  "name_en": "Train",
+  "pool_status": "reserve",
+  "pool_note": "2026 年 7 月 Premier S5 名单快照，未入选。不同赛事请按当期规则核对。",
+  "last_reviewed": "2026-12-19",
+  "sources": [
+    {
+      "id": "callouts",
+      "title": "Train Callouts",
+      "publisher": "Total CS",
+      "url": "https://totalcsgo.com/callouts/train",
+      "covers": [
+        "callouts"
+      ]
+    },
+    {
+      "id": "utility",
+      "title": "Train Nades",
+      "publisher": "CSNADES",
+      "url": "https://csnades.gg/train",
+      "covers": [
+        "standard_utility"
+      ]
+    },
+    {
+      "id": "guide",
+      "title": "CS2 Train Guide: Callouts, A Site Trains & Ivy and B Halls",
+      "publisher": "MetaBot",
+      "url": "https://metabot.gg/en/cs2/guides/cs2-train-guide",
+      "covers": [
+        "tactical_background"
+      ]
+    },
+    {
+      "id": "pool",
+      "title": "Cache replaces Overpass in Active Duty pool",
+      "publisher": "HLTV",
+      "url": "https://www.hltv.org/news/44984/cache-replaces-overpass-in-active-duty-pool",
+      "covers": [
+        "pool_status"
+      ]
+    }
+  ],
+  "callouts": [
+    {
+      "id": "TSpawn",
+      "zh": "T 出生区",
+      "en": "T Spawn",
+      "area": "T",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "T Spawn",
+        "TStart"
+      ],
+      "note": "T 方起始外场站台，开局可直接描点投掷 A 夹缝（Sandwich）与 Z 连接瞬爆烟"
+    },
+    {
+      "id": "CTSpawn",
+      "zh": "CT 出生区",
+      "en": "CT Spawn",
+      "area": "CT",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "CT Spawn",
+        "CTStairs"
+      ],
+      "note": "CT 方后场出生通道，分别衔接 A 后场（老包点/Hell）与 B 区后车回防路"
+    },
+    {
+      "id": "TMain",
+      "zh": "匪口",
+      "en": "T Main",
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "AMain",
+        "A Main",
+        "Outers"
+      ],
+      "note": "T 出生区直入 A 外场的主突破口，出口受夹缝、电箱与绿通后侧多角度交叉架设"
+    },
+    {
+      "id": "Alley",
+      "zh": "绿通前街",
+      "en": "Alley",
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "TAlley",
+        "OuterAlley"
+      ],
+      "note": "T 出生区北侧通往绿通（Ivy）的室外过渡街口"
+    },
+    {
+      "id": "Ivy",
+      "zh": "绿通",
+      "en": "Ivy",
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "GreenHalls",
+        "IvyCorridor"
+      ],
+      "note": "A 区北翼狭长走廊；CS2 重制版封死旧直出包点口并改向老包点侧开新口，两侧新增退避凹槽"
+    },
+    {
+      "id": "OldBomb",
+      "zh": "老包点/绿通出口",
+      "en": "Old Bomb",
+      "area": "A",
+      "nav_place": false,
+      "parent": "Ivy",
+      "aliases": [
+        "Stopper",
+        "BackIvy"
+      ],
+      "note": "CS2 绿通新出口与 CT 后场交汇处，CT 绿通主防退守二线交叉的关键支点"
+    },
+    {
+      "id": "Olof",
+      "zh": "奥拉夫位",
+      "en": "Olof",
+      "area": "A",
+      "nav_place": false,
+      "parent": "TMain",
+      "aliases": [
+        "BlueTrainSide",
+        "Pockets"
+      ],
+      "note": "匪口出点左侧墙边凹槽与首节列车侧翼，A 区爆弹第一波落脚清点区"
+    },
+    {
+      "id": "Sandwich",
+      "zh": "A 夹缝",
+      "en": "Sandwich",
+      "area": "A",
+      "nav_place": false,
+      "parent": "BombsiteA",
+      "aliases": [
+        "ASandwich",
+        "BetweenTrains"
+      ],
+      "note": "A 区前排两节列车之间的核心防守位，T 开局瞬爆烟首要封锁目标"
+    },
+    {
+      "id": "BombsiteA",
+      "zh": "A 点",
+      "en": "Bombsite A",
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "A Site",
+        "AYard",
+        "DefaultA"
+      ],
+      "note": "A 区主列车停放场下包区；CS2 重制版精简为 3 节主列车并移除了上方二楼高台 Heaven，空间更开阔"
+    },
+    {
+      "id": "RedTrain",
+      "zh": "A 红车",
+      "en": "Red Train",
+      "area": "A",
+      "nav_place": false,
+      "parent": "BombsiteA",
+      "aliases": [
+        "ARed",
+        "BombTrainA"
+      ],
+      "note": "A 包点主掩体列车，车顶积水在 CS2 中踩踏会发出明显水声提示"
+    },
+    {
+      "id": "EBox",
+      "zh": "电箱",
+      "en": "E-Box",
+      "area": "A",
+      "nav_place": false,
+      "parent": "BombsiteA",
+      "aliases": [
+        "ElectricBox",
+        "Camera"
+      ],
+      "note": "A 包点南侧近 Longdog 出口与 Z 连接方向的电箱掩体"
+    },
+    {
+      "id": "Hell",
+      "zh": "A 后场（原梯下）",
+      "en": "Hell",
+      "area": "A",
+      "nav_place": false,
+      "parent": "BombsiteA",
+      "aliases": [
+        "BackA",
+        "CTSideA"
+      ],
+      "note": "原二楼高台下方的一层后场；CS2 取消二楼 Heaven 后隔出室内结构并提亮照明，削弱了单向头皮位"
+    },
+    {
+      "id": "ZConnector",
+      "zh": "Z 连接",
+      "en": "Z Connector",
+      "area": "connector",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Connector",
+        "Z"
+      ],
+      "note": "贯通 A 区与 B 区的核心咽喉走廊；CS2 拓宽了通行宽度，是全图最关键的烟雾争夺点"
+    },
+    {
+      "id": "TStairs",
+      "zh": "T 楼梯",
+      "en": "T Stairs",
+      "area": "mid",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Stairs",
+        "Downstairs"
+      ],
+      "note": "T 出生区南侧进入室内棕厅的台阶入口"
+    },
+    {
+      "id": "BrownHalls",
+      "zh": "棕厅",
+      "en": "Brown Halls",
+      "area": "mid",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "THalls",
+        "Showers"
+      ],
+      "note": "T 室内主分叉走廊，向东衔接重制后的 Longdog/Popdog，向南分出 B 二楼与 B 一楼斜坡"
+    },
+    {
+      "id": "Popdog",
+      "zh": "狗洞长廊（Longdog）",
+      "en": "Popdog",
+      "area": "connector",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Longdog",
+        "LadderRoom",
+        "PopDog"
+      ],
+      "note": "CS2 重制最大改动之一：移除经典垂直梯子井，改为由棕厅平滑过渡至 A 区侧翼的加长斜坡步道（Longdog），大幅提升双向拉枪与投掷流畅度"
+    },
+    {
+      "id": "UpperB",
+      "zh": "B 二楼长廊",
+      "en": "Upper B",
+      "area": "B",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "BHalls",
+        "UpperHalls"
+      ],
+      "note": "进攻 B 区上层高台的室内通道，出口直通木屋与二楼走道"
+    },
+    {
+      "id": "UpperBHut",
+      "zh": "B 二楼木屋",
+      "en": "Upper B Hut",
+      "area": "B",
+      "nav_place": false,
+      "parent": "UpperB",
+      "aliases": [
+        "Hut",
+        "BHut"
+      ],
+      "note": "CS2 重制版在 B 二楼新增的小屋结构，CT 可在此俯视 B 斜坡烟雾上沿并反架二楼出点"
+    },
+    {
+      "id": "LowerB",
+      "zh": "B 一楼斜坡",
+      "en": "Lower B",
+      "area": "B",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "BRamp",
+        "Ramp",
+        "BMain"
+      ],
+      "note": "进攻 B 包点的下层主斜坡突破口，常被 CT 燃烧弹与防冲烟封锁"
+    },
+    {
+      "id": "BombsiteB",
+      "zh": "B 点",
+      "en": "Bombsite B",
+      "area": "B",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "B Site",
+        "InnerYard",
+        "DefaultB"
+      ],
+      "note": "内场列车包点核心下包区，可下内侧安全包或面向二楼走道的开放包"
+    },
+    {
+      "id": "Oil",
+      "zh": "油罐车",
+      "en": "Oil",
+      "area": "B",
+      "nav_place": false,
+      "parent": "BombsiteB",
+      "aliases": [
+        "OilTrain",
+        "YellowTrain"
+      ],
+      "note": "B 区前侧油罐车与车厢夹角，近点交叉接敌与抗压位"
+    },
+    {
+      "id": "BCatwalk",
+      "zh": "B 二楼高台/爆头位",
+      "en": "B Catwalk",
+      "area": "B",
+      "nav_place": false,
+      "parent": "UpperB",
+      "aliases": [
+        "Catwalk",
+        "Headshot"
+      ],
+      "note": "B 二楼延伸金属走道及末端爆头掩体（Headshot），可居高临下锁死 B 斜坡与包点"
+    },
+    {
+      "id": "BackB",
+      "zh": "B 后车/警家口",
+      "en": "Back B",
+      "area": "B",
+      "nav_place": false,
+      "parent": "CTSpawn",
+      "aliases": [
+        "WhiteTrain",
+        "CTB"
+      ],
+      "note": "B 包点东侧深处通往 CT 出生区的回防口与后车长枪架点位"
+    }
+  ],
+  "ct_setups": [
+    {
+      "id": "3A-1Z-1B_meta",
+      "name_zh": "3A-1Z-1B 职业主流默认（CS2 版）",
+      "counts": {
+        "A": 3,
+        "connector": 1,
+        "B": 1
+      },
+      "positions": [
+        {
+          "zone": "Ivy",
+          "role": "绿通主防：利用 CS2 新增凹槽拿前街信息，遇道具压迫退至老包点架新出口"
+        },
+        {
+          "zone": "Sandwich",
+          "role": "A 内场步枪手：协同电箱/红车控制匪口与 Longdog 出口（无 Heaven 后更依赖地面双人补枪）"
+        },
+        {
+          "zone": "Hell",
+          "role": "A 主狙（AWP）：在 A 后场与老包点之间机动直架匪口或 Longdog"
+        },
+        {
+          "zone": "ZConnector",
+          "role": "Z 中枢游走：兼听 Longdog 脚步与 B 斜坡动静，第一时间补防 B 或反闪救 A"
+        },
+        {
+          "zone": "UpperBHut",
+          "role": "B 单人主防：依托 CS2 新增二楼木屋或爆头位投掷斜坡烟火拖延"
+        }
+      ],
+      "when": "全起长枪局标准配置",
+      "notes": "由于 CS2 移除了 A 点二楼 Heaven 并改为 3 节列车，A 区地面交火更直接，Z 连接队员的存活与补烟时机决定了整条防线韧性。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "2A-1Longdog-2B_proactive",
+      "name_zh": "2A-1Longdog-2B 前顶控棕厅站位",
+      "counts": {
+        "A": 2,
+        "connector": 1,
+        "B": 2
+      },
+      "positions": [
+        {
+          "zone": "OldBomb",
+          "role": "绿通后点稳守"
+        },
+        {
+          "zone": "BombsiteA",
+          "role": "A 点狙击手架匪口"
+        },
+        {
+          "zone": "Popdog",
+          "role": "Longdog 前顶步枪手：借 B 二楼队友联动压迫棕厅出口"
+        },
+        {
+          "zone": "UpperBHut",
+          "role": "B 二楼协防：向棕厅投火/反闪配合 Longdog 挤压 T 室内空间"
+        },
+        {
+          "zone": "BackB",
+          "role": "B 后点补防：架死一楼斜坡防止 T 强冲换人"
+        }
+      ],
+      "when": "对手频繁利用棕厅集结打 Longdog 夹 A 或 B 区慢爆时",
+      "notes": "CS2 平滑化后的 Longdog 斜坡让 CT 更容易与棕厅正面拉枪并在得手后迅速退回电箱。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "double_awp_3A-2B",
+      "name_zh": "双狙锁死外场与内场长线站位",
+      "counts": {
+        "A": 3,
+        "B": 2
+      },
+      "positions": [
+        {
+          "zone": "Ivy",
+          "role": "副狙或步枪架绿通长线"
+        },
+        {
+          "zone": "Hell",
+          "role": "主狙锁死匪口与 A 包点过点"
+        },
+        {
+          "zone": "EBox",
+          "role": "近点步枪防 Longdog 摸出"
+        },
+        {
+          "zone": "BCatwalk",
+          "role": "B 二楼爆头位步枪抗压"
+        },
+        {
+          "zone": "BackB",
+          "role": "副狙（或转点主狙）在 B 后车与 Z 连接之间切换架斜坡"
+        }
+      ],
+      "when": "CT 经济充裕、领先比分扩大防守统治力时",
+      "notes": "惧怕 T 出生位三烟墙配合高闪快速近身，因此近点步枪手必须留足防冲火。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    }
+  ],
+  "t_defaults": [
+    {
+      "id": "brown_halls_ivy_squeeze",
+      "name_zh": "棕厅+绿通两翼挤压默认",
+      "description": "开局 T 出生区先封 A 夹缝瞬爆烟掩护匪口挂人，两人进棕厅控住 Longdog 上口与 B 二楼前段，两人用右贴烟与闪光清理绿通长廊，压缩 CT 信息圈。",
+      "early_zones": [
+        "BrownHalls",
+        "Popdog",
+        "Alley",
+        "Ivy",
+        "TMain"
+      ],
+      "utility": [
+        "train_sandwich_instant_smoke",
+        "train_ivy_smoke",
+        "train_popdog_molly"
+      ],
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "fast_longdog_z_pressure",
+      "name_zh": "抢占 Longdog 威慑 Z 连接默认",
+      "description": "三人经 T 楼梯直下棕厅，用火清空 Longdog 近点并向 Z 连接封烟，迫使 CT 无法判断主攻 A 还是转打 B 斜坡。",
+      "early_zones": [
+        "TStairs",
+        "BrownHalls",
+        "Popdog"
+      ],
+      "utility": [
+        "train_z_smoke",
+        "train_popdog_molly"
+      ],
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    }
+  ],
+  "executes": [
+    {
+      "id": "A_three_smoke_wall_exec",
+      "site": "A",
+      "name_zh": "A 区三烟墙正面+Longdog 同步爆弹",
+      "kind": "execute",
+      "entry_zones": [
+        "TMain",
+        "Popdog"
+      ],
+      "utility": [
+        "train_sandwich_instant_smoke",
+        "train_z_smoke",
+        "train_ivy_cutoff_smoke",
+        "train_olof_molly",
+        "train_a_sky_flash"
+      ],
+      "flashes_mollies_text": "同步落位夹缝烟、Z 连接烟与绿通断后烟，燃烧弹清奥拉夫位与红车后，高空越车闪致盲 A 后场（Hell）狙击手后匪口与 Longdog 齐出下包。",
+      "typical_time_s": [
+        30,
+        65
+      ],
+      "description": "CS2 Train 最核心的职业 A 爆弹：因为 A 点减为 3 节列车且无二楼 Heaven，三颗烟即可彻底切断 CT 交叉火力网。",
+      "counter": "CT 从 Z 连接后投反清闪或用燃烧弹封死匪口出点，绿通队员绕前街反抄 T 后路。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "A_ivy_main_split",
+      "site": "A",
+      "name_zh": "绿通新口+匪口夹击 A 点",
+      "kind": "split",
+      "entry_zones": [
+        "Ivy",
+        "TMain"
+      ],
+      "utility": [
+        "train_z_smoke",
+        "train_hell_smoke",
+        "train_olof_molly",
+        "train_a_sky_flash"
+      ],
+      "flashes_mollies_text": "绿通组突破新出口压制老包点与 A 后场，匪口组借 Z 连接烟与后场烟正面推进，将夹缝与红车 CT 包夹在场地中央。",
+      "typical_time_s": [
+        42,
+        75
+      ],
+      "description": "针对死守包点列车的 CT 阵型，利用 CS2 绿通新出口直接威胁 CT 后场退路。",
+      "counter": "CT 绿通队员提前交火拖延并呼叫 Z 连接补防老包点，优先歼灭绿通侧翼。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "B_upper_lower_exec",
+      "site": "B",
+      "name_zh": "B 二楼+一楼斜坡双层爆弹",
+      "kind": "execute",
+      "entry_zones": [
+        "UpperB",
+        "LowerB"
+      ],
+      "utility": [
+        "train_b_ramp_cross_smoke",
+        "train_b_connector_smoke",
+        "train_b_hut_molly"
+      ],
+      "flashes_mollies_text": "必须先用燃烧弹烧空 CS2 新增的 B 二楼木屋（Upper B Hut）与爆头位，一楼封过点烟与深处连接烟，上下两层同步拉出清油罐车下包。",
+      "typical_time_s": [
+        35,
+        70
+      ],
+      "description": "克服 B 斜坡仰角劣势的标准体系，二楼夺取高台后一楼下包极其稳固。",
+      "counter": "CT Z 连接队员提前向一楼斜坡补火、B 后车狙击手穿烟或退保等 A 区三人整体回防。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    }
+  ],
+  "fakes": [
+    {
+      "id": "t_spawn_a_smokes_fake_to_b",
+      "name_zh": "T 出生位投 A 夹缝+Z 烟假打转 B 快攻",
+      "fake_site": "A",
+      "real_site": "B",
+      "signals": "A 区落下夹缝烟与高空闪，但匪口只有单人晃身开枪且绿通无压力，主力四人已从棕厅静步贴近 B 斜坡与二楼。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only",
+      "note": "练习假设，未统计职业队使用频率。"
+    },
+    {
+      "id": "b_ramp_utility_fake_to_longdog_a",
+      "name_zh": "B 斜坡爆烟火骗 Z 连接转身、实走 Longdog 吃 A",
+      "fake_site": "B",
+      "real_site": "A",
+      "signals": "B 一楼斜坡出现烟火逼迫 Z 连接队员面朝 B 补防，3 秒后 T 主力从平滑化的 Longdog 疾冲直扑电箱与 A 包点。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only",
+      "note": "练习假设，未统计职业队使用频率。"
+    }
+  ],
+  "mid_round": [
+    {
+      "id": "z_smoke_split_decision",
+      "name_zh": "封死 Z 连接后根据 CT 补防声响临场择点",
+      "trigger": "中期成功控下棕厅与 Longdog 并封出 Z 连接烟，听到 A 区 CT 向绿通或后场收缩（或踩到红车顶水坑声）。",
+      "description": "若 A 内场空虚则直接由 Longdog 提速占 A；若听到 CT 重兵补回电箱，则立刻退回棕厅顺势五人抱团下 B。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "ct_ivy_clear_early_rotate",
+      "name_zh": "CT 反清绿通无果后收缩组建双 B 防线",
+      "trigger": "开局 30 秒 CT 双人反清绿通至前街确认空无一人。",
+      "description": "仅留一名步枪手前压卡住绿通与匪口侧翼信息，A 主狙看外场，将原 A 副防经 Z 连接调往 B 后车，彻底封堵 T 中后期打 B 空间。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    }
+  ],
+  "retakes": [
+    {
+      "id": "A_retake_z_oldbomb_hell",
+      "site": "A",
+      "name_zh": "Z 连接、A 后场与老包点三口扇形回防",
+      "entry_zones": [
+        "ZConnector",
+        "Hell",
+        "OldBomb"
+      ],
+      "utility_text": "先封烟堵住匪口或 Longdog 切断 T 外围直架，燃烧弹烧红车后与奥拉夫死角；注意 CS2 已无二楼 Heaven 制高点，必须依靠地面三口同步闪光推进避免逐个送枪。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "B_retake_z_backb_pinch",
+      "site": "B",
+      "name_zh": "Z 连接与 B 后车双线回防",
+      "entry_zones": [
+        "ZConnector",
+        "BackB"
+      ],
+      "utility_text": "用燃烧弹清空二楼走道爆头位（BCatwalk）与油罐车死角，烟雾封锁一楼斜坡或直接封包强拆，Z 连接与 B 后车交叉清二楼守包人。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    }
+  ],
+  "post_plant": [
+    {
+      "id": "A_postplant_tmain_longdog",
+      "site": "A",
+      "name_zh": "匪口与 Longdog 双向拉扯守包",
+      "positions": [
+        "TMain",
+        "Popdog",
+        "RedTrain"
+      ],
+      "utility_text": "下面向匪口与 Longdog 可见的开放包，守包人退回匪口掩体与 Longdog 斜坡口交叉架包；注意避免踩车顶积水暴露换位方向。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "B_postplant_upper_lower_cross",
+      "site": "B",
+      "name_zh": "B 二楼高台与一楼斜坡高低守包",
+      "positions": [
+        "BCatwalk",
+        "UpperBHut",
+        "LowerB"
+      ],
+      "utility_text": "占领二楼木屋与走道俯瞰包点，一楼斜坡留人交叉并从棕厅/二楼安全投掷拖拆燃烧弹。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    }
+  ],
+  "timings": [
+    {
+      "id": "t_instant_sandwich_bloom",
+      "side": "T",
+      "from": "TSpawn",
+      "to": "Sandwich",
+      "seconds": 6.5,
+      "basis": "estimate",
+      "note": "复盘定位参考秒数，未附可复核的原始测时样本。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "t_rush_tmain_contact",
+      "side": "T",
+      "from": "TSpawn",
+      "to": "TMain",
+      "seconds": 8.5,
+      "basis": "estimate",
+      "note": "复盘定位参考秒数，未附可复核的原始测时样本。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "t_rush_popdog_longdog",
+      "side": "T",
+      "from": "TSpawn",
+      "to": "Popdog",
+      "seconds": 14.5,
+      "basis": "estimate",
+      "note": "复盘定位参考秒数，未附可复核的原始测时样本。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "t_rush_b_ramp",
+      "side": "T",
+      "from": "TSpawn",
+      "to": "LowerB",
+      "seconds": 15.0,
+      "basis": "estimate",
+      "note": "复盘定位参考秒数，未附可复核的原始测时样本。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "t_ivy_contact",
+      "side": "T",
+      "from": "TSpawn",
+      "to": "Ivy",
+      "seconds": 17.5,
+      "basis": "estimate",
+      "note": "复盘定位参考秒数，未附可复核的原始测时样本。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only"
+    }
+  ],
+  "economy": [
+    {
+      "id": "ct_awp_preservation",
+      "name_zh": "CT 狙击枪保枪优先级极高",
+      "description": "Train 拥有匪口、绿通、B 后车等多条超远直架走廊，一把 AWP 能锁死半张地图；一旦进入 2v4 或失去 Z 连接的回防残局，CT 普遍优先保狙避免连续崩盘。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only",
+      "note": "练习假设，未统计职业队使用频率。"
+    },
+    {
+      "id": "t_smoke_budget_gate",
+      "name_zh": "T 方无满烟极难硬打 A 外场",
+      "description": "A 区虽减为 3 节列车，但无三烟墙掩护强出匪口极易被交叉刷屏；T 半起或强起局往往集中仅有的 1~2 颗烟配合手枪/冲锋枪走棕厅rush Longdog 或 B 斜坡打近战。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only",
+      "note": "练习假设，未统计职业队使用频率。"
+    }
+  ],
+  "standard_utility": [
+    {
+      "id": "train_sandwich_instant_smoke",
+      "type": "smokegrenade",
+      "side": "T",
+      "site": "A",
+      "name_zh": "A 夹缝出生位瞬爆烟",
+      "en": "Instant Sandwich smoke",
+      "target_zone": "Sandwich",
+      "landing_hint": "A 区前排两节列车夹缝口",
+      "thrown_from_zones": [
+        "TSpawn"
+      ],
+      "purpose": "开局第一时间致盲夹缝直架匪口的 CT 步枪或狙击手",
+      "phase": "execute",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "train_z_smoke",
+      "type": "smokegrenade",
+      "side": "T",
+      "site": "A",
+      "name_zh": "Z 连接封锁烟",
+      "en": "Z Connector smoke",
+      "target_zone": "ZConnector",
+      "landing_hint": "Z 连接朝向 A 包点门框口",
+      "thrown_from_zones": [
+        "TSpawn",
+        "TMain",
+        "BrownHalls"
+      ],
+      "purpose": "切断 CT 核心转点通道 Z 连接对 A 包点与匪口的交叉火力",
+      "phase": "execute",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "train_ivy_cutoff_smoke",
+      "type": "smokegrenade",
+      "side": "T",
+      "site": "A",
+      "name_zh": "绿通新口断后烟",
+      "en": "Ivy cutoff smoke",
+      "target_zone": "OldBomb",
+      "landing_hint": "CS2 绿通新出口与老包点衔接处",
+      "thrown_from_zones": [
+        "TSpawn",
+        "Alley",
+        "TMain"
+      ],
+      "purpose": "正面爆 A 时隔绝绿通与老包点 CT 的侧翼补防视线",
+      "phase": "execute",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "train_ivy_smoke",
+      "type": "smokegrenade",
+      "side": "T",
+      "site": "A",
+      "name_zh": "绿通右贴推进烟",
+      "en": "Ivy right-side smoke",
+      "target_zone": "Ivy",
+      "landing_hint": "绿通长廊中后段右侧，掩护 T 清理凹槽",
+      "thrown_from_zones": [
+        "Alley"
+      ],
+      "purpose": "分割绿通远端架枪视线，掩护 T 步步推进拿绿通控制权",
+      "phase": "default",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "train_hell_smoke",
+      "type": "smokegrenade",
+      "side": "T",
+      "site": "A",
+      "name_zh": "A 后场封烟",
+      "en": "Hell / Back-A smoke",
+      "target_zone": "Hell",
+      "landing_hint": "A 点后场近 CT 回防通道口",
+      "thrown_from_zones": [
+        "TMain",
+        "Ivy"
+      ],
+      "purpose": "夹击 A 点时封堵 A 后场狙击位与警家回防视线",
+      "phase": "execute",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "train_olof_molly",
+      "type": "fire",
+      "side": "T",
+      "site": "A",
+      "name_zh": "奥拉夫位燃烧弹",
+      "en": "Olof molotov",
+      "target_zone": "Olof",
+      "landing_hint": "匪口出点左侧凹槽与列车夹角",
+      "thrown_from_zones": [
+        "TMain"
+      ],
+      "purpose": "清空贴近匪口偷人的近点 CT，保障第一身位安全拉出",
+      "phase": "execute",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "train_popdog_molly",
+      "type": "fire",
+      "side": "T",
+      "site": "mid",
+      "name_zh": "Longdog 斜坡清角火",
+      "en": "Longdog / Popdog molotov",
+      "target_zone": "Popdog",
+      "landing_hint": "CS2 Longdog 斜坡下段拐角与掩体后",
+      "thrown_from_zones": [
+        "BrownHalls"
+      ],
+      "purpose": "驱赶前顶蹲守 Longdog 斜坡的 CT 近点步枪手",
+      "phase": "default",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "train_a_sky_flash",
+      "type": "flashbang",
+      "side": "T",
+      "site": "A",
+      "name_zh": "A 外场越车高空闪",
+      "en": "A Yard over-train flash",
+      "target_zone": "BombsiteA",
+      "landing_hint": "A 包点列车上空瞬爆",
+      "thrown_from_zones": [
+        "TMain",
+        "TSpawn"
+      ],
+      "purpose": "全面致盲包点红车、电箱与 A 后场架匪口的 CT",
+      "phase": "execute",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "train_b_ramp_cross_smoke",
+      "type": "smokegrenade",
+      "side": "T",
+      "site": "B",
+      "name_zh": "B 斜坡过点烟",
+      "en": "B Ramp cross smoke",
+      "target_zone": "Oil",
+      "landing_hint": "B 斜坡出点与油罐车右侧过点空隙",
+      "thrown_from_zones": [
+        "BrownHalls",
+        "LowerB"
+      ],
+      "purpose": "掩护 B 一楼斜坡队员跨入内场列车掩体，阻断后车直架",
+      "phase": "execute",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "train_b_connector_smoke",
+      "type": "smokegrenade",
+      "side": "T",
+      "site": "B",
+      "name_zh": "B 深处连接/后车烟",
+      "en": "Deep B Connector / Back-B smoke",
+      "target_zone": "BackB",
+      "landing_hint": "B 包点后侧通往 Z 连接与警家的过道口",
+      "thrown_from_zones": [
+        "UpperB",
+        "LowerB"
+      ],
+      "purpose": "隔绝 CT 出生区与 Z 连接在 B 下包阶段的远距离狙击枪线",
+      "phase": "execute",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "train_b_hut_molly",
+      "type": "fire",
+      "side": "T",
+      "site": "B",
+      "name_zh": "B 二楼木屋燃烧弹",
+      "en": "Upper B Hut molotov",
+      "target_zone": "UpperBHut",
+      "landing_hint": "CS2 新增 B 二楼木屋内部与门口",
+      "thrown_from_zones": [
+        "UpperB"
+      ],
+      "purpose": "逼退利用二楼木屋俯瞰斜坡烟雾与卡二楼门口的 CT 强点队员",
+      "phase": "execute",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "train_longdog_ct_he",
+      "type": "hegrenade",
+      "side": "CT",
+      "site": "mid",
+      "name_zh": "CT Longdog 消耗手雷",
+      "en": "CT Longdog / Popdog chip HE",
+      "target_zone": "Popdog",
+      "landing_hint": "CS2 Longdog 斜坡中上段狭窄通道",
+      "thrown_from_zones": [
+        "EBox",
+        "BombsiteA",
+        "ZConnector"
+      ],
+      "purpose": "针对棕厅下 Longdog 的密集推进造成高额群体炸伤并探测脚步",
+      "phase": "ct_setup",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    }
+  ],
+  "review_prompt_zh": "沿绿通、A 外场和 B 二楼三条路线标记最早接触。判断夹击前先确认两条进攻路线都有人抵达。",
+  "source_scope_zh": "所列资料用于核对地图报点、道具类型和战术背景。具体阵型、路线、参数、坐标及计时是项目整理的示例，未逐条向原作者求证。"
+}

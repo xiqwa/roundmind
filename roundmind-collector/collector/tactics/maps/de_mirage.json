@@ -1,0 +1,1374 @@
+{
+  "map": "de_mirage",
+  "name_zh": "荒漠迷城",
+  "name_en": "Mirage",
+  "pool_status": "active_duty",
+  "pool_note": "2026 年 7 月 Premier S5 名单快照，入选。不同赛事请按当期规则核对。",
+  "last_reviewed": "2026-12-19",
+  "sources": [
+    {
+      "id": "callouts",
+      "title": "Mirage Callouts",
+      "publisher": "Total CS",
+      "url": "https://totalcsgo.com/callouts/mirage",
+      "covers": [
+        "callouts"
+      ]
+    },
+    {
+      "id": "utility",
+      "title": "Mirage Nades",
+      "publisher": "CSNADES",
+      "url": "https://csnades.gg/mirage",
+      "covers": [
+        "standard_utility"
+      ]
+    },
+    {
+      "id": "guide",
+      "title": "CS2 Mirage Guide: Callouts, CT and T Fundamentals & Smokes",
+      "publisher": "MetaBot",
+      "url": "https://metabot.gg/en/cs2/guides/cs2-mirage-guide",
+      "covers": [
+        "tactical_background"
+      ]
+    },
+    {
+      "id": "pool",
+      "title": "Cache replaces Overpass in Active Duty pool",
+      "publisher": "HLTV",
+      "url": "https://www.hltv.org/news/44984/cache-replaces-overpass-in-active-duty-pool",
+      "covers": [
+        "pool_status"
+      ]
+    }
+  ],
+  "callouts": [
+    {
+      "id": "Apartments",
+      "zh": "B 二楼公寓",
+      "en": "B Apartments",
+      "area": "B",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Apps",
+        "B Apps",
+        "B二楼"
+      ],
+      "note": "T 方进攻 B 点的主走廊，前段有厨房隔间，末端跳下货车或出阳台"
+    },
+    {
+      "id": "BackAlley",
+      "zh": "B 后巷",
+      "en": "Back Alley",
+      "area": "B",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "B Halls",
+        "B后路"
+      ],
+      "note": "下水道上方连接 T 二楼屋与 B 公寓入口的过渡通道"
+    },
+    {
+      "id": "BombsiteA",
+      "zh": "A 包点",
+      "en": "Bombsite A",
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "A Site",
+        "A点"
+      ],
+      "note": "开放式包点，受 A 斜坡、A 二楼、拱门/楼梯与 CT 售票亭四向视线交汇"
+    },
+    {
+      "id": "BombsiteB",
+      "zh": "B 包点",
+      "en": "Bombsite B",
+      "area": "B",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "B Site",
+        "B点"
+      ],
+      "note": "半封闭包点，主要掩体为包点中柱、长椅与货车，回防通道窄"
+    },
+    {
+      "id": "CTSpawn",
+      "zh": "CT 出生区",
+      "en": "CT Spawn",
+      "area": "CT",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "CT",
+        "警家"
+      ],
+      "note": "连接 A 点售票亭与超市的防守后方枢纽"
+    },
+    {
+      "id": "Catwalk",
+      "zh": "中路小道",
+      "en": "Catwalk",
+      "area": "mid",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Short",
+        "B Short",
+        "B小"
+      ],
+      "note": "从中路通往 B 包点拱门的外侧走廊，也是夹击 B 的核心路线"
+    },
+    {
+      "id": "Connector",
+      "zh": "中路连接",
+      "en": "Connector",
+      "area": "connector",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Conn",
+        "A连接",
+        "连接"
+      ],
+      "note": "连通中路下段与 A 点丛林/楼梯的双向枢纽，控住连接即可双向威慑 A 与中路"
+    },
+    {
+      "id": "House",
+      "zh": "T 二楼屋",
+      "en": "T House",
+      "area": "T",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "TV Room",
+        "Kitchen T",
+        "T屋"
+      ],
+      "note": "T 出生区北侧室内通道，通往 B 后巷与下水道上口"
+    },
+    {
+      "id": "Jungle",
+      "zh": "丛林",
+      "en": "Jungle",
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "拱门",
+        "A拱"
+      ],
+      "note": "位于连接、VIP 跳台出口与 A 包点之间的核心转点防守位"
+    },
+    {
+      "id": "Ladder",
+      "zh": "梯子房",
+      "en": "Ladder Room",
+      "area": "connector",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Ladder",
+        "VIP梯子"
+      ],
+      "note": "连通下水道与 B 小道中段的垂直小房间，控中路与防绕后的关键锁扣"
+    },
+    {
+      "id": "Middle",
+      "zh": "中路主干",
+      "en": "Middle",
+      "area": "mid",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Mid",
+        "中路"
+      ],
+      "note": "地图中央主通道，受 VIP、连接与小道三向交叉火力控制"
+    },
+    {
+      "id": "PalaceAlley",
+      "zh": "A 二楼外巷",
+      "en": "Palace Alley",
+      "area": "T",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "A Lobby",
+        "二楼外"
+      ],
+      "note": "T 出生区前往 A 二楼入口及 A 斜坡外侧的准备区域"
+    },
+    {
+      "id": "PalaceInterior",
+      "zh": "A 二楼厅内",
+      "en": "Palace Interior",
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Palace",
+        "A二楼"
+      ],
+      "note": "通往 A 包点木板阳台的室内长廊，T 方爆弹前常在此架枪蓄力"
+    },
+    {
+      "id": "Scaffolding",
+      "zh": "A 二楼木板阳台",
+      "en": "Scaffolding",
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Balcony",
+        "Wood",
+        "木板"
+      ],
+      "note": "A 二楼出口外的悬挑木板区，下方为三明治与死点，出点需同步清楼梯与警家"
+    },
+    {
+      "id": "Shop",
+      "zh": "超市",
+      "en": "Market",
+      "area": "B",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Market",
+        "Kitchen",
+        "超市窗口"
+      ],
+      "note": "B 点与 CT 出生区之间的室内区域，分超市窗口与超市门两个回防出口"
+    },
+    {
+      "id": "SideAlley",
+      "zh": "中路侧巷",
+      "en": "Side Alley",
+      "area": "T",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Mid Alley",
+        "T中路外"
+      ],
+      "note": "T 出生区通往中路上段与 T 屋之间的斜坡过道"
+    },
+    {
+      "id": "SnipersNest",
+      "zh": "VIP 狙击位",
+      "en": "Sniper's Nest",
+      "area": "mid",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Window",
+        "VIP",
+        "中路窗口"
+      ],
+      "note": "俯瞰整个中路与小道的高台窗口，CT 主狙核心架点位，后连通丛林与梯子房"
+    },
+    {
+      "id": "Stairs",
+      "zh": "A 楼梯",
+      "en": "Stairs",
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "A Stairs",
+        "楼梯"
+      ],
+      "note": "连接出口旁的高台台阶，可架 A 二楼阳台与 A 斜坡出点"
+    },
+    {
+      "id": "TRamp",
+      "zh": "A 斜坡",
+      "en": "A Ramp",
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Ramp",
+        "A坡"
+      ],
+      "note": "T 方从地面进出 A 包点的主咽喉口，CT 常在开局用烟或火封锁"
+    },
+    {
+      "id": "TSpawn",
+      "zh": "T 出生区",
+      "en": "T Spawn",
+      "area": "T",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "T Base",
+        "匪家",
+        "T Roof"
+      ],
+      "note": "T 方开局集结与远距离投掷 VIP/拱门/警家一线烟的描点区"
+    },
+    {
+      "id": "TopofMid",
+      "zh": "中路上段",
+      "en": "Top of Mid",
+      "area": "mid",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Top Mid",
+        "Mid Boxes",
+        "中路箱子"
+      ],
+      "note": "中路最东侧拐角与绿箱掩体区，T 方借过路烟向小道或中路推进的起点"
+    },
+    {
+      "id": "Truck",
+      "zh": "B 点货车",
+      "en": "Van",
+      "area": "B",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Van",
+        "白车",
+        "货车"
+      ],
+      "note": "B 公寓阳台正下方的白色面包车，CT 前顶架公寓或 T 跳下包点的首道掩体"
+    },
+    {
+      "id": "Underpass",
+      "zh": "下水道",
+      "en": "Underpass",
+      "area": "connector",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Under",
+        "地下通道"
+      ],
+      "note": "从 B 后巷直通中路 VIP 下方与梯子房的低洼暗道"
+    },
+    {
+      "id": "Tetris",
+      "zh": "俄罗斯方块",
+      "en": "Tetris",
+      "area": "A",
+      "nav_place": false,
+      "parent": "BombsiteA",
+      "aliases": [
+        "俄罗斯",
+        "A坡箱"
+      ],
+      "note": "A 斜坡出点右侧堆叠箱区，T 进点第一落脚掩体，可架楼梯与警家"
+    },
+    {
+      "id": "Firebox",
+      "zh": "死点箱",
+      "en": "Firebox",
+      "area": "A",
+      "nav_place": false,
+      "parent": "BombsiteA",
+      "aliases": [
+        "死点",
+        "角落双箱"
+      ],
+      "note": "A 包点东南角深处掩体，与紧邻的 Ninja 形成残局藏匿与交叉位"
+    },
+    {
+      "id": "DefaultA",
+      "zh": "A 默认下包位",
+      "en": "Default A",
+      "area": "A",
+      "nav_place": false,
+      "parent": "BombsiteA",
+      "aliases": [
+        "A默认",
+        "二楼下默认箱"
+      ],
+      "note": "A 包点靠二楼阳台前侧的常规安全包位，便于 A 斜坡与 A 二楼架枪守包"
+    },
+    {
+      "id": "Ticket",
+      "zh": "售票亭",
+      "en": "Ticket Booth",
+      "area": "A",
+      "nav_place": false,
+      "parent": "CTSpawn",
+      "aliases": [
+        "Ticket",
+        "警家箱",
+        "亭子"
+      ],
+      "note": "CT 出生区进 A 包点入口的售票亭掩体，主狙与 A 主防常驻架点位"
+    },
+    {
+      "id": "Bench",
+      "zh": "B 长椅",
+      "en": "Bench",
+      "area": "B",
+      "nav_place": false,
+      "parent": "BombsiteB",
+      "aliases": [
+        "Forest",
+        "小树林",
+        "长椅墙"
+      ],
+      "note": "B 包点西墙外侧掩体长廊，可同时偷看公寓跳车与阳台出点"
+    },
+    {
+      "id": "DefaultB",
+      "zh": "B 默认下包位",
+      "en": "Default B",
+      "area": "B",
+      "nav_place": false,
+      "parent": "BombsiteB",
+      "aliases": [
+        "B默认",
+        "B包点柱后"
+      ],
+      "note": "B 包点中柱内侧常规安全下包区，可防超市方向直接穿射"
+    },
+    {
+      "id": "Chair",
+      "zh": "中路椅子位",
+      "en": "Chair",
+      "area": "mid",
+      "nav_place": false,
+      "parent": "Middle",
+      "aliases": [
+        "Delpan",
+        "板凳位"
+      ],
+      "note": "中路偏东南角凹槽位，常用于架 VIP 探头或配合中路夹连接"
+    }
+  ],
+  "ct_setups": [
+    {
+      "id": "2-1-2_standard",
+      "name_zh": "2-1-2 标准均衡站位",
+      "counts": {
+        "A": 2,
+        "mid": 1,
+        "B": 2
+      },
+      "positions": [
+        {
+          "zone": "Ticket",
+          "role": "A 主防/副狙，给开局斜坡烟并负责售票亭纵深架点"
+        },
+        {
+          "zone": "Stairs",
+          "role": "A 辅防/连接摇摆人，看护 A 二楼木板并随时支援连接"
+        },
+        {
+          "zone": "SnipersNest",
+          "role": "主狙或中路核心，第一时间架中路过点或借高爆破 VIP 烟反架"
+        },
+        {
+          "zone": "Catwalk",
+          "role": "B 辅防（小道），听下水道与梯子房动静并协助中路交叉火力"
+        },
+        {
+          "zone": "BombsiteB",
+          "role": "B 主锚（白车/包点柱后），捏烟火拖延 B 公寓爆弹"
+        }
+      ],
+      "when": "全起长枪局最通用的基础阵型，兼顾两条边路防快攻与中路信息",
+      "notes": "若 T 封死 VIP 烟推进中路，Stairs 与 Catwalk 队员会立刻收缩形成连接+小道双交叉锁死中路出口。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "1-3-1_mid_heavy",
+      "name_zh": "1-3-1 中路重兵控图阵型",
+      "counts": {
+        "A": 1,
+        "mid": 3,
+        "B": 1
+      },
+      "positions": [
+        {
+          "zone": "Ticket",
+          "role": "A 单人死锚，用斜坡烟/二楼烟拖时间等待连接回防"
+        },
+        {
+          "zone": "SnipersNest",
+          "role": "VIP 主架点，配合连接闪或破烟雷拿中路主动权"
+        },
+        {
+          "zone": "Connector",
+          "role": "连接步枪手，给下水道火并顶在连接口防 T 夹 A"
+        },
+        {
+          "zone": "Catwalk",
+          "role": "小道/梯子房前顶步枪手，抢占梯子房锁死下水道出口"
+        },
+        {
+          "zone": "BombsiteB",
+          "role": "B 单锚（包点深处或超市窗口），只求听声给公寓深烟存活等回防"
+        }
+      ],
+      "when": "职业局针对依赖中路默认展开的 T 方，长枪局或有出生位优势时高频使用",
+      "notes": "核心思路是不让 T 免费拿中路和梯子房；一旦中路交火拿到人数优势即退回 2-1-1 稳守包点。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "3-1-1_a_ramp_aggro",
+      "name_zh": "3-1-1 A 区前压拿信息阵型",
+      "counts": {
+        "A": 3,
+        "mid": 1,
+        "B": 1
+      },
+      "positions": [
+        {
+          "zone": "TRamp",
+          "role": "开局灭火或反清闪双架前探 A 斜坡下段拿信息"
+        },
+        {
+          "zone": "PalaceInterior",
+          "role": "二楼前顶或木板贴墙近点偷人，确认二楼无人即报全图放 A"
+        },
+        {
+          "zone": "Jungle",
+          "role": "拱门补闪与狙击后盾"
+        },
+        {
+          "zone": "SnipersNest",
+          "role": "VIP 看管中路与下水道动向"
+        },
+        {
+          "zone": "Shop",
+          "role": "B 单锚退守超市/后点保命"
+        }
+      ],
+      "when": "半起/强起局搏首杀，或长枪局读准对手开局慢控中路、A 外空虚时",
+      "notes": "一旦确认 A 斜坡与 A 二楼近点无人，A 区可只留 1 人看守，其余迅速回补中路与 B 区。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    }
+  ],
+  "t_defaults": [
+    {
+      "id": "default_1_3_1_mid_squeeze",
+      "name_zh": "1-3-1 标准中路压制默认",
+      "description": "1 人在 A 斜坡/二楼架前顶断后，1 人在 B 公寓卡白车前压，主力 3 人通过 VIP 烟+中路过路烟（或连接烟）分上下两路抢占中路上段与下水道，迫使 CT 交出破烟雷与连接防守道具后再决定夹 A 或夹 B。",
+      "early_zones": [
+        "TopofMid",
+        "Underpass",
+        "Middle",
+        "TRamp",
+        "Apartments"
+      ],
+      "utility": [
+        "mirage_window_smoke",
+        "mirage_top_mid_smoke",
+        "mirage_connector_smoke"
+      ],
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "default_2_1_2_extremities",
+      "name_zh": "2-1-2 两翼架枪慢摸默认",
+      "description": "开局不急于在 +10s 爆中路烟吃 CT 双雷，而是 2 人控 A 二楼+斜坡外、1 人中路远点架前顶、2 人清 B 后巷与公寓前段，消耗 CT 开局常规封烟（斜坡烟、二楼烟、公寓深烟）后再在中期二次组织爆弹。",
+      "early_zones": [
+        "PalaceInterior",
+        "PalaceAlley",
+        "SideAlley",
+        "BackAlley",
+        "Apartments"
+      ],
+      "utility": [
+        "mirage_window_smoke"
+      ],
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    }
+  ],
+  "executes": [
+    {
+      "id": "a_execute_three_smokes",
+      "site": "A",
+      "name_zh": "A 区经典三烟一线爆弹",
+      "kind": "execute",
+      "entry_zones": [
+        "TRamp",
+        "PalaceInterior",
+        "Scaffolding"
+      ],
+      "utility": [
+        "mirage_ct_ticket_smoke",
+        "mirage_stairs_smoke",
+        "mirage_jungle_smoke",
+        "mirage_default_a_molly"
+      ],
+      "flashes_mollies_text": "过点高闪弹墙致盲售票亭与包点后点，火清三明治、死点箱或二楼木板下，斜坡先出拉枪线，二楼同步跟出补枪。",
+      "typical_time_s": [
+        30,
+        75
+      ],
+      "description": "用售票亭（CT）烟、楼梯烟、丛林烟构成完整烟墙切断拱门与警家视线，把包点内孤立的 1~2 名 CT 包围在死点箱/默认箱强行换掉后下安全包。",
+      "counter": "CT 在售票亭箱顶跳看或用高爆破开楼梯/警家烟缝偷人；连接队员贴烟边丢反清闪配合警家双拉反刷俄罗斯方块。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "a_split_mid_connector",
+      "site": "A",
+      "name_zh": "中路转连接夹击 A 区 (Mid-to-A Split)",
+      "kind": "split",
+      "entry_zones": [
+        "Connector",
+        "Middle",
+        "TRamp",
+        "PalaceInterior"
+      ],
+      "utility": [
+        "mirage_window_smoke",
+        "mirage_catwalk_smoke",
+        "mirage_ct_ticket_smoke"
+      ],
+      "flashes_mollies_text": "封小道烟防 B 小背身，火烧连接台阶或丛林，连接部队清完楼梯/丛林的瞬间 A 斜坡与 A 二楼同步出点。",
+      "typical_time_s": [
+        38,
+        72
+      ],
+      "description": "拿下中路控制权后绕开正面三烟套路，直接从连接打穿拱门与楼梯腹地，使 A 包点与售票亭防守者腹背受敌。",
+      "counter": "CT 提前在连接底部铺火+高爆拖延，B 小队员反清中路偷背身，A 主防退回警家保命等超市队友回防。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "a_rush_ramp_contact",
+      "site": "A",
+      "name_zh": "A 斜坡协同二楼提速快攻",
+      "kind": "rush",
+      "entry_zones": [
+        "TRamp",
+        "PalaceInterior"
+      ],
+      "utility": [
+        "mirage_ct_ticket_smoke"
+      ],
+      "flashes_mollies_text": "第一出生位直接灭火冲出 A 斜坡抢占俄罗斯方块，后排连丢两颗斜坡上空瞬爆闪压制楼梯与售票亭。",
+      "typical_time_s": [
+        11,
+        24
+      ],
+      "description": "趁 CT 楼梯与拱门尚未落位完毕前靠第一身位强抢俄罗斯方块，常见于强起局或针对 CT 开局省斜坡烟的回合。",
+      "counter": "CT 开局固定给斜坡深烟+下坡火，售票亭狙击手架烟边过点。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "b_execute_apartments",
+      "site": "B",
+      "name_zh": "B 公寓标准封超市/拱门爆弹",
+      "kind": "execute",
+      "entry_zones": [
+        "Apartments",
+        "Truck"
+      ],
+      "utility": [
+        "mirage_b_market_window_smoke",
+        "mirage_b_market_door_smoke",
+        "mirage_b_arches_smoke",
+        "mirage_bench_molly"
+      ],
+      "flashes_mollies_text": "在后巷描点封死超市窗口、超市门与 B 小拱门烟，前排丢白车火与长椅火，高闪送第一人跳白车拉枪线，大部队走阳台补枪。",
+      "typical_time_s": [
+        35,
+        78
+      ],
+      "description": "封锁超市双口与 B 小支援视线，用燃烧弹逼出白车和长椅死角单锚，占领包点后迅速向超市门与小道延伸卡回防。",
+      "counter": "CT B 主锚开局用公寓深烟压慢节奏，听见后巷拉栓声立刻喊小道队友给公寓口反清火+高爆。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "b_split_catwalk_apps",
+      "site": "B",
+      "name_zh": "B 小道协同公寓双路夹击 (Cat-to-B Split)",
+      "kind": "split",
+      "entry_zones": [
+        "Catwalk",
+        "Ladder",
+        "Apartments"
+      ],
+      "utility": [
+        "mirage_window_smoke",
+        "mirage_connector_smoke",
+        "mirage_b_market_window_smoke"
+      ],
+      "flashes_mollies_text": "封死 VIP 与连接烟掩护中路大部队上小道，过小道拐角给包点柱后闪与长椅火，B 公寓潜伏者听小道交火同步跳车。",
+      "typical_time_s": [
+        35,
+        70
+      ],
+      "description": "Mirage 职业局破 B 最稳定的打法：利用小道兵力率先拔除 B 小辅防并压迫包点侧面，彻底瓦解白车与包点柱后的单向架点。",
+      "counter": "CT 梯子房与小道双人交叉死守，或 VIP 队员破烟抢回中路截断后续跟进的包匪。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "b_rush_apartments",
+      "site": "B",
+      "name_zh": "B 公寓五人Rush提速",
+      "kind": "rush",
+      "entry_zones": [
+        "BackAlley",
+        "Apartments",
+        "Truck"
+      ],
+      "utility": [
+        "mirage_bench_molly"
+      ],
+      "flashes_mollies_text": "第一身位持冲锋枪/手枪直冲公寓，第二人给阳台外瞬爆闪与白车/长椅火，不停顿直接跳白车扑包点。",
+      "typical_time_s": [
+        12,
+        23
+      ],
+      "description": "手枪局、强起局或读准 CT 1-3-1 单人守 B 时的极限提速，争取在 +17s 前冲出公寓阳台打掉立足未稳的 B 主锚。",
+      "counter": "CT 小道与 B 主防双燃烧弹接力封公寓出口，白车位只听声丢闪不硬接第一波枪线。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    }
+  ],
+  "fakes": [
+    {
+      "id": "fake_a_smokes_hit_b",
+      "name_zh": "A 区远点三烟假打转攻 B 公寓",
+      "fake_site": "A",
+      "real_site": "B",
+      "signals": "T 在匪家/二楼外远投楼梯+丛林+警家烟并在斜坡制造开火与闪光声，但无多人冲上俄罗斯方块；B 后巷主力卡在静音距离，待小道/超市辅防起跑回防 4~6 秒后瞬间冲出 B 公寓。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only",
+      "note": "练习假设，未统计职业队使用频率。"
+    },
+    {
+      "id": "fake_b_apps_pressure_hit_a",
+      "name_zh": "B 公寓逼道具假打转连接/A 斜坡",
+      "fake_site": "B",
+      "real_site": "A",
+      "signals": "单人潜伏在 B 公寓丢超市窗口烟与白车闪骗出 CT 反清火和小道协防，主力 4 人已静摸到位下水道/连接口与 A 斜坡立即提速夹 A。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only",
+      "note": "练习假设，未统计职业队使用频率。"
+    }
+  ],
+  "mid_round": [
+    {
+      "id": "mid_control_to_connector_crunch",
+      "name_zh": "控下中路后破连接转夹 A",
+      "trigger": "T 方在 +20~35s 清空梯子房或压制住 VIP，且侦测到 CT 在 A 斜坡交完第二颗防守烟火",
+      "description": "下水道与中路绿箱队员同步用连接火+瞬爆闪强清连接台阶，与早已卡在 A 二楼深处的断后队员汇合完成夹 A。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "ct_window_smoke_break_reaggro",
+      "name_zh": "CT 破 VIP 烟配合连接反清中路",
+      "trigger": "T 方开局固定投掷 VIP 烟但中路跟进人数不足或缺少小道烟保护",
+      "description": "VIP 狙击手或连接队友在烟雾消散前投掷高爆手雷炸开 VIP 烟视野并衔接连接反弹闪，瞬间抓死暴露在中路主干/绿箱外的 T 控图手。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "late_palace_ramp_rehit",
+      "name_zh": "残局重打 A 区（消耗完 CT 防守烟后）",
+      "trigger": "回合进入最后 35 秒，CT 拱门与售票亭手里的烟火已在前期默认拉扯中耗尽",
+      "description": "中路队员退回匪家/斜坡保留一颗警家烟，配合两颗高闪干脆利落地同步拉出二楼与斜坡。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    }
+  ],
+  "retakes": [
+    {
+      "id": "retake_a_jungle_ct_pincer",
+      "site": "A",
+      "name_zh": "A 区拱门+连接+警家三向同步回防",
+      "entry_zones": [
+        "CTSpawn",
+        "Ticket",
+        "Jungle",
+        "Stairs",
+        "Connector"
+      ],
+      "utility_text": "先由拱门/警家投掷 A 二楼口烟或斜坡烟切断 T 后路枪线，再用燃烧弹逼出死点箱/默认箱，连接与售票亭打闪同步横拉。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "retake_b_market_catwalk_sync",
+      "site": "B",
+      "name_zh": "B 区超市双口协同 B 小道回防",
+      "entry_zones": [
+        "Shop",
+        "Catwalk"
+      ],
+      "utility_text": "B 回防胜率极依赖人数齐整与留烟：先封公寓阳台烟隔断二楼架包枪线，小道先拉吸收包点注意力，超市门与超市窗口借高闪双出，火烧长椅或死角。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    }
+  ],
+  "post_plant": [
+    {
+      "id": "post_plant_a_ramp_palace_cross",
+      "site": "A",
+      "name_zh": "A 区斜坡+二楼+俄罗斯方块交叉守包",
+      "positions": [
+        "TRamp",
+        "PalaceInterior",
+        "Tetris",
+        "DefaultA"
+      ],
+      "utility_text": "下面向斜坡/二楼的开放包（或安全局下默认箱），不主动与拱门对枪，留一颗火或烟在 CT 拆包声响起时封烧包点/楼梯，靠斜坡与二楼双交叉补枪。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "post_plant_b_apps_van_bench",
+      "site": "B",
+      "name_zh": "B 区公寓+白车/长椅抢占超市前口守包",
+      "positions": [
+        "Apartments",
+        "Truck",
+        "Bench",
+        "DefaultB"
+      ],
+      "utility_text": "人数占优时 1 人主动贴近超市门/B 小拱门听拆包与卡回防过点，另 1 人留守公寓走廊架包，避免全员缩死在包点吃满超市反清火雷。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    }
+  ],
+  "timings": [
+    {
+      "id": "ct_to_window_peek",
+      "side": "CT",
+      "from": "CTSpawn",
+      "to": "SnipersNest",
+      "seconds": 6.17,
+      "basis": "estimate",
+      "note": "复盘定位参考秒数，未附可复核的原始测时样本。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "t_to_top_mid",
+      "side": "T",
+      "from": "TSpawn",
+      "to": "TopofMid",
+      "seconds": 6.25,
+      "basis": "estimate",
+      "note": "复盘定位参考秒数，未附可复核的原始测时样本。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "ct_vs_t_a_ramp_contact",
+      "side": "T",
+      "from": "TSpawn",
+      "to": "BombsiteA",
+      "seconds": 14.66,
+      "basis": "estimate",
+      "note": "复盘定位参考秒数，未附可复核的原始测时样本。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "ct_vs_t_b_apps_race",
+      "side": "T",
+      "from": "TSpawn",
+      "to": "BombsiteB",
+      "seconds": 16.48,
+      "basis": "estimate",
+      "note": "复盘定位参考秒数，未附可复核的原始测时样本。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "ct_underpass_fast_contested",
+      "side": "CT",
+      "from": "CTSpawn",
+      "to": "Underpass",
+      "seconds": 7.5,
+      "basis": "estimate",
+      "note": "复盘定位参考秒数，未附可复核的原始测时样本。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "ct_rotate_b_to_a_via_ct_or_conn",
+      "side": "CT",
+      "from": "BombsiteB",
+      "to": "BombsiteA",
+      "seconds": 11.5,
+      "basis": "estimate",
+      "note": "复盘定位参考秒数，未附可复核的原始测时样本。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only"
+    }
+  ],
+  "economy": [
+    {
+      "id": "ct_mid_utility_tax_and_b_save",
+      "name_zh": "CT 中路道具税与 B 点劣势保枪纪律",
+      "description": "MR12 赛制下 CT 每局在斜坡烟、公寓烟与 VIP 破烟雷上消耗极重；一旦 B 点失守进入 2v4 或 3v5 且超市无烟可用，职业队普遍果断保狙与长枪，避免强拆送光经济。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only",
+      "note": "练习假设，未统计职业队使用频率。"
+    },
+    {
+      "id": "t_pistol_and_force_mid_or_b",
+      "name_zh": "T 手枪局与强起局的中路夹 B / B 公寓提速",
+      "description": "手枪局与次局强起中，T 常买 1 颗 VIP 烟+闪光走下水道/中路直扑小道夹 B，利用近距离移动作战削弱 CT USP/MP9 在远点架枪的优势。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only",
+      "note": "练习假设，未统计职业队使用频率。"
+    }
+  ],
+  "standard_utility": [
+    {
+      "id": "mirage_window_smoke",
+      "type": "smokegrenade",
+      "side": "T",
+      "site": "mid",
+      "name_zh": "VIP 狙击窗烟",
+      "en": "Window smoke",
+      "target_zone": "SnipersNest",
+      "landing_hint": "VIP 窗口内侧台面（参考坐标 [-1183, -647, -166]）",
+      "thrown_from_zones": [
+        "TSpawn",
+        "SideAlley",
+        "BackAlley",
+        "TopofMid"
+      ],
+      "purpose": "封蔽 CT 主狙在 VIP 俯瞰中路与小道的视野，是 Mirage 一切中路默认的基石",
+      "phase": "default",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "mirage_top_mid_smoke",
+      "type": "smokegrenade",
+      "side": "T",
+      "site": "mid",
+      "name_zh": "中路过路保护烟",
+      "en": "Top Mid protection smoke",
+      "target_zone": "TopofMid",
+      "landing_hint": "中路上段绿箱前侧路中（参考坐标 [22, -471, -181]）",
+      "thrown_from_zones": [
+        "TSpawn",
+        "SideAlley"
+      ],
+      "purpose": "遮挡 VIP 与连接看中路上段出口的视线，掩护 T 安全过点贴近绿箱或上小道",
+      "phase": "default",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "mirage_connector_smoke",
+      "type": "smokegrenade",
+      "side": "T",
+      "site": "mid",
+      "name_zh": "连接烟",
+      "en": "Connector smoke",
+      "target_zone": "Connector",
+      "landing_hint": "连接下口台阶或上口拱门衔接处（参考坐标 [-664, -917, -238]）",
+      "thrown_from_zones": [
+        "TSpawn",
+        "TopofMid",
+        "Underpass",
+        "SideAlley"
+      ],
+      "purpose": "切断连接 CT 对中路与小道侧身的交叉枪线，常用于中路夹 B 小",
+      "phase": "default",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "mirage_catwalk_smoke",
+      "type": "smokegrenade",
+      "side": "T",
+      "site": "mid",
+      "name_zh": "B 小道封口烟",
+      "en": "Catwalk / Short smoke",
+      "target_zone": "Catwalk",
+      "landing_hint": "小道中段柱子与拐角处（参考坐标 [-761, -204, -163]）",
+      "thrown_from_zones": [
+        "TopofMid",
+        "Middle",
+        "TSpawn"
+      ],
+      "purpose": "中路转连接夹 A 时封住 B 小辅防偷背身的视线",
+      "phase": "execute",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "mirage_ct_ticket_smoke",
+      "type": "smokegrenade",
+      "side": "T",
+      "site": "A",
+      "name_zh": "A 点警家/售票亭烟",
+      "en": "CT / Ticket smoke",
+      "target_zone": "Ticket",
+      "landing_hint": "售票亭与 A 包点衔接通道口（参考坐标 [-1059, -2353, -164]）",
+      "thrown_from_zones": [
+        "TSpawn",
+        "PalaceAlley",
+        "TRamp"
+      ],
+      "purpose": "封锁警家出生区与售票亭狙击位对 A 斜坡和默认包位的视线",
+      "phase": "execute",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "mirage_stairs_smoke",
+      "type": "smokegrenade",
+      "side": "T",
+      "site": "A",
+      "name_zh": "A 楼梯烟",
+      "en": "Stairs smoke",
+      "target_zone": "Stairs",
+      "landing_hint": "A 楼梯台面顶部（参考坐标 [-515, -1639, -120]）",
+      "thrown_from_zones": [
+        "TRamp",
+        "PalaceAlley",
+        "TSpawn",
+        "Middle"
+      ],
+      "purpose": "遮蔽楼梯高台架 A 二楼木板与俄罗斯方块的火力点",
+      "phase": "execute",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "mirage_jungle_smoke",
+      "type": "smokegrenade",
+      "side": "T",
+      "site": "A",
+      "name_zh": "A 丛林/拱门烟",
+      "en": "Jungle smoke",
+      "target_zone": "Jungle",
+      "landing_hint": "丛林与连接上口之间（参考坐标 [-985, -1466, -165]）",
+      "thrown_from_zones": [
+        "TRamp",
+        "PalaceAlley",
+        "TSpawn",
+        "TopofMid"
+      ],
+      "purpose": "与楼梯烟无缝拼接，封死拱门与连接回防看包点的直架视线",
+      "phase": "execute",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "mirage_default_a_molly",
+      "type": "fire",
+      "side": "T",
+      "site": "A",
+      "name_zh": "A 默认包位燃烧弹",
+      "en": "A Default molotov",
+      "target_zone": "DefaultA",
+      "landing_hint": "A 二楼下方默认下包箱后（参考坐标 [-316, -2204, -163]）",
+      "thrown_from_zones": [
+        "TRamp",
+        "Scaffolding",
+        "CTSpawn",
+        "Jungle"
+      ],
+      "purpose": "进点时逼出缩在默认箱后的 CT，或在守包阶段阻止强拆",
+      "phase": "execute",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "mirage_ct_palace_smoke",
+      "type": "smokegrenade",
+      "side": "CT",
+      "site": "A",
+      "name_zh": "CT 防守封 A 二楼口烟",
+      "en": "CT Palace choke smoke",
+      "target_zone": "PalaceInterior",
+      "landing_hint": "A 二楼迈向木板阳台的门洞口（参考坐标 [68, -2287, -38]）",
+      "thrown_from_zones": [
+        "CTSpawn",
+        "Ticket",
+        "BombsiteA",
+        "Stairs",
+        "Jungle"
+      ],
+      "purpose": "拖延 A 二楼出点或回防时隔断二楼守包枪线",
+      "phase": "ct_setup",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "mirage_ct_ramp_smoke",
+      "type": "smokegrenade",
+      "side": "CT",
+      "site": "A",
+      "name_zh": "CT 防守封 A 斜坡烟",
+      "en": "CT A Ramp choke smoke",
+      "target_zone": "TRamp",
+      "landing_hint": "A 斜坡咽喉中段（参考坐标 [295, -1488, -174]）",
+      "thrown_from_zones": [
+        "CTSpawn",
+        "Ticket",
+        "BombsiteA",
+        "Stairs"
+      ],
+      "purpose": "开局或中期压慢 T 从 A 斜坡涌出的时机，迫使 T 混烟吃交叉枪线",
+      "phase": "ct_setup",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "mirage_ct_apps_smoke",
+      "type": "smokegrenade",
+      "side": "CT",
+      "site": "B",
+      "name_zh": "CT 防守封 B 公寓深烟",
+      "en": "CT B Apartments choke smoke",
+      "target_zone": "Apartments",
+      "landing_hint": "B 公寓走廊中后段窄门处（参考坐标 [-1437, 775, -60]）",
+      "thrown_from_zones": [
+        "BombsiteB",
+        "Shop",
+        "Catwalk",
+        "Truck"
+      ],
+      "purpose": "B 主锚核心拖延烟，封住公寓视野使 T 无法协同跳车与出阳台",
+      "phase": "ct_setup",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "mirage_b_market_window_smoke",
+      "type": "smokegrenade",
+      "side": "T",
+      "site": "B",
+      "name_zh": "B 超市窗口烟",
+      "en": "Market Window smoke",
+      "target_zone": "Shop",
+      "landing_hint": "超市面向 B 包点的高窗台内（参考坐标 [-1894, -395, -151]）",
+      "thrown_from_zones": [
+        "BackAlley",
+        "Apartments"
+      ],
+      "purpose": "封死超市窗口狙击与回防架包视线，B 爆弹必给核心烟",
+      "phase": "execute",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "mirage_b_market_door_smoke",
+      "type": "smokegrenade",
+      "side": "T",
+      "site": "B",
+      "name_zh": "B 超市门烟",
+      "en": "Market Door smoke",
+      "target_zone": "Shop",
+      "landing_hint": "超市通往长椅侧的门口（参考坐标 [-2327, -454, -166]）",
+      "thrown_from_zones": [
+        "BackAlley",
+        "Apartments"
+      ],
+      "purpose": "与超市窗口烟配合彻底封锁超市回防双出口",
+      "phase": "execute",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "mirage_b_arches_smoke",
+      "type": "smokegrenade",
+      "side": "T",
+      "site": "B",
+      "name_zh": "B 小拱门烟",
+      "en": "B Short / Arches smoke",
+      "target_zone": "BombsiteB",
+      "landing_hint": "B 小道进包点外侧拱门/Get_Right 位旁（参考坐标 [-1547, 262, -167]）",
+      "thrown_from_zones": [
+        "BackAlley",
+        "Apartments",
+        "TopofMid"
+      ],
+      "purpose": "B 公寓单路爆弹时隔绝 B 小道辅防对阳台与白车的侧射",
+      "phase": "execute",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "mirage_bench_molly",
+      "type": "fire",
+      "side": "T",
+      "site": "B",
+      "name_zh": "B 长椅清角火",
+      "en": "Bench molotov",
+      "target_zone": "Bench",
+      "landing_hint": "B 西墙长椅掩体通道（参考坐标 [-2500, 269, -168]）",
+      "thrown_from_zones": [
+        "Apartments",
+        "Truck",
+        "BombsiteB"
+      ],
+      "purpose": "清除躲在长椅墙后卡白车盲区的 CT 锚点队员",
+      "phase": "execute",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    }
+  ],
+  "review_prompt_zh": "封中窗后，第一名队员何时越过中路上段？再看第二名队员走连接还是小道，能否同时接触包点。",
+  "source_scope_zh": "所列资料用于核对地图报点、道具类型和战术背景。具体阵型、路线、参数、坐标及计时是项目整理的示例，未逐条向原作者求证。"
+}

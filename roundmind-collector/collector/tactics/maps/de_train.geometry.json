@@ -1,0 +1,330 @@
+{
+  "map": "de_train",
+  "schema_version": 1,
+  "basis": "community_radar_overview",
+  "basis_note": "基于 CS2 重制版官方雷达投影参数 (pos_x=-2308, pos_y=2078, scale=4.082077) 与公开出生点/关键点位坐标估算，无本机录像逐帧实测。",
+  "radar": {
+    "pos_x": -2308.0,
+    "pos_y": 2078.0,
+    "scale": 4.082077,
+    "vertical_split_z": null
+  },
+  "zones": {
+    "TSpawn": {
+      "area": "T",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [-1968.0, 1412.0, -108.0],
+      "z_range": [-170.0, 20.0],
+      "polygon": [[-2260.0, 1020.0], [-1560.0, 1020.0], [-1560.0, 1780.0], [-2260.0, 1780.0]],
+      "radius": 400.0,
+      "basis": "radar_estimate"
+    },
+    "CTSpawn": {
+      "area": "CT",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [1380.0, -320.0, -150.0],
+      "z_range": [-220.0, 10.0],
+      "polygon": [[1080.0, -760.0], [1720.0, -760.0], [1720.0, 160.0], [1080.0, 160.0]],
+      "radius": 410.0,
+      "basis": "radar_estimate"
+    },
+    "TMain": {
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [-760.0, 740.0, -115.0],
+      "z_range": [-185.0, 0.0],
+      "polygon": [[-1160.0, 520.0], [-420.0, 520.0], [-420.0, 980.0], [-1160.0, 980.0]],
+      "radius": 340.0,
+      "basis": "radar_estimate"
+    },
+    "Alley": {
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [-620.0, 1380.0, -105.0],
+      "z_range": [-175.0, 20.0],
+      "polygon": [[-1180.0, 1160.0], [-80.0, 1160.0], [-80.0, 1620.0], [-1180.0, 1620.0]],
+      "radius": 380.0,
+      "basis": "radar_estimate"
+    },
+    "Ivy": {
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [420.0, 1360.0, -115.0],
+      "z_range": [-185.0, 10.0],
+      "polygon": [[-60.0, 1120.0], [880.0, 1120.0], [880.0, 1600.0], [-60.0, 1600.0]],
+      "radius": 370.0,
+      "basis": "radar_estimate"
+    },
+    "OldBomb": {
+      "area": "A",
+      "nav_place": false,
+      "parent": "Ivy",
+      "anchor": [920.0, 860.0, -145.0],
+      "z_range": [-210.0, -30.0],
+      "polygon": [[700.0, 660.0], [1140.0, 660.0], [1140.0, 1080.0], [700.0, 1080.0]],
+      "radius": 220.0,
+      "basis": "radar_estimate"
+    },
+    "Olof": {
+      "area": "A",
+      "nav_place": false,
+      "parent": "TMain",
+      "anchor": [-310.0, 820.0, -145.0],
+      "z_range": [-205.0, -40.0],
+      "polygon": [[-440.0, 680.0], [-170.0, 680.0], [-170.0, 980.0], [-440.0, 980.0]],
+      "radius": 175.0,
+      "basis": "radar_estimate"
+    },
+    "Sandwich": {
+      "area": "A",
+      "nav_place": false,
+      "parent": "BombsiteA",
+      "anchor": [40.0, 620.0, -150.0],
+      "z_range": [-210.0, -35.0],
+      "polygon": [[-130.0, 480.0], [220.0, 480.0], [220.0, 760.0], [-130.0, 760.0]],
+      "radius": 185.0,
+      "basis": "radar_estimate"
+    },
+    "BombsiteA": {
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [240.0, 280.0, -152.0],
+      "z_range": [-220.0, 20.0],
+      "polygon": [[-220.0, -20.0], [680.0, -20.0], [680.0, 560.0], [-220.0, 560.0]],
+      "radius": 380.0,
+      "basis": "radar_estimate"
+    },
+    "RedTrain": {
+      "area": "A",
+      "nav_place": false,
+      "parent": "BombsiteA",
+      "anchor": [-60.0, 260.0, -150.0],
+      "z_range": [-210.0, 10.0],
+      "polygon": [[-210.0, 120.0], [90.0, 120.0], [90.0, 410.0], [-210.0, 410.0]],
+      "radius": 175.0,
+      "basis": "radar_estimate"
+    },
+    "EBox": {
+      "area": "A",
+      "nav_place": false,
+      "parent": "BombsiteA",
+      "anchor": [480.0, 120.0, -150.0],
+      "z_range": [-210.0, -20.0],
+      "polygon": [[330.0, -10.0], [630.0, -10.0], [630.0, 250.0], [330.0, 250.0]],
+      "radius": 175.0,
+      "basis": "radar_estimate"
+    },
+    "Hell": {
+      "area": "A",
+      "nav_place": false,
+      "parent": "BombsiteA",
+      "anchor": [860.0, 340.0, -150.0],
+      "z_range": [-215.0, -10.0],
+      "polygon": [[690.0, 140.0], [1060.0, 140.0], [1060.0, 560.0], [690.0, 560.0]],
+      "radius": 210.0,
+      "basis": "radar_estimate"
+    },
+    "ZConnector": {
+      "area": "connector",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [680.0, -180.0, -152.0],
+      "z_range": [-220.0, -20.0],
+      "polygon": [[460.0, -400.0], [940.0, -400.0], [940.0, 20.0], [460.0, 20.0]],
+      "radius": 260.0,
+      "basis": "radar_estimate"
+    },
+    "TStairs": {
+      "area": "mid",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [-1320.0, 340.0, -55.0],
+      "z_range": [-140.0, 60.0],
+      "polygon": [[-1620.0, 80.0], [-1020.0, 80.0], [-1020.0, 600.0], [-1620.0, 600.0]],
+      "radius": 300.0,
+      "basis": "radar_estimate"
+    },
+    "BrownHalls": {
+      "area": "mid",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [-1040.0, -180.0, 20.0],
+      "z_range": [-80.0, 130.0],
+      "polygon": [[-1380.0, -440.0], [-720.0, -440.0], [-720.0, 60.0], [-1380.0, 60.0]],
+      "radius": 330.0,
+      "basis": "radar_estimate"
+    },
+    "Popdog": {
+      "area": "connector",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [-340.0, -80.0, -85.0],
+      "z_range": [-180.0, 35.0],
+      "polygon": [[-680.0, -260.0], [20.0, -260.0], [20.0, 100.0], [-680.0, 100.0]],
+      "radius": 290.0,
+      "basis": "radar_estimate"
+    },
+    "UpperB": {
+      "area": "B",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [-620.0, -640.0, 58.0],
+      "z_range": [-5.0, 175.0],
+      "polygon": [[-960.0, -820.0], [-340.0, -820.0], [-340.0, -450.0], [-960.0, -450.0]],
+      "radius": 300.0,
+      "basis": "radar_estimate"
+    },
+    "UpperBHut": {
+      "area": "B",
+      "nav_place": false,
+      "parent": "UpperB",
+      "anchor": [-220.0, -580.0, 62.0],
+      "z_range": [5.0, 175.0],
+      "polygon": [[-340.0, -700.0], [-80.0, -700.0], [-80.0, -460.0], [-340.0, -460.0]],
+      "radius": 165.0,
+      "basis": "radar_estimate"
+    },
+    "LowerB": {
+      "area": "B",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [-420.0, -980.0, -155.0],
+      "z_range": [-230.0, -40.0],
+      "polygon": [[-820.0, -1180.0], [-60.0, -1180.0], [-60.0, -820.0], [-820.0, -820.0]],
+      "radius": 320.0,
+      "basis": "radar_estimate"
+    },
+    "BombsiteB": {
+      "area": "B",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [360.0, -860.0, -158.0],
+      "z_range": [-230.0, -30.0],
+      "polygon": [[-40.0, -1160.0], [720.0, -1160.0], [720.0, -640.0], [-40.0, -640.0]],
+      "radius": 360.0,
+      "basis": "radar_estimate"
+    },
+    "Oil": {
+      "area": "B",
+      "nav_place": false,
+      "parent": "BombsiteB",
+      "anchor": [140.0, -680.0, -145.0],
+      "z_range": [-215.0, -25.0],
+      "polygon": [[-20.0, -800.0], [280.0, -800.0], [280.0, -560.0], [-20.0, -560.0]],
+      "radius": 170.0,
+      "basis": "radar_estimate"
+    },
+    "BCatwalk": {
+      "area": "B",
+      "nav_place": false,
+      "parent": "UpperB",
+      "anchor": [380.0, -560.0, 52.0],
+      "z_range": [0.0, 165.0],
+      "polygon": [[60.0, -660.0], [660.0, -660.0], [660.0, -450.0], [60.0, -450.0]],
+      "radius": 220.0,
+      "basis": "radar_estimate"
+    },
+    "BackB": {
+      "area": "B",
+      "nav_place": false,
+      "parent": "CTSpawn",
+      "anchor": [920.0, -820.0, -155.0],
+      "z_range": [-225.0, -30.0],
+      "polygon": [[730.0, -1060.0], [1100.0, -1060.0], [1100.0, -600.0], [730.0, -600.0]],
+      "radius": 220.0,
+      "basis": "radar_estimate"
+    }
+  },
+  "utility_anchors": {
+    "train_sandwich_instant_smoke": {
+      "target_zone": "Sandwich",
+      "landing": [40.0, 620.0, -150.0],
+      "landing_radius": 260.0,
+      "throw_zones": ["TSpawn"],
+      "basis": "radar_estimate"
+    },
+    "train_z_smoke": {
+      "target_zone": "ZConnector",
+      "landing": [640.0, -120.0, -152.0],
+      "landing_radius": 270.0,
+      "throw_zones": ["TSpawn", "TMain", "BrownHalls"],
+      "basis": "radar_estimate"
+    },
+    "train_ivy_cutoff_smoke": {
+      "target_zone": "OldBomb",
+      "landing": [900.0, 840.0, -145.0],
+      "landing_radius": 260.0,
+      "throw_zones": ["TSpawn", "Alley", "TMain"],
+      "basis": "radar_estimate"
+    },
+    "train_ivy_smoke": {
+      "target_zone": "Ivy",
+      "landing": [460.0, 1340.0, -115.0],
+      "landing_radius": 260.0,
+      "throw_zones": ["Alley"],
+      "basis": "radar_estimate"
+    },
+    "train_hell_smoke": {
+      "target_zone": "Hell",
+      "landing": [860.0, 340.0, -150.0],
+      "landing_radius": 260.0,
+      "throw_zones": ["TMain", "Ivy"],
+      "basis": "radar_estimate"
+    },
+    "train_olof_molly": {
+      "target_zone": "Olof",
+      "landing": [-310.0, 820.0, -145.0],
+      "landing_radius": 220.0,
+      "throw_zones": ["TMain"],
+      "basis": "radar_estimate"
+    },
+    "train_popdog_molly": {
+      "target_zone": "Popdog",
+      "landing": [-320.0, -80.0, -85.0],
+      "landing_radius": 240.0,
+      "throw_zones": ["BrownHalls"],
+      "basis": "radar_estimate"
+    },
+    "train_a_sky_flash": {
+      "target_zone": "BombsiteA",
+      "landing": [220.0, 340.0, 10.0],
+      "landing_radius": 340.0,
+      "throw_zones": ["TMain", "TSpawn"],
+      "basis": "radar_estimate"
+    },
+    "train_b_ramp_cross_smoke": {
+      "target_zone": "Oil",
+      "landing": [120.0, -720.0, -148.0],
+      "landing_radius": 250.0,
+      "throw_zones": ["BrownHalls", "LowerB"],
+      "basis": "radar_estimate"
+    },
+    "train_b_connector_smoke": {
+      "target_zone": "BackB",
+      "landing": [900.0, -780.0, -155.0],
+      "landing_radius": 270.0,
+      "throw_zones": ["UpperB", "LowerB"],
+      "basis": "radar_estimate"
+    },
+    "train_b_hut_molly": {
+      "target_zone": "UpperBHut",
+      "landing": [-220.0, -580.0, 62.0],
+      "landing_radius": 220.0,
+      "throw_zones": ["UpperB"],
+      "basis": "radar_estimate"
+    },
+    "train_longdog_ct_he": {
+      "target_zone": "Popdog",
+      "landing": [-420.0, -90.0, -70.0],
+      "landing_radius": 250.0,
+      "throw_zones": ["EBox", "BombsiteA", "ZConnector"],
+      "basis": "radar_estimate"
+    }
+  }
+}
