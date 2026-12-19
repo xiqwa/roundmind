@@ -1,16 +1,112 @@
-# RoundMind · 三维回放室
+# RoundMind · 从一个回合开始
 
 **师生合作，充满智慧与爱的作品**
 
-作品署名　启豪　　定理作者　Yunchao Ma
+作品署名　**启豪**　　定理作者　**Yunchao Ma**
 
-在已有比赛中心上加入原创骨骼人物、武器姿态、避墙跟随、镜像轨迹与倒放。画面是对录像采样的重建。[桌面运行说明](roundmind-collector/README.md) · [人物测试](roundmind-collector/tests/avatar.test.mjs)
+队友倒下的那半秒，你看得到对手吗？有烟挡着吗？要是早一步，能不能赶上？
 
-[完整桌面版、使用说明与验收结果](https://github.com/xiqwa/roundmind/tree/opt/integrated)
+RoundMind 让你从一条比赛记录回到当时的站位。先挑一次自己打得漂亮的配合，再挑一个想改的细节。把画面停在开枪前，师生各说一次自己的判断，然后一起往后看。
+
+[![观看 50 秒战术短片](promo/studio/poster.jpg)](promo/studio/RoundMind.mp4)
+
+[观看或下载短片](promo/studio/RoundMind.mp4) · [十二个旧项目导览](docs/archive.md) · [教练报告口径](roundmind-collector/COACH.md) · [九图战术手册](roundmind-collector/TACTICS.md) · [桌面端开发说明](roundmind-collector/README.md)
+
+## 第一次使用
+
+1. **打开比赛中心**　Windows 便携包请先完整解压到可写目录，再双击里面的 `RoundMind.exe`。保留相邻的 `_internal` 和 `portable.flag`。源码用户见下面的运行命令。仓库旧目录里的 exe 对应历史版本。
+2. **放入录像**　拖入一份或多份 CS2 的 `.dem`。选取原始录像，单个文件上限 1 GiB。解析在本机进行，等待比赛卡片出现后点「打开复盘」。仓库自带的 [Mirage 样本](RoundMind_V4.2_整理/P02%20Demo解析与统一数据底座/demos/test_demo.dem) 有 9 个回合。便携包不带比赛数据。
+3. **先选人，再选事**　在比赛数据里打开一位选手的位置诊断。看清 T、CT 分别打了多少回合，再点一条带有回合号和 tick 的证据。tick 是录像里的时间刻度。
+4. **回到现场**　在 2D 雷达上找队友和对手，在 3D 跟随视角看转角、掩体和路线。把握不准时先写下另一种可能。缺采样时回到记录表，或重新导入原始录像。
+5. **留下一个练习**　例如下次和同伴过同一个拐角，先约好谁看近点、谁看远点。下场在类似地点再看一次，比较同伴首次接敌到自己跟进的时间。
+
+## 这次做了什么
+
+| 在哪里看 | 你能检查什么 | 需要留意什么 |
+| --- | --- | --- |
+| 比赛中心 | 批量导入、搜索、地图与日期筛选、缓存复用 | 旧缓存可能缺少开枪或库存数据，重新导入源文件可补齐受支持的字段 |
+| 位置与短板 | 整场倾向、分阵营职责、首战、补枪、残局、KAST、每回合平均伤害、有效闪光与证据 | 临时补防、队友换位、样本少都会影响判断。缺职业基线时单独标出 |
+| 地图战术 | 逐图检索站位、默认控图、夹击、爆弹、假打、回防和经济安排。带入本场后核对路径与道具 | 地图状态参照手册记录的赛季快照。战术名称是规则推断，见替代解释 |
+| 回放室 | 2D、3D 自由观察、跟随与第一视角。显示持枪、蹲站、移动、倒地和轨迹对照 | 骨骼动作依据坐标、朝向、武器与事件重建。对称轨迹是几何示意，倒放读取旧采样，不能据此断言换位后的胜负 |
+| 个人与团队、枪法、道具 | 查交火次序、开枪时刻、伤害、投掷与队友同步情况 | 缺失记录与实际数值 0 分开处理。静态视线受网格版本限制 |
+| 原有职业对比、意识训练 | 同类局面的后续窗口、先答后看、职业片段索引 | 原有答题信息边界保留。旧版命令行和独立查看器的入口见[历史导览](docs/archive.md) |
+
+九张地图共整理 **242 个点位、113 条常规道具、27 套防守站位、41 套进攻配合**，另有 21 套默认控图和 21 套假打。资产层包含 24 张地图的碰撞网格和 16 张地图的雷达。地图有网格、有战术说明、有实战验证记录，这三件事分别统计。
+
+## 怎样读一条分析
+
+- **录像记录**　击杀、伤害、装备、投掷、下包、时间和位置采样有明确来源。先追到具体回合和 tick。
+- **空间估计**　墙体、雷达、区域边界、烟区和角色姿态受补丁与采样间隔影响。选手屏幕实际看见了什么，还需结合更多画面。
+- **战术解释**　「像是假打」或「可能是断后」需要交代证据和其他可能。队内语音与真实意图保留为未知。
+
+例如，首位队友阵亡后 5 秒内没有完成补枪。先找下一名队友当时的位置，再看他从何时有机会接触同一名敌人。距离很近也可能隔着一堵墙。只有把这一层看清楚，才适合讨论下一次应当怎样跟进。
+
+## 怎样运行源码
+
+建议使用 Windows x64、Python 3.13、Git LFS 和 WebView2。以下命令在仓库根目录的 PowerShell 中执行。首次安装依赖需要网络。
+
+```powershell
+git lfs pull
+Set-Location roundmind-collector
+py -3.13 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-desktop.txt
+.\.venv\Scripts\python.exe prepare_assets.py
+.\.venv\Scripts\python.exe -m collector.desktop
+```
+
+下次可从仓库根目录运行 `Open-RoundMind.cmd --dev`。资源准备脚本从 P07 与 P02 归档补齐缺项，保留本机已有文件。桌面端在 127.0.0.1 的临时端口启动。便携包默认把分析缓存、日志和 WebView 配置存入同级 `local-data`。源码版默认使用本机应用数据目录，可用 `ROUNDMIND_HOME` 和 `ROUNDMIND_CACHE` 指定目录。请勿转发带有个人缓存的目录。
+
+若要用浏览器开发，在上述子目录运行下行命令，访问 [本机工作台](http://127.0.0.1:8766/)。保留回环监听。核心分析、回放、地图和教练规则都可在本机运行。另行配置的外部 AI 与服务器脚本具有独立的数据去向。
+
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn collector.analysis_web:app --host 127.0.0.1 --port 8766
+```
+
+## 开发者可以从哪里接入
+
+| 目标 | 入口 |
+| --- | --- |
+| 导入、缓存、接口及回环检查 | [analysis_web.py](roundmind-collector/collector/analysis_web.py) · [desktop.py](roundmind-collector/collector/desktop.py) |
+| 录像解析、逐回合采样与开枪事件 | [demo.py](roundmind-collector/collector/demo.py) · [replay.py](roundmind-collector/collector/replay.py) |
+| 单场报告、选手卡片、位置证据 | [教练路由](roundmind-collector/collector/coach/api.py) · [角色计算](roundmind-collector/collector/coach/roles.py) |
+| 地图知识库、回合战术与区域查询 | [战术路由](roundmind-collector/collector/tactics/api.py) · [区域查询](roundmind-collector/collector/tactics/zones.py) · [字段约定](roundmind-collector/collector/tactics/maps/SCHEMA.md) |
+| 复盘交互、三维相机、原创人物 | [面板](roundmind-collector/collector/coach_tactics.js) · [时间轴](roundmind-collector/collector/replay.js) · [场景](roundmind-collector/collector/replay3d.mjs) |
+
+先从 `GET /api/matches` 取得本机比赛 ID。完整报告使用 `GET /api/analysis/{id}/coach`，只看某人阵亡证据用 `GET /api/analysis/{id}/coach/cards?player={player_id}`。回合筛选示例见 [TACTICS.md](roundmind-collector/TACTICS.md)。同一份录像的解析会复用内容摘要，回放按回合读取。区域匹配先用空间网格缩小候选范围，再做边界判断。重复位置的查询结果有容量上限。
+
+## 本轮验收记录
+
+本机用 6 份录像重新解析 110 个回合、677 次击杀。Mirage、Inferno、Dust2 的 6 场录像各有 10 名选手，比赛概览、教练报告和战术接口共 18 次请求均返回 200。该结果覆盖这批样本，无法代表全部版本的录像或职业级判断准确率。
+
+| 环节 | 可复核结果 |
+| --- | --- |
+| 战术时间轴，Mirage 9 回合 | 三次中位数由 3.6702 秒降至 0.4971 秒 |
+| 战术时间轴，Inferno 23 回合 | 三次中位数由 16.3708 秒降至 1.9252 秒 |
+| 内容一致性 | 6 场录像优化前后的同一口径战术结果逐场比对一致 |
+| 浏览器流程 | 390 像素窄屏检查、打开比赛、选手诊断、证据定位、3D 跟随、轨迹对照、九图列表 |
+| Windows 便携版 | 解压后启动原生 WebView，Mirage 9 回合、10 名选手，9 个回合均可读回放 |
+
+计时从读取已有回放压缩包开始，包含生成完整战术时间轴，排除首次解析和最终 JSON 序列化。硬件、数据量及缓存状态会影响耗时。随仓库 P02 自带的历史验收清单只有两条，应用的地图资源页按本机清单显示，与本轮 6 场开发验证分开计算。
+
+本轮 Python 测试 103 项通过，缺少科隆决赛三张原始录像，跳过对应的 3 项。Node.js 人物与视角效果测试 21 项通过。
+
+在 `roundmind-collector` 目录运行以下检查。职业录像由测试者本地提供，缺少时相关用例会跳过。界面测试需本机有 Chrome、已启动 8766 服务，且导入过上面的 9 回合样本。
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest tests -q -rs
+node --test tests/avatar.test.mjs ../RoundMind-Inferno/tests/pov-effects.test.mjs
+node tests/studio-smoke.mjs 8766
+```
+
+## 仓库沿革与署名
+
+本次桌面版的作品署名为启豪，独立研究的定理作者为 Yunchao Ma。公开项目仅交付可独立运行的复盘功能。原有作者、引用资料和第三方组件各自保留原有署名及许可。完整产品请从 [opt/integrated](https://github.com/xiqwa/roundmind/tree/opt/integrated) 获取。
+
+[历史导览](docs/archive.md) 按 P01 至 P12 整理了旧代码、数据、训练、职业对照、查看器和验收记录。下面保留早期 README 作为历史资料。版本、入口和已验证范围以本页上半部分为准。
 
 ---
 
-## 原项目介绍
+## 早期项目说明
 
 
 **上传你的 Demo，对上职业选手的同类时刻，看差异在哪。**
@@ -132,9 +228,9 @@ python -m pytest roundmind-collector/tests/test_pov.py
 
 ---
 
-# 桌面应用 · 当前验收版
+## 桌面应用 · 历史验收版
 
-双击 `roundmind-collector/dist-verified/RoundMind.exe` 打开 Windows 桌面应用。选择自己的 CS2 `.dem`，点击「开始分析」。桌面版默认在 `%LOCALAPPDATA%\RoundMind` 保存分析缓存、复盘笔记和训练状态。
+历史构建使用过 `roundmind-collector/dist-verified/RoundMind.exe`。选择自己的 CS2 `.dem`，点击「开始分析」。桌面版默认在 `%LOCALAPPDATA%\RoundMind` 保存分析缓存、复盘笔记和训练状态。
 
 服务器解析是独立入口。把 Demo 拖到 `Send-RoundMind-Server.cmd`，通过配置好的 SSH 通道解析，并把分析与回放缓存取回项目的 `data/analysis`。需要查看这份缓存时，按项目说明启动本地开发预览，再打开命令窗口显示的结果链接。
 
@@ -157,7 +253,7 @@ python -m pytest roundmind-collector/tests/test_pov.py
 | `Open-RoundMind.cmd` | 启动 Windows 桌面应用 |
 | `Send-RoundMind-Server.cmd` | 把拖入的 Demo 交给私人服务器解析并取回缓存 |
 | [roundmind-collector](roundmind-collector/README.md) | 当前项目、指标口径和测试说明；保留原有下载队列与 Windows 下载器 |
-| `demos/test_demo.dem` | 真实 Mirage 样本，可用来试手动导入 |
+| `RoundMind_V4.2_整理/P02 Demo解析与统一数据底座/demos/test_demo.dem` | 真实 Mirage 样本，可用来试手动导入 |
 | [RoundMind-Inferno](RoundMind-Inferno/README.md) | Inferno 三维回放：官方第一人称动画、体积烟雾、燃烧/闪光/HE/诱饵/C4 与枪火效果 |
 | [reference/cs-lens](reference/cs-lens/README.md) | 旧原型、原报告样本、开源调研与 HLTV 取样记录 |
 
