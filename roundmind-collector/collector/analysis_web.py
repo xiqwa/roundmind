@@ -22,6 +22,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .aim import aim_report
+from .coach import coach_router
 from .combat import combat_report, identify_teams
 from .coordination import coordination_report
 from .demo import SCHEMA_VERSION, parse_demo, parser_version, summarize
@@ -38,6 +39,7 @@ MAX_BYTES = 1024**3
 UTILITY_FILTER = '^(' + '|'.join(UTILITY_TYPES) + ')$'
 app = FastAPI(title='RoundMind Demo Analysis', docs_url=None, redoc_url=None)
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=['127.0.0.1', 'localhost', '[::1]'])
+app.include_router(coach_router)
 
 
 def cache_path(digest):
@@ -172,19 +174,6 @@ def utility_report(match, player=None, side=None, round_number=None, utility_typ
 @app.get('/api/professional/catalog')
 def professional_catalog(map_name: str | None = None):
     return {'matches': catalog(CACHE.parent / 'professional.sqlite3', map_name)}
-
-
-@app.get('/api/analysis/{digest}/coach')
-def coach_summary(digest: str, player: str | None = None):
-    match = load_match(digest)
-    rows = [kill for kill in match['kills'] if kill['enemy'] and (player is None or player == kill['victim_id'])]
-    rounds = {rnd['number']: rnd for rnd in match['rounds']}
-    ranked = sorted(rows, key=lambda kill: (rounds[kill['round']]['opening_kill'] != kill['id'], kill['tick']))
-    return {'mode': 'local_rules', 'sample_n': len(rows), 'cards': [{
-        'evidence': {**kill, 'kind': 'kills'}, 'opening': kill['id'] == rounds[kill['round']]['opening_kill'],
-        'suggestion': '复看交火前的移动、掩体和队友位置，记录一个可在下场验证的调整。',
-        'unknowns': '录像无法确认语音、玩家意图或反事实结果。',
-    } for kill in ranked[:5]]}
 
 
 def map_capabilities():

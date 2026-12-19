@@ -1,6 +1,7 @@
 """Normalize CS2 round-based demos for statistics and future replay consumers."""
 import math
 from bisect import bisect_right
+from collections import defaultdict
 from importlib.metadata import PackageNotFoundError, version
 
 from demoparser2 import DemoParser
@@ -8,6 +9,7 @@ from demoparser2 import DemoParser
 from .utility import UTILITY_EVENTS, UTILITY_WEAPONS, link_projectiles, read_projectiles
 
 SCHEMA_VERSION = 4
+COACH_EXTENSION_VERSION = 1
 C4_EVENTS = ('bomb_pickup', 'bomb_dropped', 'bomb_planted', 'bomb_defused', 'bomb_exploded')
 SIDES = {2: 'T', 3: 'CT'}
 GUNS = set('ak47 aug awp bizon cz75a deagle elite famas fiveseven g3sg1 galilar glock '
@@ -34,7 +36,25 @@ def player_id(value):
 
 
 def _number(value):
-    return float(value) if isinstance(value, (int, float)) and math.isfinite(value) else None
+    return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value) else None
+
+
+def _bool(value):
+    return bool(value) if isinstance(value, bool) else None
+
+
+def _place(value):
+    return value.strip() if isinstance(value, str) and value.strip() else None
+
+
+def _inventory(value):
+    if not isinstance(value, (list, tuple)):
+        return None
+    return [item for item in value if isinstance(item, str) and item]
+
+
+def _bombsite(place):
+    return 'A' if place == 'BombsiteA' else 'B' if place == 'BombsiteB' else None
 
 
 def _position(row, prefix=None):
@@ -107,7 +127,9 @@ def parse_demo(path):
     event_names = ['round_start', 'round_freeze_end', 'round_end', 'player_death', 'player_hurt',
                    'weapon_fire', 'item_purchase', *C4_EVENTS, *UTILITY_EVENTS]
     tables = {name: frame.to_dict('records') for name, frame in parser.parse_events(
-        event_names, player=['team_num', 'X', 'Y', 'Z', 'velocity_X', 'velocity_Y'],
+        event_names, player=['team_num', 'X', 'Y', 'Z', 'velocity_X', 'velocity_Y',
+                             'last_place_name', 'inventory', 'armor_value',
+                             'has_helmet', 'has_defuser', 'current_equip_value'],
         other=['is_warmup_period', 'total_rounds_played'])}
     starts = sorted(row['tick'] for row in tables.get('round_start', []) if not row['is_warmup_period'])
     freezes = sorted((row['tick'], row['total_rounds_played'])
@@ -132,11 +154,20 @@ def parse_demo(path):
         live, index = freezes[freeze_index]
         rounds.append({'number': len(rounds) + 1, 'game_round': index + 1, 'start_tick': start,
                        'live_tick': live, 'end_tick': end, 'winner_side': winner,
-                       'end_reason': row['reason'], 'players': {}, 'opening_kill': None})
+                       'end_reason': row['reason'],
+                       'end_message': row['message'] if isinstance(row.get('message'), str) else None,
+                       'players': {}, 'opening_kill': None})
     if not rounds:
         raise ValueError('Demo 中没有同时记录冻结结束和胜负的回合')
     live_ticks = [r['live_tick'] for r in rounds]
-    round_by_tick = {r['live_tick']: r for r in rounds}
+    starts_by_tick = defaultdict(list)
+    lives_by_tick = defaultdict(list)
+    ends_by_tick = defaultdict(list)
+    for r in rounds:
+        if r['start_tick'] is not None:
+            starts_by_tick[r['start_tick']].append(r)
+        lives_by_tick[r['live_tick']].append(r)
+        ends_by_tick[r['end_tick']].append(r)
     players = {}
 
     def round_at(tick):
@@ -149,22 +180,70 @@ def parse_demo(path):
             rnd['players'][steamid] = side
 
     remaining_hp = {}
-    roster = parser.parse_ticks(['team_num', 'health', 'balance', 'current_equip_value'], ticks=live_ticks)
+    sample_ticks = sorted({*starts_by_tick, *lives_by_tick, *ends_by_tick})
+    roster = parser.parse_ticks([
+        'team_num', 'is_alive', 'health', 'balance', 'current_equip_value',
+        'cash_spent_this_round', 'armor_value', 'has_helmet', 'has_defuser',
+        'inventory', 'active_weapon_name', 'last_place_name',
+    ], ticks=sample_ticks)
     economy = {str(r['number']): {} for r in rounds}
+    start_snapshots = {}
+    end_snapshots = {}
     for row in roster.to_dict('records'):
         # parse_ticks returns uint64, event rows return a decimal string.
         steamid = row.get('steamid')
         if isinstance(steamid, int):
             steamid = str(steamid)
         steamid = player_id(steamid)
-        rnd = round_by_tick[row['tick']]
-        register(steamid, row.get('name'), SIDES.get(row['team_num']), rnd)
-        if steamid and _number(row.get('health')) is not None:
-            remaining_hp[rnd['number'], steamid] = int(row['health'])
-        if steamid and SIDES.get(row['team_num']):
-            economy[str(rnd['number'])][steamid] = {
-                'balance': _number(row.get('balance')), 'equipment': _number(row.get('current_equip_value')),
-            }
+        tick = row['tick']
+        side = SIDES.get(row['team_num'])
+        for rnd in starts_by_tick.get(tick, ()):
+            if steamid and side:
+                start_snapshots[rnd['number'], steamid] = (
+                    _number(row.get('balance')), _number(row.get('current_equip_value')),
+                )
+        for rnd in lives_by_tick.get(tick, ()):
+            register(steamid, row.get('name'), side, rnd)
+            if steamid and _number(row.get('health')) is not None:
+                remaining_hp[rnd['number'], steamid] = int(row['health'])
+            if steamid and side:
+                armor = _number(row.get('armor_value'))
+                active_weapon = row.get('active_weapon_name')
+                economy[str(rnd['number'])][steamid] = {
+                    'balance': _number(row.get('balance')),
+                    'equipment': _number(row.get('current_equip_value')),
+                    'cash_spent': _number(row.get('cash_spent_this_round')),
+                    'armor': int(armor) if armor is not None else None,
+                    'has_helmet': _bool(row.get('has_helmet')),
+                    'has_defuser': _bool(row.get('has_defuser')),
+                    'freeze_inventory': _inventory(row.get('inventory')),
+                    'active_weapon': active_weapon if isinstance(active_weapon, str) and active_weapon else None,
+                    'freeze_place': _place(row.get('last_place_name')),
+                }
+        for rnd in ends_by_tick.get(tick, ()):
+            if steamid:
+                alive = _bool(row.get('is_alive'))
+                end_armor = _number(row.get('armor_value'))
+                end_snapshots[rnd['number'], steamid] = {
+                    'end_alive': alive,
+                    'end_balance': _number(row.get('balance')),
+                    'end_armor': (int(end_armor) if end_armor is not None else None) if alive else 0,
+                    'end_has_helmet': _bool(row.get('has_helmet')) if alive else False,
+                    'end_has_defuser': _bool(row.get('has_defuser')) if alive else False,
+                    'end_inventory': _inventory(row.get('inventory')) if alive else [],
+                }
+    for r in rounds:
+        number = r['number']
+        for steamid, wallet in economy[str(number)].items():
+            start_bal, start_eq = start_snapshots.get((number, steamid), (None, None))
+            if start_bal is None and wallet['balance'] is not None and wallet['cash_spent'] is not None:
+                start_bal = wallet['balance'] + wallet['cash_spent']
+            wallet['start_balance'] = start_bal
+            wallet['start_equipment'] = start_eq
+            wallet.update(end_snapshots.get((number, steamid), {
+                'end_alive': None, 'end_balance': None, 'end_armor': None,
+                'end_has_helmet': None, 'end_has_defuser': None, 'end_inventory': None,
+            }))
 
     events = {'kills': [], 'damage': [], 'shots': []}
     for source, destination in [('player_death', 'kills'), ('player_hurt', 'damage'), ('weapon_fire', 'shots')]:
@@ -192,6 +271,21 @@ def parse_demo(path):
                              hitgroup=row['hitgroup'] if isinstance(row.get('hitgroup'), str) else None)
                 if destination == 'kills':
                     event['headshot'] = bool(row['headshot'])
+                    victim_armor = _number(row.get('user_armor_value'))
+                    penetrated = _number(row.get('penetrated'))
+                    event.update(
+                        attacker_place=_place(row.get('attacker_last_place_name')),
+                        victim_place=_place(row.get('user_last_place_name')),
+                        victim_inventory=_inventory(row.get('user_inventory')),
+                        victim_armor=int(victim_armor) if victim_armor is not None else None,
+                        victim_has_helmet=_bool(row.get('user_has_helmet')),
+                        victim_has_defuser=_bool(row.get('user_has_defuser')),
+                        victim_equip_value=_number(row.get('user_current_equip_value')),
+                        attacker_blind=_bool(row.get('attackerblind')),
+                        thrusmoke=_bool(row.get('thrusmoke')),
+                        noscope=_bool(row.get('noscope')),
+                        penetrated=int(penetrated) if penetrated is not None else None,
+                    )
                     if 'assister_steamid' in row:
                         assister = player_id(row['assister_steamid'])
                         assister_side = SIDES.get(row.get('assister_team_num')) or rnd['players'].get(assister)
@@ -216,14 +310,23 @@ def parse_demo(path):
     trajectories = read_projectiles(parser, round_at)
     link_projectiles(utility, trajectories['tracks'])
     c4 = []
+    site_by_entity = {}
     for event, row in sorted(((event, row) for event in C4_EVENTS for row in tables.get(event, [])),
                              key=lambda item: item[1]['tick']):
         rnd = round_at(row['tick'])
         if rnd is not None and not row.get('is_warmup_period'):
+            site_entity = _number(row.get('site'))
+            place = _place(row.get('user_last_place_name'))
+            direct_site = _bombsite(place) if event in ('bomb_planted', 'bomb_defused') else None
+            if direct_site and site_entity is not None:
+                site_by_entity[site_entity] = direct_site
             c4.append({'id': len(c4) + 1, 'kind': 'c4', 'action': event, 'round': rnd['number'],
                        'tick': row['tick'], 'actor_id': player_id(row.get('user_steamid')),
-                       'side': SIDES.get(row.get('user_team_num')), 'site_entity': _number(row.get('site')),
-                       'position': _position(row, 'user')})
+                       'side': SIDES.get(row.get('user_team_num')), 'site_entity': site_entity,
+                       'place': place, 'site': direct_site, 'position': _position(row, 'user')})
+    for entry in c4:
+        if entry['site'] is None and entry['action'] in ('bomb_planted', 'bomb_defused', 'bomb_exploded'):
+            entry['site'] = site_by_entity.get(entry['site_entity'])
     purchases = []
     starts_at = [rnd['start_tick'] if rnd['start_tick'] is not None else rnd['live_tick'] for rnd in rounds]
     for row in sorted(tables.get('item_purchase', []), key=lambda row: row['tick']):
@@ -236,7 +339,8 @@ def parse_demo(path):
                           'actor_id': player_id(str(pid)) if isinstance(pid, (int, str)) else None,
                           'side': SIDES.get(row.get('user_team_num')), 'item': row.get('item_name') or row.get('name'),
                           'cost': _number(row.get('cost')), 'was_sold': sold if isinstance(sold, bool) else None})
-    return {'schema_version': SCHEMA_VERSION, 'parser_version': parser_version(),
+    return {'schema_version': SCHEMA_VERSION, 'coach_extension_version': COACH_EXTENSION_VERSION,
+            'parser_version': parser_version(),
             'source': 'demo', 'map': header.get('map_name'),
             'header': header, 'players': list(players.values()), 'rounds': rounds,
             'utility': utility, 'trajectories': trajectories, 'c4': c4, 'purchases': purchases,
