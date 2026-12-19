@@ -1,0 +1,1282 @@
+{
+  "map": "de_nuke",
+  "name_zh": "核子危机",
+  "name_en": "Nuke",
+  "pool_status": "active_duty",
+  "pool_note": "2026 年 7 月 Premier S5 名单快照，入选。不同赛事请按当期规则核对。",
+  "last_reviewed": "2026-12-19",
+  "sources": [
+    {
+      "id": "callouts",
+      "title": "Nuke Callouts",
+      "publisher": "Total CS",
+      "url": "https://totalcsgo.com/callouts/nuke",
+      "covers": [
+        "callouts"
+      ]
+    },
+    {
+      "id": "utility",
+      "title": "Nuke Nades",
+      "publisher": "CSNADES",
+      "url": "https://csnades.gg/nuke",
+      "covers": [
+        "standard_utility"
+      ]
+    },
+    {
+      "id": "guide",
+      "title": "CS2 101: How To Play Outside On Nuke CT Side",
+      "publisher": "Refrag",
+      "url": "https://refrag.gg/blog/cs2-101-how-to-play-outside-on-nuke-ct-side/",
+      "covers": [
+        "tactical_background"
+      ]
+    },
+    {
+      "id": "pool",
+      "title": "Cache replaces Overpass in Active Duty pool",
+      "publisher": "HLTV",
+      "url": "https://www.hltv.org/news/44984/cache-replaces-overpass-in-active-duty-pool",
+      "covers": [
+        "pool_status"
+      ]
+    }
+  ],
+  "callouts": [
+    {
+      "id": "TSpawn",
+      "zh": "T 出生区",
+      "en": "T Spawn",
+      "area": "T",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "T Spawn",
+        "匪家"
+      ],
+      "note": "西侧道路起点，出家后可上梯子去屋顶、进大厅或直接走外场投掷一线烟。"
+    },
+    {
+      "id": "CTSpawn",
+      "zh": "CT 出生区",
+      "en": "CT Spawn",
+      "area": "CT",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "CT Spawn",
+        "警家"
+      ],
+      "note": "东侧出生区，分岔通往高台梯子、高台下一楼连接与外场车库。"
+    },
+    {
+      "id": "BombsiteA",
+      "zh": "A 点",
+      "en": "Bombsite A",
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "A Site",
+        "Upper",
+        "上层包点"
+      ],
+      "note": "上层核反应堆包点，双圆柱罐体结构，受高台、横梁、小屋、铁门与正门多向交叉火力覆盖。"
+    },
+    {
+      "id": "BombsiteB",
+      "zh": "B 点",
+      "en": "Bombsite B",
+      "area": "B",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "B Site",
+        "Lower",
+        "下层包点"
+      ],
+      "note": "正对 A 点正下方的地下包点（Z < -495），四周连接斜坡、通风管、消毒间与观察室。"
+    },
+    {
+      "id": "Outside",
+      "zh": "外场",
+      "en": "Outside",
+      "area": "mid",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Yard",
+        "大外场"
+      ],
+      "note": "南侧开阔地带，Nuke 战术博弈核心；控住外场可威胁外场楼梯下 B、正门夹 A 或绕后高台下。"
+    },
+    {
+      "id": "Silo",
+      "zh": "筒仓",
+      "en": "Silo",
+      "area": "mid",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Marshmallow",
+        "棉花糖",
+        "大白罐"
+      ],
+      "note": "屋顶南侧高耸圆筒，T 可由屋顶跳上俯瞰外场红箱、正门与车库前交叉点。"
+    },
+    {
+      "id": "Roof",
+      "zh": "屋顶",
+      "en": "T Roof",
+      "area": "T",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "T Roof",
+        "匪顶"
+      ],
+      "note": "大厅上方平台，既可跳上筒仓架外场，也可透过天窗向 A 点投掷高空闪、火与炸铁门烟。"
+    },
+    {
+      "id": "Lobby",
+      "zh": "大厅",
+      "en": "Lobby",
+      "area": "T",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "内场大厅"
+      ],
+      "note": "T 内场枢纽，同时连接铁门、小屋、奖杯室/控制室以及上屋顶梯子。"
+    },
+    {
+      "id": "Trophy",
+      "zh": "奖杯室",
+      "en": "Trophy",
+      "area": "connector",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Trophy Room"
+      ],
+      "note": "大厅北侧连接控制室的过渡小房间，常作为内场默认架防斜坡前压的卡点。"
+    },
+    {
+      "id": "Control",
+      "zh": "控制室",
+      "en": "Radio",
+      "area": "connector",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Radio",
+        "电台室"
+      ],
+      "note": "大厅通往斜坡的走廊房间（社区常称 Radio），是 T 试探斜坡防守深度的必经节点。"
+    },
+    {
+      "id": "Vending",
+      "zh": "售货机",
+      "en": "Vending",
+      "area": "connector",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "售货机拐角"
+      ],
+      "note": "控制室出口进入斜坡前的直角掩体位，双方常在此隔烟灌火或对刷近点。"
+    },
+    {
+      "id": "Ramp",
+      "zh": "斜坡",
+      "en": "Ramp",
+      "area": "B",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Ramp Room",
+        "内场斜坡"
+      ],
+      "note": "北侧由上层通往地下 B 点的宽阔坡道区，含爆头位、箱后与通往高台下的侧门。"
+    },
+    {
+      "id": "Hut",
+      "zh": "小屋",
+      "en": "Hut",
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "黄房",
+        "蓝房"
+      ],
+      "note": "大厅直接突入 A 点的木/铁皮小房，出口狭窄且同时暴露给高台、横梁与包点后侧。"
+    },
+    {
+      "id": "HutRoof",
+      "zh": "小屋顶",
+      "en": "Hut Roof",
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "黄房顶"
+      ],
+      "note": "小屋顶部站位，连接横梁，CT 常在此架铁门或居高临下反清出小屋的 T；也是 T 进攻必烧点位。"
+    },
+    {
+      "id": "Squeaky",
+      "zh": "铁门",
+      "en": "Squeaky",
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Blue Door",
+        "A 铁门"
+      ],
+      "note": "大厅南侧通往 A 点与通风管口的可破坏单扇门；T 快下通风管（Vent Dive）必经此处。"
+    },
+    {
+      "id": "Mini",
+      "zh": "正门",
+      "en": "Mini",
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Main",
+        "A Main",
+        "外场小门"
+      ],
+      "note": "外场直接进入 A 点南侧的卷帘门小房，连接外场、A 包点与通风管口。"
+    },
+    {
+      "id": "Rafters",
+      "zh": "横梁",
+      "en": "Rafters",
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "三楼走廊",
+        "铁架"
+      ],
+      "note": "环绕 A 点上方的金属走道，自高台延伸至小屋顶上方。"
+    },
+    {
+      "id": "Crane",
+      "zh": "吊车",
+      "en": "Crane",
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "横梁吊臂"
+      ],
+      "note": "A 点上空黄色工业吊梁结构，可做非常规高点架枪但无退路。"
+    },
+    {
+      "id": "Heaven",
+      "zh": "高台",
+      "en": "Heaven",
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "三楼",
+        "A 高台"
+      ],
+      "note": "A 点东侧制高点阳台，俯瞰整个 A 包点、小屋出口与正门，由更衣室梯子或 CT 外楼梯进入。"
+    },
+    {
+      "id": "Hell",
+      "zh": "高台下",
+      "en": "Hell",
+      "area": "CT",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "一楼连接",
+        "三楼下"
+      ],
+      "note": "高台正下方的一楼枢纽，贯通斜坡、A 点后侧、更衣室与外场方向，是 CT 内场补防核心通道。"
+    },
+    {
+      "id": "LockerRoom",
+      "zh": "更衣室",
+      "en": "Lockers",
+      "area": "CT",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "三楼梯子房"
+      ],
+      "note": "高台下通往高台的梯子与窗口房间，面向 CT 出生区。"
+    },
+    {
+      "id": "Admin",
+      "zh": "办公室",
+      "en": "Admin",
+      "area": "CT",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "高台下侧房"
+      ],
+      "note": "高台下与外场/正门之间的侧面玻璃隔间，回防 A 点或防外场摸穿高台下的常用掩体。"
+    },
+    {
+      "id": "Garage",
+      "zh": "车库",
+      "en": "Garage",
+      "area": "mid",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "大仓"
+      ],
+      "note": "外场东侧车库大房，CT 狙击手或步枪手驻守外场及外场楼梯的核心掩体，也是外场一线烟必封点。"
+    },
+    {
+      "id": "Secret",
+      "zh": "外场楼梯",
+      "en": "Secret",
+      "area": "connector",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "K1",
+        "地下入口"
+      ],
+      "note": "外场东侧车库旁通往地下通道与 B 点的下行楼梯口，T 外场一线烟掩护下的主下潜路线。"
+    },
+    {
+      "id": "Tunnels",
+      "zh": "通道",
+      "en": "Tunnels",
+      "area": "B",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "K1 地下通道",
+        "B Tunnels"
+      ],
+      "note": "外场楼梯到底后连接通风管后侧与消毒间的地下 L 形走廊。"
+    },
+    {
+      "id": "Vents",
+      "zh": "通风管",
+      "en": "Vents",
+      "area": "connector",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "管道"
+      ],
+      "note": "连接上层 A 点（铁门/正门前）与下层 B 点/地下通道的垂直管道，是全图最快的上下层转点与奇袭路径。"
+    },
+    {
+      "id": "Decon",
+      "zh": "消毒间",
+      "en": "Decon",
+      "area": "B",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Single Door",
+        "活门"
+      ],
+      "note": "地下通道进入 B 包点南侧的自动门小房间；开门声会暴露进点和回防时机。"
+    },
+    {
+      "id": "Observation",
+      "zh": "观察室",
+      "en": "Window",
+      "area": "B",
+      "nav_place": true,
+      "parent": null,
+      "aliases": [
+        "Window Room",
+        "玻璃房",
+        "双门"
+      ],
+      "note": "B 点西侧带大玻璃与双扇门的房间，无论是守包拉扯还是 CT 斜坡回防清点都极为关键。"
+    },
+    {
+      "id": "RedBox",
+      "zh": "外场红箱",
+      "en": "Red Box",
+      "area": "mid",
+      "nav_place": false,
+      "parent": "Outside",
+      "aliases": [
+        "Red",
+        "红集装箱"
+      ],
+      "note": "外场中部红色集装箱掩体，CT 前顶对枪或 T 推进外场时的第一道中继掩体。"
+    },
+    {
+      "id": "Dark",
+      "zh": "B 点死角",
+      "en": "Dark",
+      "area": "B",
+      "nav_place": false,
+      "parent": "BombsiteB",
+      "aliases": [
+        "Toxic Corner",
+        "B 黑角"
+      ],
+      "note": "B 包点西北角斜坡下方的暗角掩体，CT 单人主 B 或 T 下包后藏人偷背身的高频位置。"
+    }
+  ],
+  "ct_setups": [
+    {
+      "id": "2a_1out_1ramp_1rotator",
+      "name_zh": "2A-1外场-1斜坡-1高台机动（职业标准 2-1-2 变形）",
+      "counts": {
+        "A": 2,
+        "mid": 1,
+        "B": 1,
+        "CT": 1
+      },
+      "positions": [
+        {
+          "zone": "HutRoof",
+          "role": "A 内场主防，听大厅脚步并卡铁门/出小屋第一枪位"
+        },
+        {
+          "zone": "Heaven",
+          "role": "A 高台协防兼快速补外场/下梯子转高台下"
+        },
+        {
+          "zone": "Garage",
+          "role": "外场主狙或主步枪，开局丢火拖延并监控外场一线烟过人"
+        },
+        {
+          "zone": "Ramp",
+          "role": "斜坡单人卡爆头位或后点拿信息，利用燃烧弹拖住内场推进"
+        },
+        {
+          "zone": "Mini",
+          "role": "正门/通风管机动位，外场落烟后可随时跳管道补地下 B 点"
+        }
+      ],
+      "when": "全起长枪局最标准的默认阵型",
+      "notes": "职业队铁律：CT 转点绝不横穿外场开阔地，A 与 B 的上下联动全部走通风管、高台下或斜坡，避免被筒仓架枪截杀。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "double_outside_awp",
+      "name_zh": "双外场重防（车库狙 + 正门/红箱步枪联动）",
+      "counts": {
+        "A": 2,
+        "mid": 2,
+        "B": 1
+      },
+      "positions": [
+        {
+          "zone": "Garage",
+          "role": "狙击手架筒仓下与红箱外侧过点"
+        },
+        {
+          "zone": "RedBox",
+          "role": "步枪手前压红箱或卡正门外侧，配合车库闪光反清一线烟"
+        },
+        {
+          "zone": "Heaven",
+          "role": "高台看护 A 包点与小屋出口"
+        },
+        {
+          "zone": "BombsiteA",
+          "role": "包点后侧或铁门近点抗压，高爆手雷预先炸开铁门"
+        },
+        {
+          "zone": "Ramp",
+          "role": "斜坡单防兼顾退守地下 B 点"
+        }
+      ],
+      "when": "对手连续依赖外场一线烟快下外场楼梯（K1），或己方狙击手手感火热时",
+      "notes": "外场第二人可在 T 一线烟爆开瞬间提前给外场楼梯口火并混烟扫射，一旦确认没下 K1 立即缩回正门补 A。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "hut_lobby_aggression",
+      "name_zh": "开局反清大厅/炸铁门前压阵型",
+      "counts": {
+        "A": 3,
+        "mid": 1,
+        "B": 1
+      },
+      "positions": [
+        {
+          "zone": "Squeaky",
+          "role": "开局手雷炸碎铁门后配闪前窥大厅，阻止 T 静步潜入管道"
+        },
+        {
+          "zone": "Hut",
+          "role": "钻进小屋近点架大厅横拉，打完即退回包点"
+        },
+        {
+          "zone": "Heaven",
+          "role": "高台投掷辅助闪并架枪掩护前顶队友回收"
+        },
+        {
+          "zone": "Garage",
+          "role": "外场被动拿信息，防止被单人断后"
+        },
+        {
+          "zone": "Ramp",
+          "role": "斜坡深退守，必要时前顶控制室听大厅动向"
+        }
+      ],
+      "when": "半起局、强起局，或针对习惯慢摸大厅做默认控图的对手",
+      "notes": "一旦在大厅拿到首杀或逼出 T 道具，三人迅速收缩回标准 2A+1正门站位，逼 T 在缺信息下硬打残局。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    }
+  ],
+  "t_defaults": [
+    {
+      "id": "outside_wall_default",
+      "name_zh": "外场一线烟控图默认",
+      "description": "开局 10~13 秒由 T 出生区投掷两颗外场过点烟（或加车库烟）组成烟墙，2~3 人借烟墙压到外场楼梯与正门外侧迫使 CT 立即调人回防地下，同时大厅留 2 人卡铁门、小屋与控制室抓 CT 转点破绽。",
+      "early_zones": [
+        "Outside",
+        "Silo",
+        "Secret",
+        "Lobby",
+        "Control"
+      ],
+      "utility": [
+        "nuke_outside_cross_near_smoke",
+        "nuke_outside_cross_far_smoke",
+        "nuke_garage_smoke"
+      ],
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "lobby_ramp_pressure_default",
+      "name_zh": "大厅+控制室慢摸压迫斜坡默认",
+      "description": "1 人上屋顶/筒仓架外场防止 CT 前顶绕后，主力 3~4 人进入大厅与奖杯室/控制室，利用燃烧弹和闪光清掉售货机近点，逐步蚕食斜坡控制权，视击杀决定直接下 B 或转回大厅爆弹打 A。",
+      "early_zones": [
+        "Lobby",
+        "Trophy",
+        "Control",
+        "Roof"
+      ],
+      "utility": [
+        "nuke_hut_roof_molly"
+      ],
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "roof_split_info_default",
+      "name_zh": "屋顶天窗控温 + 内外场双线默认",
+      "description": "2 人占住屋顶与筒仓，既盯死外场车库/正门动向，又透过天窗压制 A 点包点与小屋顶站位；其余队员分守大厅铁门与控制室，持续消耗 CT 防守燃烧弹后再决定中期主攻方向。",
+      "early_zones": [
+        "Roof",
+        "Silo",
+        "Lobby",
+        "Control"
+      ],
+      "utility": [
+        "nuke_garage_smoke",
+        "nuke_a_roof_exec_flash"
+      ],
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    }
+  ],
+  "executes": [
+    {
+      "id": "A_upper_roof_exec",
+      "site": "A",
+      "name_zh": "A 区大厅+铁门+屋顶天窗同步爆弹",
+      "kind": "execute",
+      "entry_zones": [
+        "Hut",
+        "Squeaky",
+        "Roof"
+      ],
+      "utility": [
+        "nuke_heaven_outside_smoke",
+        "nuke_mini_smoke",
+        "nuke_hut_roof_molly",
+        "nuke_a_top_canister_molly",
+        "nuke_a_roof_exec_flash"
+      ],
+      "flashes_mollies_text": "屋顶队友经天窗烧小屋顶与核反应堆罐顶，并连打两轮天窗高闪；大厅队员同步推开铁门与出小屋形成双线拉枪。",
+      "typical_time_s": [
+        25,
+        65
+      ],
+      "description": "先用高台烟与正门烟切断外场及三楼补枪线，再以双火逼出小屋顶与罐顶死点防守队员，铁门与小屋同出吃掉包点孤立 CT。",
+      "counter": "CT 提前用手雷炸掉铁门破坏 T 藏身同步，高台被封后退守更衣室梯子口等高台下与正门队友双拉回防。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "B_fast_secret_rush",
+      "site": "B",
+      "name_zh": "外场一线烟快下 K1（Secret）提速打 B",
+      "kind": "rush",
+      "entry_zones": [
+        "Outside",
+        "Secret",
+        "Tunnels",
+        "Decon"
+      ],
+      "utility": [
+        "nuke_outside_cross_near_smoke",
+        "nuke_outside_cross_far_smoke",
+        "nuke_decon_b_smoke",
+        "nuke_b_dark_molly"
+      ],
+      "flashes_mollies_text": "一线烟爆开瞬间 3~4 人全速穿过外场冲下外场楼梯，到地下通道后封消毒间保护烟/活门烟并烧 B 点死角，分走观察室双门与消毒间活门包夹 B 点。",
+      "typical_time_s": [
+        12,
+        24
+      ],
+      "description": "利用一线烟在冻结结束后 12 秒左右完全遮蔽车库与高台视线，趁 CT 地下仅有单人甚至无人驻守的时间差直接占领 B 包点。",
+      "counter": "CT 外场队员开局预投外场/楼梯口燃烧弹拖延过点并混烟扫射，同时正门机动位第一时间跳通风管落 B 协防。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "B_vent_dive_fast",
+      "site": "B",
+      "name_zh": "铁门提速跳通风管（Vent Dive）奇袭 B 区",
+      "kind": "rush",
+      "entry_zones": [
+        "Lobby",
+        "Squeaky",
+        "Vents"
+      ],
+      "utility": [
+        "nuke_a_roof_exec_flash",
+        "nuke_b_dark_molly"
+      ],
+      "flashes_mollies_text": "屋顶队友天窗高闪致盲 A 点与小屋顶枪位，大厅前点出生位队员全速撞开铁门直接滑入通风管下 B。",
+      "typical_time_s": [
+        9,
+        16
+      ],
+      "description": "强起局或长枪局节奏变化杀招，不纠缠 A 点枪位，仅借一颗天窗闪掩护全队钻进管道，12~14 秒即可在 B 点下包。",
+      "counter": "CT 开局高爆手雷炸碎铁门并用燃烧弹封堵铁门口，或正门防守队员紧盯管道口拦截跳管身位。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "B_ramp_secret_split",
+      "site": "B",
+      "name_zh": "斜坡+地下通道双路夹击 B 区",
+      "kind": "split",
+      "entry_zones": [
+        "Control",
+        "Ramp",
+        "Tunnels",
+        "Decon"
+      ],
+      "utility": [
+        "nuke_garage_smoke",
+        "nuke_decon_b_smoke",
+        "nuke_b_dark_molly"
+      ],
+      "flashes_mollies_text": "外场分队封车库烟下外场楼梯走地下通道压迫消毒间与观察室，内场分队同步弹墙闪出控制室清掉斜坡并顺坡下压 B 点。",
+      "typical_time_s": [
+        45,
+        75
+      ],
+      "description": "中期最稳健的地下攻坚打法，把单守斜坡和回防地下的 CT 夹在斜坡下层与观察室/消毒间之间无法首尾相顾。",
+      "counter": "斜坡 CT 绝不死扛第一波，退入高台下保命并呼叫高台队友走梯子联动，等地下通道方向队友就位后再上下同步反清。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    }
+  ],
+  "fakes": [
+    {
+      "id": "outside_wall_fake_to_a_exec",
+      "name_zh": "外场一线烟假下 K1 转大厅爆弹打 A",
+      "fake_site": "B",
+      "real_site": "A",
+      "signals": "外场铺满一线烟且单人在外场楼梯口制造脚步与开枪声，诱导正门/高台 CT 跳管道补防地下，但地下通道迟迟无人推进；4~6 秒后大厅主力突然爆天窗闪同步冲出小屋与铁门。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only",
+      "note": "练习假设，未统计职业队使用频率。"
+    },
+    {
+      "id": "a_roof_utility_fake_to_vent_drop",
+      "name_zh": "A 区爆弹假打实则借烟跳管道下 B",
+      "fake_site": "A",
+      "real_site": "B",
+      "signals": "T 给出高台烟、天窗闪与小屋顶火，看似标准打 A，但出铁门后不在 A 包点恋战下包，而是借正门烟掩护集体跳入通风管直接落 B 下包，把赶往高台的回防 CT 甩在上层。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only",
+      "note": "练习假设，未统计职业队使用频率。"
+    },
+    {
+      "id": "ramp_contact_fake_to_outside_wrap",
+      "name_zh": "控制室佯攻斜坡转外场夹正门/高台下",
+      "fake_site": "B",
+      "real_site": "A",
+      "signals": "内场单人在控制室对斜坡连续丢火与闪光逼迫高台下 CT 支援斜坡，而外场控图主力趁车库空虚静步摸进正门与高台下夹击 A 点。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only",
+      "note": "练习假设，未统计职业队使用频率。"
+    }
+  ],
+  "mid_round": [
+    {
+      "id": "ct_blind_outside_vent_drop",
+      "name_zh": "外场落一线烟后的 CT 垂直补防联动",
+      "trigger": "T 投掷外场一线烟封死车库与高台视野，外场 CT 无法确认过点人数",
+      "description": "车库 CT 不盲目冲烟送首杀，改为贴车库侧或退至后侧听脚步/混烟穿射；正门或 A 点机动 CT 立即就位通风管口随时准备落 B，待地下通道或活门传出声响再正式落位地下。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "t_outside_to_hell_crunch",
+      "name_zh": "T 控住外场后转夹高台下与正门",
+      "trigger": "T 一线烟过点后发现 CT 已重兵缩回地下 B 点与斜坡防守",
+      "description": "外场 T 不再强行下外场楼梯撞枪口，而是留 1 人断外场楼梯口，主力静步摸上高台下（Hell）与正门（Mini），与大厅留守队友里应外合吃掉单薄的上层 A 点。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "ct_info_push_lobby_late",
+      "name_zh": "中期外场安静时的斜坡/铁门前压拿信息",
+      "trigger": "回合进入剩余 55 秒内，外场与地下长达 20 秒无接触且 T 仍有 4 人以上存活",
+      "description": "斜坡 CT 配合高台下队友闪光反清控制室，或 A 点 CT 从铁门/小屋探听大厅脚步，确认 T 是否已在大厅集结准备一波流爆弹打 A。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    }
+  ],
+  "retakes": [
+    {
+      "id": "A_retake_heaven_mini_hell",
+      "site": "A",
+      "name_zh": "A 区高台+高台下+正门三点同步回防",
+      "entry_zones": [
+        "Heaven",
+        "Hell",
+        "Mini"
+      ],
+      "utility_text": "先等全员在高台梯子口、高台下出口与正门外就位，绝对避免逐个从高台单拉送枪；用燃烧弹逼出小屋内或罐后藏人，闪光弹出高台的同时正门与高台下同步横拉清包点，留一颗烟直接封包强拆。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "B_retake_ramp_vent_decon",
+      "site": "B",
+      "name_zh": "B 区斜坡+通风管+消毒间立体回防",
+      "entry_zones": [
+        "Ramp",
+        "Vents",
+        "Decon"
+      ],
+      "utility_text": "上层幸存 CT 切忌全部排成一列走斜坡，应分 1~2 人走外场楼梯或跳通风管切入地下通道，与斜坡主力约定同一时间撞开消毒间活门/观察室双门并用火清死角（Dark），迫使守包 T 两面受敌。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "A_retake_vent_up_squeaky_pinch",
+      "site": "A",
+      "name_zh": "地下 CT 爬通风管反绕铁门/正门夹击 A 区",
+      "entry_zones": [
+        "Vents",
+        "Heaven"
+      ],
+      "utility_text": "B 点回防队员经通风管快速爬回上层，从铁门或正门侧翼摸出抓紧盯高台方向的 T 背身，与高台正面闪光形成前后夹击。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    }
+  ],
+  "post_plant": [
+    {
+      "id": "A_post_hut_mini_crossfire",
+      "site": "A",
+      "name_zh": "A 区下高台/正门双看包 + 小屋与正门交叉守包",
+      "positions": [
+        "Hut",
+        "Mini",
+        "Squeaky"
+      ],
+      "utility_text": "下面向正门与高台均可见的开阔包后，队员分散躲入小屋、铁门后与正门拐角，听到拆包声再双拉补枪，保留燃烧弹在剩余 10 秒烧包拖时间。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "B_post_window_decon_doors",
+      "site": "B",
+      "name_zh": "B 区观察室玻璃房 + 消毒间活门拉扯守包",
+      "positions": [
+        "Observation",
+        "Decon",
+        "Dark"
+      ],
+      "utility_text": "利用 B 点四周的自动活门与双扇门做声音陷阱：1 人藏死角（Dark）看斜坡第一波，另外 2 人分别退入观察室与消毒间/地下通道，凭开门声和拆包声反复拉扯消耗 CT 回防时间。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "B_post_ramp_lurk_cutoff",
+      "site": "B",
+      "name_zh": "B 区斜坡深卡断回防 + 管道后侧架枪",
+      "positions": [
+        "Ramp",
+        "Tunnels",
+        "BombsiteB"
+      ],
+      "utility_text": "由夹击进入 B 点时，留 1 名枪手直接顶在斜坡中段卡死从高台下赶来的 CT，包点与地下通道队友封住斜坡口烟雾逼 CT 盲踩进点。",
+      "confidence": "medium",
+      "sources": [
+        "guide",
+        "callouts"
+      ],
+      "source_scope": "background_only"
+    }
+  ],
+  "timings": [
+    {
+      "id": "t_outside_yard_contact",
+      "side": "T",
+      "from": "TSpawn",
+      "to": "Outside",
+      "seconds": 5.0,
+      "basis": "estimate",
+      "note": "复盘定位参考秒数，未附可复核的原始测时样本。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "t_control_ramp_contact",
+      "side": "T",
+      "from": "TSpawn",
+      "to": "Ramp",
+      "seconds": 5.0,
+      "basis": "estimate",
+      "note": "复盘定位参考秒数，未附可复核的原始测时样本。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "t_hut_squeaky_rush",
+      "side": "T",
+      "from": "TSpawn",
+      "to": "Hut",
+      "seconds": 9.0,
+      "basis": "estimate",
+      "note": "复盘定位参考秒数，未附可复核的原始测时样本。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "t_vent_dive_to_b",
+      "side": "T",
+      "from": "TSpawn",
+      "to": "Vents",
+      "seconds": 9.5,
+      "basis": "estimate",
+      "note": "复盘定位参考秒数，未附可复核的原始测时样本。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "t_outside_wall_secret_drop",
+      "side": "T",
+      "from": "TSpawn",
+      "to": "Secret",
+      "seconds": 13.0,
+      "basis": "estimate",
+      "note": "复盘定位参考秒数，未附可复核的原始测时样本。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only"
+    }
+  ],
+  "economy": [
+    {
+      "id": "ct_double_utility_tax",
+      "name_zh": "CT 防守高昂的燃烧弹与手雷刚需",
+      "description": "Nuke 是典型的 CT 优势图，但极其依赖道具完整度：开局炸铁门高爆手雷、外场防提速火、斜坡拖延火缺一不可。一旦 CT 经济见底被迫无道具裸防长枪，T 的铁门跳管道和外场提速成功率会大幅飙升。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only",
+      "note": "练习假设，未统计职业队使用频率。"
+    },
+    {
+      "id": "outside_awp_leverage",
+      "name_zh": "外场狙击枪的高控图溢价",
+      "description": "CT 狙击枪在车库、外场楼梯口与高台之间拥有极长纵深与多高度架点，迫使 T 每回合必须固定消耗 2~3 颗烟雾弹才能安全过外场；反之若 CT 起不起狙击枪，外场控制权极易被 T 步枪手架筒仓压制。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only",
+      "note": "练习假设，未统计职业队使用频率。"
+    },
+    {
+      "id": "vertical_save_and_bomb_radius",
+      "name_zh": "双层结构保枪容易但需提防巨额 C4 爆炸半径",
+      "description": "由于上下两层隔绝且通道复杂，劣势回防方在人数落后（如 2v4 无拆包把握）时极易退入外场远端、T 出生区或地下远角成功保枪；但需注意 Nuke 的 C4 爆炸伤害半径极大，上层与下层近距离均须退到车库后或出生区才能免死。",
+      "confidence": "low",
+      "sources": [],
+      "source_scope": "background_only",
+      "note": "练习假设，未统计职业队使用频率。"
+    }
+  ],
+  "standard_utility": [
+    {
+      "id": "nuke_outside_cross_near_smoke",
+      "type": "smokegrenade",
+      "side": "T",
+      "site": "B",
+      "name_zh": "外场一线烟（近点烟）",
+      "en": "Outside cross near smoke",
+      "target_zone": "Outside",
+      "landing_hint": "外场红箱与正门前之间偏西侧过道，衔接远点烟形成连续烟墙",
+      "thrown_from_zones": [
+        "TSpawn",
+        "Outside"
+      ],
+      "purpose": "与远点烟连成外场烟墙，遮蔽正门与高台对外场过点路线的视野",
+      "phase": "default",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "nuke_outside_cross_far_smoke",
+      "type": "smokegrenade",
+      "side": "T",
+      "site": "B",
+      "name_zh": "外场一线烟（远点 K1 过点烟）",
+      "en": "Outside cross far smoke",
+      "target_zone": "Outside",
+      "landing_hint": "外场楼梯口（Secret）与车库前侧之间的通道，封住车库看向过点的视线",
+      "thrown_from_zones": [
+        "TSpawn",
+        "Outside"
+      ],
+      "purpose": "掩护 T 队员穿过外场安全下潜至外场楼梯（K1）而免遭车库狙击手抽射",
+      "phase": "default",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "nuke_garage_smoke",
+      "type": "smokegrenade",
+      "side": "T",
+      "site": "A",
+      "name_zh": "外场车库烟",
+      "en": "Garage smoke",
+      "target_zone": "Garage",
+      "landing_hint": "车库卷帘门正门口内侧，体积烟自然填满整个车库门框",
+      "thrown_from_zones": [
+        "TSpawn",
+        "Outside"
+      ],
+      "purpose": "彻底致盲驻守车库的 CT 狙击手，便于 T 控制外场、摸正门或转夹高台下",
+      "phase": "default",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "nuke_heaven_outside_smoke",
+      "type": "smokegrenade",
+      "side": "T",
+      "site": "A",
+      "name_zh": "A 区高台烟（三楼烟）",
+      "en": "Heaven smoke",
+      "target_zone": "Heaven",
+      "landing_hint": "A 点三楼高台栏杆平台上，彻底封死高台俯瞰包点与小屋的枪线",
+      "thrown_from_zones": [
+        "Roof",
+        "Silo",
+        "Outside"
+      ],
+      "purpose": "A 区爆弹核心烟，迫使高台 CT 要么盲跳落包点要么退回梯子走一楼回防",
+      "phase": "execute",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "nuke_mini_smoke",
+      "type": "smokegrenade",
+      "side": "T",
+      "site": "A",
+      "name_zh": "A 区正门烟",
+      "en": "Mini smoke",
+      "target_zone": "Mini",
+      "landing_hint": "正门进入 A 包点的门框处",
+      "thrown_from_zones": [
+        "Roof",
+        "Outside"
+      ],
+      "purpose": "隔断外场或正门机动 CT 在 T 爆弹进 A 时的侧翼补枪视线，亦可掩护跳管道",
+      "phase": "execute",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "nuke_hut_roof_molly",
+      "type": "fire",
+      "side": "T",
+      "site": "A",
+      "name_zh": "天窗烧小屋顶火",
+      "en": "Hut roof molotov",
+      "target_zone": "HutRoof",
+      "landing_hint": "经屋顶打破的天窗落在小屋顶部平台及横梁连接端",
+      "thrown_from_zones": [
+        "Roof"
+      ],
+      "purpose": "驱赶居高临下架死铁门与小屋出口的小屋顶 CT 防守队员",
+      "phase": "execute",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "nuke_a_top_canister_molly",
+      "type": "fire",
+      "side": "T",
+      "site": "A",
+      "name_zh": "A 包点罐顶/包后火",
+      "en": "A site canister molotov",
+      "target_zone": "BombsiteA",
+      "landing_hint": "A 包点核反应堆圆罐顶部或罐后死点掩体",
+      "thrown_from_zones": [
+        "Roof",
+        "Squeaky",
+        "Hut"
+      ],
+      "purpose": "清空包点罐顶与罐后直架小屋的交叉枪位，降低第一枪位进点折损",
+      "phase": "execute",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "nuke_a_roof_exec_flash",
+      "type": "flashbang",
+      "side": "T",
+      "site": "A",
+      "name_zh": "屋顶天窗爆弹高闪",
+      "en": "Roof skylight pop-flash",
+      "target_zone": "BombsiteA",
+      "landing_hint": "穿过屋顶天窗在 A 点半空爆开，背对大厅出口、正对高台与包点后侧",
+      "thrown_from_zones": [
+        "Roof"
+      ],
+      "purpose": "在队友推开铁门或冲出小屋瞬间致盲包点内、横梁与高台架枪的 CT，也会用来掩护铁门跳管道",
+      "phase": "execute",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "nuke_decon_b_smoke",
+      "type": "smokegrenade",
+      "side": "T",
+      "site": "B",
+      "name_zh": "地下消毒间/活门烟",
+      "en": "Decon door smoke",
+      "target_zone": "Decon",
+      "landing_hint": "地下通道通往 B 点消毒间门口或门内过渡区",
+      "thrown_from_zones": [
+        "Tunnels",
+        "Secret"
+      ],
+      "purpose": "下外场楼梯进地下后封挡消毒间单向枪线，便于分兵绕观察室双门同步夹击 B 点",
+      "phase": "execute",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "nuke_b_dark_molly",
+      "type": "fire",
+      "side": "T",
+      "site": "B",
+      "name_zh": "B 点死角（黑角）燃烧弹",
+      "en": "B Dark corner molotov",
+      "target_zone": "Dark",
+      "landing_hint": "B 包点西北角斜坡下方的暗角藏人位",
+      "thrown_from_zones": [
+        "Ramp",
+        "Observation",
+        "Decon"
+      ],
+      "purpose": "无论是进攻 B 点还是 CT 回防 B 点，用于逼出躲在死角不露头的贴脸老六枪位",
+      "phase": "execute",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "nuke_ct_yard_early_molly",
+      "type": "fire",
+      "side": "CT",
+      "site": "B",
+      "name_zh": "CT 外场开局阻断火",
+      "en": "CT early Outside / Secret molotov",
+      "target_zone": "Outside",
+      "landing_hint": "外场红箱前侧过道或外场楼梯上口台阶",
+      "thrown_from_zones": [
+        "Garage",
+        "Mini",
+        "Outside"
+      ],
+      "purpose": "开局第一时间延缓 T 借一线烟冲外场楼梯（K1）的节奏，为内场队友听音与回防争取窗口",
+      "phase": "ct_setup",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    },
+    {
+      "id": "nuke_ct_squeaky_hut_he",
+      "type": "hegrenade",
+      "side": "CT",
+      "site": "A",
+      "name_zh": "CT 开局炸铁门高爆手雷",
+      "en": "CT Squeaky door HE grenade",
+      "target_zone": "Squeaky",
+      "landing_hint": "A 点铁门门板正前方",
+      "thrown_from_zones": [
+        "Heaven",
+        "BombsiteA",
+        "Mini"
+      ],
+      "purpose": "开局直接炸碎铁门，剥夺 T 贴门静步蓄力或无声突袭通风管的掩护条件",
+      "phase": "ct_setup",
+      "confidence": "medium",
+      "sources": [
+        "callouts",
+        "utility"
+      ],
+      "source_scope": "background_only"
+    }
+  ],
+  "review_prompt_zh": "从外场 CT 的第一颗火开始看。T 下 Secret 后，再切回防守队员确认上下层与补防路径，平面重合不代表能互相看见。",
+  "source_scope_zh": "所列资料用于核对地图报点、道具类型和战术背景。具体阵型、路线、参数、坐标及计时是项目整理的示例，未逐条向原作者求证。"
+}

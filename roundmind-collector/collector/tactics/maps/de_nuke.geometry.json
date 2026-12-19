@@ -1,0 +1,400 @@
+{
+  "map": "de_nuke",
+  "schema_version": 1,
+  "basis": "mesh_and_radar_overview",
+  "basis_note": "基于 RoundMind-Inferno/assets/de_nuke.mesh 碰撞网格（46009 顶点、89563 三角面）实测上下两层地面高程与 CS2 官方雷达投影参数（pos_x=-3453, pos_y=2887, scale=7.0, vertical_split_z=-495.0）标定（非本机职业录像逐帧实测）。",
+  "radar": {
+    "pos_x": -3453.0,
+    "pos_y": 2887.0,
+    "scale": 7.0,
+    "vertical_split_z": -495.0
+  },
+  "zones": {
+    "TSpawn": {
+      "area": "T",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [-1900.0, -1050.0, -416.0],
+      "z_range": [-480.0, -250.0],
+      "polygon": [[-2350.0, -1300.0], [-1450.0, -1300.0], [-1450.0, -820.0], [-2350.0, -820.0]],
+      "radius": 480.0,
+      "basis": "radar_estimate"
+    },
+    "CTSpawn": {
+      "area": "CT",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [2450.0, -420.0, -352.0],
+      "z_range": [-450.0, -200.0],
+      "polygon": [[2000.0, -720.0], [2820.0, -720.0], [2820.0, -180.0], [2000.0, -180.0]],
+      "radius": 440.0,
+      "basis": "radar_estimate"
+    },
+    "BombsiteA": {
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [620.0, -950.0, -416.0],
+      "z_range": [-490.0, -245.0],
+      "polygon": [[380.0, -1260.0], [880.0, -1260.0], [880.0, -640.0], [380.0, -640.0]],
+      "radius": 340.0,
+      "basis": "radar_estimate"
+    },
+    "BombsiteB": {
+      "area": "B",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [620.0, -950.0, -772.0],
+      "z_range": [-860.0, -500.0],
+      "polygon": [[320.0, -1260.0], [900.0, -1260.0], [900.0, -620.0], [320.0, -620.0]],
+      "radius": 360.0,
+      "basis": "radar_estimate"
+    },
+    "Outside": {
+      "area": "mid",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [450.0, -2000.0, -416.0],
+      "z_range": [-490.0, -100.0],
+      "polygon": [[-550.0, -2520.0], [1120.0, -2520.0], [1120.0, -1500.0], [-550.0, -1500.0]],
+      "radius": 650.0,
+      "basis": "radar_estimate"
+    },
+    "Silo": {
+      "area": "mid",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [-40.0, -1600.0, -28.0],
+      "z_range": [-120.0, 120.0],
+      "polygon": [[-210.0, -1760.0], [130.0, -1760.0], [130.0, -1440.0], [-210.0, -1440.0]],
+      "radius": 200.0,
+      "basis": "radar_estimate"
+    },
+    "Roof": {
+      "area": "T",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [-100.0, -950.0, -148.0],
+      "z_range": [-245.0, 80.0],
+      "polygon": [[-380.0, -1350.0], [320.0, -1350.0], [320.0, -580.0], [-380.0, -580.0]],
+      "radius": 400.0,
+      "basis": "radar_estimate"
+    },
+    "Lobby": {
+      "area": "T",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [-100.0, -950.0, -416.0],
+      "z_range": [-485.0, -260.0],
+      "polygon": [[-320.0, -1240.0], [160.0, -1240.0], [160.0, -740.0], [-320.0, -740.0]],
+      "radius": 280.0,
+      "basis": "radar_estimate"
+    },
+    "Trophy": {
+      "area": "connector",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [-50.0, -640.0, -416.0],
+      "z_range": [-485.0, -260.0],
+      "polygon": [[-220.0, -740.0], [140.0, -740.0], [140.0, -510.0], [-220.0, -510.0]],
+      "radius": 200.0,
+      "basis": "radar_estimate"
+    },
+    "Control": {
+      "area": "connector",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [50.0, -400.0, -416.0],
+      "z_range": [-485.0, -260.0],
+      "polygon": [[-160.0, -510.0], [190.0, -510.0], [190.0, -240.0], [-160.0, -240.0]],
+      "radius": 210.0,
+      "basis": "radar_estimate"
+    },
+    "Vending": {
+      "area": "connector",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [240.0, -320.0, -416.0],
+      "z_range": [-485.0, -260.0],
+      "polygon": [[160.0, -450.0], [360.0, -450.0], [360.0, -210.0], [160.0, -210.0]],
+      "radius": 160.0,
+      "basis": "radar_estimate"
+    },
+    "Ramp": {
+      "area": "B",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [550.0, -300.0, -540.0],
+      "z_range": [-700.0, -320.0],
+      "polygon": [[360.0, -580.0], [860.0, -580.0], [860.0, 120.0], [360.0, 120.0]],
+      "radius": 360.0,
+      "basis": "radar_estimate"
+    },
+    "Hut": {
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [280.0, -850.0, -398.0],
+      "z_range": [-480.0, -300.0],
+      "polygon": [[160.0, -1000.0], [390.0, -1000.0], [390.0, -720.0], [160.0, -720.0]],
+      "radius": 180.0,
+      "basis": "radar_estimate"
+    },
+    "HutRoof": {
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [280.0, -850.0, -270.0],
+      "z_range": [-299.0, -180.0],
+      "polygon": [[160.0, -1000.0], [400.0, -1000.0], [400.0, -700.0], [160.0, -700.0]],
+      "radius": 180.0,
+      "basis": "radar_estimate"
+    },
+    "Squeaky": {
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [280.0, -1180.0, -402.0],
+      "z_range": [-485.0, -280.0],
+      "polygon": [[160.0, -1300.0], [390.0, -1300.0], [390.0, -1040.0], [160.0, -1040.0]],
+      "radius": 170.0,
+      "basis": "radar_estimate"
+    },
+    "Mini": {
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [680.0, -1380.0, -416.0],
+      "z_range": [-485.0, -260.0],
+      "polygon": [[520.0, -1500.0], [860.0, -1500.0], [860.0, -1260.0], [520.0, -1260.0]],
+      "radius": 200.0,
+      "basis": "radar_estimate"
+    },
+    "Rafters": {
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [620.0, -650.0, -216.0],
+      "z_range": [-244.0, -90.0],
+      "polygon": [[360.0, -1250.0], [880.0, -1250.0], [880.0, -560.0], [360.0, -560.0]],
+      "radius": 340.0,
+      "basis": "radar_estimate"
+    },
+    "Crane": {
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [520.0, -780.0, -120.0],
+      "z_range": [-175.0, 40.0],
+      "polygon": [[400.0, -900.0], [700.0, -900.0], [700.0, -680.0], [400.0, -680.0]],
+      "radius": 180.0,
+      "basis": "radar_estimate"
+    },
+    "Heaven": {
+      "area": "A",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [980.0, -720.0, -216.0],
+      "z_range": [-255.0, -80.0],
+      "polygon": [[880.0, -900.0], [1140.0, -900.0], [1140.0, -560.0], [880.0, -560.0]],
+      "radius": 210.0,
+      "basis": "radar_estimate"
+    },
+    "Hell": {
+      "area": "CT",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [980.0, -720.0, -416.0],
+      "z_range": [-485.0, -260.0],
+      "polygon": [[880.0, -900.0], [1160.0, -900.0], [1160.0, -480.0], [880.0, -480.0]],
+      "radius": 230.0,
+      "basis": "radar_estimate"
+    },
+    "LockerRoom": {
+      "area": "CT",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [1260.0, -680.0, -352.0],
+      "z_range": [-460.0, -150.0],
+      "polygon": [[1140.0, -860.0], [1500.0, -860.0], [1500.0, -500.0], [1140.0, -500.0]],
+      "radius": 230.0,
+      "basis": "radar_estimate"
+    },
+    "Admin": {
+      "area": "CT",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [1120.0, -1060.0, -416.0],
+      "z_range": [-485.0, -260.0],
+      "polygon": [[920.0, -1260.0], [1320.0, -1260.0], [1320.0, -900.0], [920.0, -900.0]],
+      "radius": 230.0,
+      "basis": "radar_estimate"
+    },
+    "Garage": {
+      "area": "mid",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [1350.0, -1750.0, -416.0],
+      "z_range": [-485.0, -220.0],
+      "polygon": [[1180.0, -2060.0], [1640.0, -2060.0], [1640.0, -1500.0], [1180.0, -1500.0]],
+      "radius": 310.0,
+      "basis": "radar_estimate"
+    },
+    "Secret": {
+      "area": "connector",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [1120.0, -1750.0, -540.0],
+      "z_range": [-710.0, -380.0],
+      "polygon": [[980.0, -1980.0], [1220.0, -1980.0], [1220.0, -1520.0], [980.0, -1520.0]],
+      "radius": 240.0,
+      "basis": "radar_estimate"
+    },
+    "Tunnels": {
+      "area": "B",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [750.0, -1950.0, -752.0],
+      "z_range": [-850.0, -560.0],
+      "polygon": [[240.0, -2180.0], [1060.0, -2180.0], [1060.0, -1620.0], [240.0, -1620.0]],
+      "radius": 420.0,
+      "basis": "radar_estimate"
+    },
+    "Vents": {
+      "area": "connector",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [520.0, -1320.0, -640.0],
+      "z_range": [-800.0, -400.0],
+      "polygon": [[380.0, -1460.0], [660.0, -1460.0], [660.0, -1240.0], [380.0, -1240.0]],
+      "radius": 180.0,
+      "basis": "radar_estimate"
+    },
+    "Decon": {
+      "area": "B",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [780.0, -1420.0, -768.0],
+      "z_range": [-850.0, -540.0],
+      "polygon": [[660.0, -1600.0], [960.0, -1600.0], [960.0, -1260.0], [660.0, -1260.0]],
+      "radius": 200.0,
+      "basis": "radar_estimate"
+    },
+    "Observation": {
+      "area": "B",
+      "nav_place": true,
+      "parent": null,
+      "anchor": [160.0, -950.0, -768.0],
+      "z_range": [-850.0, -540.0],
+      "polygon": [[-60.0, -1260.0], [320.0, -1260.0], [320.0, -640.0], [-60.0, -640.0]],
+      "radius": 290.0,
+      "basis": "radar_estimate"
+    },
+    "RedBox": {
+      "area": "mid",
+      "nav_place": false,
+      "parent": "Outside",
+      "anchor": [250.0, -1850.0, -416.0],
+      "z_range": [-485.0, -240.0],
+      "polygon": [[80.0, -2020.0], [420.0, -2020.0], [420.0, -1680.0], [80.0, -1680.0]],
+      "radius": 200.0,
+      "basis": "radar_estimate"
+    },
+    "Dark": {
+      "area": "B",
+      "nav_place": false,
+      "parent": "BombsiteB",
+      "anchor": [330.0, -670.0, -772.0],
+      "z_range": [-850.0, -560.0],
+      "polygon": [[220.0, -780.0], [460.0, -780.0], [460.0, -580.0], [220.0, -580.0]],
+      "radius": 150.0,
+      "basis": "radar_estimate"
+    }
+  },
+  "utility_anchors": {
+    "nuke_outside_cross_near_smoke": {
+      "target_zone": "Outside",
+      "landing": [520.0, -1920.0, -416.0],
+      "landing_radius": 280.0,
+      "throw_zones": ["TSpawn", "Outside"],
+      "basis": "radar_estimate"
+    },
+    "nuke_outside_cross_far_smoke": {
+      "target_zone": "Outside",
+      "landing": [860.0, -1860.0, -416.0],
+      "landing_radius": 280.0,
+      "throw_zones": ["TSpawn", "Outside"],
+      "basis": "radar_estimate"
+    },
+    "nuke_garage_smoke": {
+      "target_zone": "Garage",
+      "landing": [1240.0, -1760.0, -416.0],
+      "landing_radius": 260.0,
+      "throw_zones": ["TSpawn", "Outside"],
+      "basis": "radar_estimate"
+    },
+    "nuke_heaven_outside_smoke": {
+      "target_zone": "Heaven",
+      "landing": [960.0, -720.0, -216.0],
+      "landing_radius": 240.0,
+      "throw_zones": ["Roof", "Silo", "Outside"],
+      "basis": "radar_estimate"
+    },
+    "nuke_mini_smoke": {
+      "target_zone": "Mini",
+      "landing": [680.0, -1360.0, -416.0],
+      "landing_radius": 240.0,
+      "throw_zones": ["Roof", "Outside"],
+      "basis": "radar_estimate"
+    },
+    "nuke_hut_roof_molly": {
+      "target_zone": "HutRoof",
+      "landing": [300.0, -850.0, -268.0],
+      "landing_radius": 220.0,
+      "throw_zones": ["Roof"],
+      "basis": "radar_estimate"
+    },
+    "nuke_a_top_canister_molly": {
+      "target_zone": "BombsiteA",
+      "landing": [620.0, -950.0, -260.0],
+      "landing_radius": 240.0,
+      "throw_zones": ["Roof", "Squeaky", "Hut"],
+      "basis": "radar_estimate"
+    },
+    "nuke_a_roof_exec_flash": {
+      "target_zone": "BombsiteA",
+      "landing": [540.0, -920.0, -180.0],
+      "landing_radius": 320.0,
+      "throw_zones": ["Roof"],
+      "basis": "radar_estimate"
+    },
+    "nuke_decon_b_smoke": {
+      "target_zone": "Decon",
+      "landing": [780.0, -1380.0, -768.0],
+      "landing_radius": 240.0,
+      "throw_zones": ["Tunnels", "Secret"],
+      "basis": "radar_estimate"
+    },
+    "nuke_b_dark_molly": {
+      "target_zone": "Dark",
+      "landing": [330.0, -670.0, -772.0],
+      "landing_radius": 200.0,
+      "throw_zones": ["Ramp", "Observation", "Decon"],
+      "basis": "radar_estimate"
+    },
+    "nuke_ct_yard_early_molly": {
+      "target_zone": "Outside",
+      "landing": [180.0, -1960.0, -416.0],
+      "landing_radius": 260.0,
+      "throw_zones": ["Garage", "Mini", "Outside"],
+      "basis": "radar_estimate"
+    },
+    "nuke_ct_squeaky_hut_he": {
+      "target_zone": "Squeaky",
+      "landing": [280.0, -1160.0, -402.0],
+      "landing_radius": 220.0,
+      "throw_zones": ["Heaven", "BombsiteA", "Mini"],
+      "basis": "radar_estimate"
+    }
+  }
+}

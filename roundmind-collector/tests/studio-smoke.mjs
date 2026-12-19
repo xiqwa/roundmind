@@ -1,0 +1,62 @@
+// End-to-end check against a loopback server with a previously analysed Mirage demo.
+import {chromium} from '../../.tools/node_modules/playwright-core/index.mjs';
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import fs from 'node:fs/promises';
+const dir=process.env.RM_SHOTS || 'tests/out/studio';
+await fs.mkdir(dir,{recursive:true});
+const browser=await chromium.launch({channel:process.env.RM_BROWSER || 'chrome',headless:true,
+  args:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']});
+const errors=[];
+const page=await browser.newPage({viewport:{width:1380,height:850},reducedMotion:'reduce'});
+page.setDefaultTimeout(14000);
+page.on('pageerror',e=>{console.log(e.message);errors.push(e.message);});
+page.on('response',r=>{if(r.status()>=400) console.log('Failed',r.status(),r.url());});
+const snap=async name=>{await page.waitForTimeout(420);await page.screenshot({path:path.join(dir,name+'.jpg'),quality:86});};
+const loc=s=>page.locator(s).first();
+try {
+  await page.goto('http://127.0.0.1:'+Number(process.argv[2])+'/');
+  const demo=page.locator('#match-list article').filter({hasText:/test_demo|9 回合/}).first();
+  await demo.waitFor();
+  await snap('home');
+  await page.setViewportSize({width:390,height:840});
+  await snap('phone');
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=390));
+  await page.setViewportSize({width:1380,height:850});
+  await demo.locator('[data-match]').click();
+  await loc('#stats .mini-btn').waitFor();
+  await snap('result');
+  await loc('#stats .mini-btn').click();
+  await loc('#coach-role-card .role-pill').waitFor();
+  await loc('#coach-rows li').waitFor();
+  const fresh=page.waitForResponse(r=>r.url().includes('/coach/cards?') && r.ok());
+  await loc('#coach-refresh').click();
+  await fresh;
+  await loc('#coach-rows li').waitFor();
+  await snap('coach');
+  const chip=loc('#coach-weaknesses .evidence-chip:enabled');
+  await chip.waitFor();
+  const tick=Number((await chip.textContent()).match(/tick (\d+)/)?.[1]);
+  assert.ok(Number.isFinite(tick));
+  await chip.click();
+  await page.waitForFunction(t=>Number(document.getElementById('replay-tick').value)===t,tick);
+  console.log('evidence jump',tick);
+  await snap('radar');
+  await loc('#replay-view').selectOption('follow');
+  await loc('#replay-3d-host canvas').waitFor({timeout:35000});
+  assert.ok(!(await loc('#home').isVisible()));
+  await loc('#replay-tools-btn').click();
+  await loc('#replay-3d-mirror').click();
+  await loc('#replay-mirror-hud').waitFor();
+  await snap('three');
+  await loc('#nav-tactics').click();
+  await page.waitForFunction(()=>document.getElementById('tactics-map-select').options.length>=9);
+  await snap('tactics');
+  assert.deepEqual(errors,[]);
+  console.log('studio checks passed');
+} catch(e) {
+  console.error(String(e).slice(0,1200));
+  console.log('visible',await page.locator('section:visible').evaluateAll(nodes=>nodes.map(n=>n.id)));
+  await snap('fail');
+  process.exitCode=1;
+} finally { await browser.close(); }

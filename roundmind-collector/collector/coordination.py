@@ -16,6 +16,16 @@ HE_PAIR_TICKS = 64
 HE_PAIR_DISTANCE = 350
 
 
+def _ensure_sorted(events):
+    if len(events) <= 1:
+        return events
+    for i in range(len(events) - 1):
+        a, b = events[i], events[i + 1]
+        if (a['tick'], a['id']) > (b['tick'], b['id']):
+            return sorted(events, key=lambda item: (item['tick'], item['id']))
+    return events
+
+
 def _evidence(role, event, kind='utility'):
     return {'role': role, 'event': {**event, 'kind': kind}}
 
@@ -160,9 +170,10 @@ def _area_sequences(effects, he_hits):
 def coordination_report(match, *, player=None, side=None, round_number=None, team=None):
     by_round = defaultdict(list)
     detonations = defaultdict(list)
-    for event in sorted(match.get('utility', ()), key=lambda item: (item['tick'], item['id'])):
-        if round_number is not None and event['round'] != round_number:
-            continue
+    raw_util = match.get('utility', ())
+    if round_number is not None:
+        raw_util = [e for e in raw_util if e['round'] == round_number]
+    for event in _ensure_sorted(raw_util):
         by_round[event['round']].append(event)
         if event['type'] == 'hegrenade' and event['action'] == 'detonate' and event['actor_id']:
             detonations[event['round'], event['tick'], event['actor_id'], event['side']].append(event)
@@ -177,9 +188,8 @@ def coordination_report(match, *, player=None, side=None, round_number=None, tea
     kills_by_round = defaultdict(list)
     he_hits = defaultdict(list)
     he_coverage = {'damage': 0, 'linked': 0}
-    for hit in sorted(match['damage'], key=lambda item: (item['tick'], item['id'])):
-        if hit['round'] not in by_round:
-            continue
+    raw_damage = [h for h in match['damage'] if h['round'] in by_round]
+    for hit in _ensure_sorted(raw_damage):
         if hit['weapon'] == 'hegrenade' and hit['enemy'] and (hit['hp'] or hit['armor']):
             candidates = detonations.get((hit['round'], hit['tick'], hit['actor_id'], hit['side']), ())
             if in_scope(hit) and (player is None or hit['actor_id'] == player):
@@ -189,11 +199,16 @@ def coordination_report(match, *, player=None, side=None, round_number=None, tea
                 he_hits[candidates[0]['id']].append(hit)
         elif hit['actor_id'] and hit['weapon'] in GUNS:
             damage_by_round[hit['round']].append(hit)
-    for kill in sorted(match['kills'], key=lambda item: (item['tick'], item['id'])):
+
+    raw_kills = [k for k in match['kills'] if k['round'] in by_round]
+    for kill in _ensure_sorted(raw_kills):
         kills_by_round[kill['round']].append(kill)
 
-    _, shot_links = link_gun_damage((shot for shot in match['shots'] if shot['actor_id'] and shot['weapon'] in GUNS),
-                                   (hit for hits in damage_by_round.values() for hit in hits))
+    active_rounds = set(damage_by_round)
+    _, shot_links = link_gun_damage(
+        (shot for shot in match['shots'] if shot['round'] in active_rounds and shot['actor_id'] and shot['weapon'] in GUNS),
+        (hit for hits in damage_by_round.values() for hit in hits),
+    )
     results = []
     for number, effects in by_round.items():
         blinds = defaultdict(list)

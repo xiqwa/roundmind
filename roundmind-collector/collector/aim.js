@@ -7,8 +7,14 @@ const aimOpenings = {
 };
 const aimHitgroups = {
   head: '头', chest: '胸', stomach: '腹', leftarm: '左臂', rightarm: '右臂',
-  leftleg: '左腿', rightleg: '右腿', unknown: '未知'
+  leftleg: '左腿', rightleg: '右腿', neck: '颈部', gear: '装备', generic: '其他', unknown: '未知'
 };
+
+function hitgroupLabel(value) {
+  const name=String(value ?? '').trim();
+  const key=name.toLowerCase().replace(/[\s_-]+/g,'');
+  return Object.hasOwn(aimHitgroups,key) ? aimHitgroups[key] : name || '无记录';
+}
 
 class AimReport {
   constructor(element, readJSON, replay, filterParams) {
@@ -24,7 +30,8 @@ class AimReport {
         element('aim').hidden = false;
         this.load();
       }
-      element('aim-title').focus();
+      window.activatePanel?.('aim');
+      element('aim-title').focus({preventScroll:true});
     };
     element('filters').addEventListener('change', () => {
       this.offset = 0;
@@ -100,11 +107,13 @@ class AimReport {
 
   fill(id, rows) {
     const table = this.el(id);
-    table.replaceChildren();
+    const frag = document.createDocumentFragment();
     for (const row of rows) {
-      const tr = table.insertRow();
+      const tr = document.createElement('tr');
       for (const value of row) tr.insertCell().textContent = value;
+      frag.append(tr);
     }
+    table.replaceChildren(frag);
   }
 
   jump(parent, event, label) {
@@ -126,7 +135,7 @@ class AimReport {
       row.alias_damage, this.rate(row.linked_first_shots, row.first_shots),
       row.first_speed_samples ? `${this.speed(row.first_speed_median)}（${row.first_speed_samples}）` : '—',
       Object.entries(row.hitgroups).sort((a, b) => b[1] - a[1])
-        .map(([part, count]) => `${aimHitgroups[part] ?? part} ${count}`).join('、') || '—'
+        .map(([part, count]) => `${hitgroupLabel(part)} ${count}`).join('、') || '—'
     ]));
     const players = [...data.players].sort((a, b) => b.exchanges - a.exchanges);
     this.fill('aim-players', players.map(row => [
@@ -139,6 +148,28 @@ class AimReport {
     this.el('aim-report').hidden = false;
   }
 
+  hydrateExchangeDetails(details, exchange) {
+    if (details.dataset.hydrated) return;
+    details.dataset.hydrated = '1';
+    const frag = document.createDocumentFragment();
+    for (const {hit, shot, association} of exchange.first_hits) {
+      const line = document.createElement('p');
+      const suffix = shot ? ` · 开枪速度 ${this.speed(shot.speed)}` : ' · 起手开枪未配对';
+      const weapon = association === 'alias' ? `${hit.weapon} → ${shot.weapon}` : hit.weapon;
+      line.textContent = `tick ${hit.tick} · ${this.name(hit.actor_id)} → ${this.name(hit.victim_id)} · ${weapon} · ${hit.hp} HP / ${hit.armor} 护甲${suffix} `;
+      this.jump(line, hit, '起手伤害');
+      frag.append(line);
+    }
+    for (const death of exchange.deaths) {
+      const line = document.createElement('p');
+      line.textContent = `tick ${death.tick} · ${this.name(death.actor_id)} → ${this.name(death.victim_id)} · ${death.weapon} `;
+      this.jump(line, death, '阵亡');
+      frag.append(line);
+    }
+    if (!exchange.deaths.length) this.jump(frag, exchange.last_hit, '末次伤害');
+    details.append(frag);
+  }
+
   renderExchanges() {
     if (!this.data) return;
     const outcome = this.el('aim-outcome').value;
@@ -148,9 +179,9 @@ class AimReport {
         outcome === 'decided' ? ['won', 'lost', 'mutual'].includes(role.result) : role.result === outcome)));
     this.el('aim-exchange-status').textContent = `${rows.length} 段对应交火。`;
     const table = this.el('aim-exchanges');
-    table.replaceChildren();
+    const frag = document.createDocumentFragment();
     for (const exchange of rows) {
-      const tr = table.insertRow();
+      const tr = document.createElement('tr');
       tr.insertCell().textContent = `第 ${exchange.round} 回合 · ${exchange.start_tick}`;
       tr.insertCell().textContent = exchange.players.map(id => this.name(id)).join(' / ');
       tr.insertCell().textContent = exchange.distance == null ? '—' : `${Math.round(exchange.distance)} 单位`;
@@ -161,23 +192,13 @@ class AimReport {
       summary.textContent = exchange.roles.map(role =>
         `${this.name(role.id)} · ${aimOpenings[role.opening]} · ${aimResults[role.result]}`).join(' / ');
       details.append(summary);
-      for (const {hit, shot, association} of exchange.first_hits) {
-        const line = document.createElement('p');
-        const suffix = shot ? ` · 开枪速度 ${this.speed(shot.speed)}` : ' · 起手开枪未配对';
-        const weapon = association === 'alias' ? `${hit.weapon} → ${shot.weapon}` : hit.weapon;
-        line.textContent = `tick ${hit.tick} · ${this.name(hit.actor_id)} → ${this.name(hit.victim_id)} · ${weapon} · ${hit.hp} HP / ${hit.armor} 护甲${suffix} `;
-        this.jump(line, hit, '起手伤害');
-        details.append(line);
-      }
-      for (const death of exchange.deaths) {
-        const line = document.createElement('p');
-        line.textContent = `tick ${death.tick} · ${this.name(death.actor_id)} → ${this.name(death.victim_id)} · ${death.weapon} `;
-        this.jump(line, death, '阵亡');
-        details.append(line);
-      }
-      if (!exchange.deaths.length) this.jump(details, exchange.last_hit, '末次伤害');
+      details.addEventListener('toggle', () => {
+        if (details.open) this.hydrateExchangeDetails(details, exchange);
+      });
       cell.append(details);
+      frag.append(tr);
     }
+    table.replaceChildren(frag);
   }
 
   renderShots() {
@@ -187,9 +208,9 @@ class AimReport {
     this.el('aim-shots-page').textContent = total
       ? `第 ${this.offset + 1}–${this.offset + rows.length} 条，共 ${total} 条。` : '当前筛选没有首枪记录。';
     const table = this.el('aim-first-shots');
-    table.replaceChildren();
+    const frag = document.createDocumentFragment();
     for (const {shot, damage} of rows) {
-      const tr = table.insertRow();
+      const tr = document.createElement('tr');
       tr.insertCell().textContent = `第 ${shot.round} 回合 · ${shot.tick}`;
       tr.insertCell().textContent = `${this.name(shot.actor_id)} · ${shot.weapon}`;
       tr.insertCell().textContent = this.speed(shot.speed);
@@ -201,6 +222,8 @@ class AimReport {
       this.jump(actions, shot, '开枪');
       if (damage.length) this.jump(actions, damage[0], '伤害');
       if (!actions.children.length) actions.textContent = '—';
+      frag.append(tr);
     }
+    table.replaceChildren(frag);
   }
 }

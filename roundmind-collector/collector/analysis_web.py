@@ -7,99 +7,324 @@ import os
 import re
 import sqlite3
 import tempfile
+import threading
+import weakref
+from collections import OrderedDict
 from contextlib import closing
 from datetime import datetime, timezone
 from functools import lru_cache
 from pathlib import Path
-from typing import Literal
-from urllib.parse import unquote
+from typing import Any, Literal
+from urllib.parse import unquote, urlparse
 from zipfile import BadZipFile, ZipFile
 
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
+from starlette.datastructures import Headers, MutableHeaders
+from starlette.middleware.gzip import GZipMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .aim import aim_report
+from .coach import coach_router
 from .combat import combat_report, identify_teams
 from .coordination import coordination_report
-from .demo import SCHEMA_VERSION, parse_demo, parser_version, summarize
+from .demo import COACH_EXTENSION_VERSION, SCHEMA_VERSION, parse_demo, parser_version, summarize, validate_demo_header
 from .effects import round_effects
 from .position import find_geometry, geometry_map_names, position_report
-from .professional import catalog, compare, scene_populations, scene_flashes
+from .professional import catalog, compare, scene_flashes, scene_populations
 from .radar import radar_for, radar_map_names
-from .replay import build_replay, replay_path, replay_rounds
+from .tactics.api import router as tactics_router
+from .replay import build_replay, clear_replay_caches, replay_path, replay_rounds
 from .utility import UTILITY_TYPES, UTILITY_WEAPONS, summarize_utility
+
+try:
+    import pydantic_core as _pydantic_core
+except ImportError:  # pragma: no cover
+    _pydantic_core = None
 
 CACHE = Path(os.getenv('ROUNDMIND_CACHE', './data/analysis'))
 PROJECT = Path(__file__).resolve().parents[1]
 MAX_BYTES = 1024**3
 UTILITY_FILTER = '^(' + '|'.join(UTILITY_TYPES) + ')$'
-app = FastAPI(title='RoundMind Demo Analysis', docs_url=None, redoc_url=None)
-app.add_middleware(TrustedHostMiddleware, allowed_hosts=['127.0.0.1', 'localhost', '[::1]'])
+LOOPBACK_HOSTS = frozenset({'127.0.0.1', 'localhost', '::1', '[::1]'})
+MUTATING_METHODS = frozenset({'POST', 'PUT', 'PATCH', 'DELETE'})
+
+_MAX_MATCH_MEM_CACHE = 16
+_MATCH_CACHE_LOCK = threading.Lock()
+_MATCH_CACHE: OrderedDict[tuple[str, int, int], dict[str, Any]] = OrderedDict()
+
+
+class _KeyedLock:
+    __slots__ = ('lock', '__weakref__')
+
+    def __init__(self) -> None:
+        self.lock = threading.Lock()
+
+
+_DIGEST_LOCKS_GUARD = threading.Lock()
+_DIGEST_LOCKS: weakref.WeakValueDictionary[str, _KeyedLock] = weakref.WeakValueDictionary()
+
+
+def _digest_lock(digest: str) -> _KeyedLock:
+    with _DIGEST_LOCKS_GUARD:
+        entry = _DIGEST_LOCKS.get(digest)
+        if entry is None:
+            entry = _KeyedLock()
+            _DIGEST_LOCKS[digest] = entry
+        return entry
+
+
+def _dumps_bytes(data: Any) -> bytes:
+    if _pydantic_core is not None:
+        return _pydantic_core.to_json(data)
+    return json.dumps(data, ensure_ascii=False, allow_nan=False, separators=(',', ':')).encode('utf-8')
+
+
+def _loads_bytes(raw: bytes) -> Any:
+    if _pydantic_core is not None:
+        return _pydantic_core.from_json(raw)
+    return json.loads(raw)
+
+
+class FastJSONResponse(Response):
+    media_type = 'application/json'
+
+    def render(self, content: Any) -> bytes:
+        if content is None:
+            return b'null'
+        return _dumps_bytes(content)
+
+
+def _is_loopback_url(url_value: str) -> bool:
+    if not url_value or url_value.strip().lower() == 'null':
+        return False
+    try:
+        parsed = urlparse(url_value)
+    except ValueError:
+        return False
+    if parsed.scheme not in ('http', 'https'):
+        return False
+    host = (parsed.hostname or '').lower()
+    return host in LOOPBACK_HOSTS
+
+
+class LoopbackSecurityAndETagMiddleware:
+    """Pure-ASGI loopback CSRF protection, security headers, and weak ETag revalidation."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope['type'] != 'http':
+            await self.app(scope, receive, send)
+            return
+
+        method = scope.get('method', 'GET').upper()
+        req_headers = Headers(scope=scope)
+
+        if method in MUTATING_METHODS:
+            sec_site = req_headers.get('sec-fetch-site', '').strip().lower()
+            if sec_site == 'cross-site':
+                resp = FastJSONResponse({'detail': '拒绝跨站浏览器修改请求'}, status_code=403)
+                await resp(scope, receive, send)
+                return
+            origin = req_headers.get('origin')
+            if origin is not None:
+                if not _is_loopback_url(origin):
+                    resp = FastJSONResponse({'detail': '拒绝非本机回环来源（Origin）的修改请求'}, status_code=403)
+                    await resp(scope, receive, send)
+                    return
+            else:
+                referer = req_headers.get('referer')
+                if referer is not None and not _is_loopback_url(referer):
+                    resp = FastJSONResponse({'detail': '拒绝非本机回环来源（Referer）的修改请求'}, status_code=403)
+                    await resp(scope, receive, send)
+                    return
+
+        path = scope.get('path', '')
+        is_api_get = method == 'GET' and path.startswith('/api/')
+        if_none_match = req_headers.get('if-none-match') if is_api_get else None
+        pending_start = None
+
+        async def wrapped_send(message):
+            nonlocal pending_start
+            msg_type = message['type']
+            if msg_type == 'http.response.start':
+                headers = MutableHeaders(raw=message.setdefault('headers', []))
+                headers.setdefault('x-content-type-options', 'nosniff')
+                headers.setdefault('x-frame-options', 'DENY')
+                headers.setdefault('referrer-policy', 'same-origin')
+                if is_api_get and message.get('status') == 200:
+                    pending_start = message
+                    return
+                await send(message)
+                return
+
+            if msg_type == 'http.response.body' and pending_start is not None:
+                start_msg = pending_start
+                pending_start = None
+                more_body = message.get('more_body', False)
+                body = message.get('body', b'')
+                if not more_body:
+                    headers = MutableHeaders(raw=start_msg['headers'])
+                    etag = headers.get('etag')
+                    if not etag:
+                        digest = hashlib.blake2b(body, digest_size=8).hexdigest()
+                        etag = f'W/"{digest}"'
+                        headers['etag'] = etag
+                    headers.setdefault('cache-control', 'private, no-cache')
+                    if if_none_match:
+                        candidates = [token.strip() for token in if_none_match.split(',')]
+                        if '*' in candidates or etag in candidates:
+                            start_msg['status'] = 304
+                            for drop in ('content-length', 'content-encoding', 'content-type'):
+                                if drop in headers:
+                                    del headers[drop]
+                            await send(start_msg)
+                            await send({'type': 'http.response.body', 'body': b'', 'more_body': False})
+                            return
+                await send(start_msg)
+                await send(message)
+                return
+
+            await send(message)
+
+        await self.app(scope, receive, wrapped_send)
+
+
+app = FastAPI(
+    title='RoundMind Demo Analysis',
+    docs_url=None,
+    redoc_url=None,
+    default_response_class=FastJSONResponse,
+)
+app.add_middleware(LoopbackSecurityAndETagMiddleware)
+app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=5)
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=['127.0.0.1', 'localhost', '[::1]', '::1'])
+
+
+app.include_router(coach_router)
+app.include_router(tactics_router)
+
+
+def clear_match_caches() -> None:
+    with _MATCH_CACHE_LOCK:
+        _MATCH_CACHE.clear()
+    read_match_card.cache_clear()
+    clear_replay_caches()
 
 
 def cache_path(digest):
+    validate_digest(digest)
     return CACHE / f'v{SCHEMA_VERSION}-{digest}.json.gz'
 
 
 def validate_digest(digest):
-    if not re.fullmatch(r'[a-f0-9]{64}', digest):
+    if not isinstance(digest, str) or not digest.isascii() or not re.fullmatch(r'[a-f0-9]{64}', digest):
         raise HTTPException(404, '未找到该分析')
+
+
+def _store_match_mem_cache(sig: tuple[str, int, int], match: dict[str, Any]) -> None:
+    with _MATCH_CACHE_LOCK:
+        _MATCH_CACHE[sig] = match
+        _MATCH_CACHE.move_to_end(sig)
+        while len(_MATCH_CACHE) > _MAX_MATCH_MEM_CACHE:
+            _MATCH_CACHE.popitem(last=False)
+
+
+def _load_match_from_path(path: Path) -> dict[str, Any]:
+    stat = path.stat()
+    sig = (str(path.resolve()), stat.st_mtime_ns, stat.st_size)
+    with _MATCH_CACHE_LOCK:
+        cached = _MATCH_CACHE.get(sig)
+        if cached is not None:
+            _MATCH_CACHE.move_to_end(sig)
+            return cached
+    raw = gzip.decompress(path.read_bytes())
+    match = _loads_bytes(raw)
+    if not isinstance(match, dict):
+        raise ValueError('Invalid match cache payload')
+    _store_match_mem_cache(sig, match)
+    return match
+
+
+def write_match_cache(match: dict[str, Any], digest: str) -> Path:
+    CACHE.mkdir(parents=True, exist_ok=True)
+    target = cache_path(digest)
+    payload = _dumps_bytes(match)
+    compressed = gzip.compress(payload, compresslevel=6)
+    with tempfile.NamedTemporaryFile(dir=CACHE, suffix='.tmp', delete=False) as stream:
+        temporary = Path(stream.name)
+        stream.write(compressed)
+    try:
+        os.replace(temporary, target)
+    finally:
+        temporary.unlink(missing_ok=True)
+    try:
+        stat = target.stat()
+        _store_match_mem_cache((str(target.resolve()), stat.st_mtime_ns, stat.st_size), match)
+    except OSError:
+        pass
+    return target
 
 
 def load_match(digest, *, allow_legacy=True):
     validate_digest(digest)
-    path = cache_path(digest)
+    path = CACHE / f'v{SCHEMA_VERSION}-{digest}.json.gz'
     if allow_legacy and not path.is_file():
         for version in range(SCHEMA_VERSION - 1, 0, -1):
-            path = CACHE / f'v{version}-{digest}.json.gz'
-            if path.is_file():
+            candidate = CACHE / f'v{version}-{digest}.json.gz'
+            if candidate.is_file():
+                path = candidate
                 break
     try:
-        with gzip.open(path, 'rt', encoding='utf-8') as stream:
-            return json.load(stream)
+        return _load_match_from_path(path)
     except FileNotFoundError as exc:
         raise HTTPException(404, '未找到该分析') from exc
 
 
 def analyze(path, digest):
-    replay = replay_path(CACHE, digest)
-    if cache_path(digest).is_file():
-        try:
-            match = load_match(digest, allow_legacy=False)
-        except (OSError, ValueError, EOFError):
-            match = None
-        else:
-            recorded = match.get('parser_version')
-            installed = parser_version()
-            if recorded and installed and recorded != installed:
+    validate_digest(digest)
+    key_lock = _digest_lock(digest)
+    with key_lock.lock:
+        replay = replay_path(CACHE, digest)
+        target = cache_path(digest)
+        if target.is_file():
+            try:
+                match = load_match(digest, allow_legacy=False)
+            except (OSError, ValueError, EOFError):
                 match = None
-        if match is not None:
-            if replay_rounds(replay) is None:
-                build_replay(path, match, replay)
-            return match, True
-    try:
-        match = parse_demo(path)
-    except Exception as exc:
-        raise HTTPException(422, f'Demo 解析失败：{exc}') from exc
-    except BaseException as exc:
-        # PyO3 reports a Rust parser panic outside the Exception hierarchy.
-        logging.getLogger(__name__).exception('Demo parser raised a non-standard exception')
-        if type(exc).__module__ == 'pyo3_runtime' and type(exc).__name__ == 'PanicException':
-            raise HTTPException(422, 'Demo 文件损坏或解析器不支持该录像') from exc
-        raise
-    with tempfile.NamedTemporaryFile(dir=CACHE, suffix='.tmp', delete=False) as stream:
-        temporary = Path(stream.name)
-    try:
-        with gzip.open(temporary, 'wt', encoding='utf-8') as stream:
-            json.dump(match, stream, ensure_ascii=False, allow_nan=False, separators=(',', ':'))
-        os.replace(temporary, cache_path(digest))
-    finally:
-        temporary.unlink(missing_ok=True)
-    build_replay(path, match, replay)
-    return match, False
+            else:
+                recorded = match.get('parser_version')
+                installed = parser_version()
+                if (recorded and installed and recorded != installed) or (
+                    match.get('source') == 'demo' and match.get('coach_extension_version') != COACH_EXTENSION_VERSION
+                ):
+                    match = None
+            if match is not None:
+                if replay_rounds(replay) is None:
+                    build_replay(path, match, replay)
+                return match, True
+        try:
+            match = parse_demo(path)
+        except ValueError as exc:
+            raise HTTPException(422, f'Demo 解析失败：{exc}') from exc
+        except Exception as exc:
+            msg = str(exc).lower()
+            if any(token in msg for token in ('eof', 'truncat', 'unexpected end', 'out of bounds', 'protobuf')):
+                raise HTTPException(422, 'Demo 文件不完整或已截断，请确认录像已完整保存') from exc
+            raise HTTPException(422, f'Demo 解析失败：{exc}') from exc
+        except BaseException as exc:
+            # PyO3 reports a Rust parser panic outside the Exception hierarchy.
+            logging.getLogger(__name__).exception('Demo parser raised a non-standard exception')
+            if type(exc).__module__ == 'pyo3_runtime' and type(exc).__name__ == 'PanicException':
+                raise HTTPException(422, 'Demo 文件损坏、已截断或解析器不支持该录像') from exc
+            raise
+        write_match_cache(match, digest)
+        build_replay(path, match, replay)
+        return match, False
 
 
 def match_card(match, digest, path):
@@ -119,6 +344,7 @@ def match_card(match, digest, path):
 
 
 def imported_name(digest):
+    validate_digest(digest)
     try:
         return (CACHE / f'filename-{digest}.txt').read_text(encoding='utf-8')
     except (OSError, UnicodeError):
@@ -127,8 +353,12 @@ def imported_name(digest):
 
 @lru_cache(maxsize=256)
 def read_match_card(path, digest, modified, size):
-    with gzip.open(path, 'rt', encoding='utf-8') as stream:
-        return match_card(json.load(stream), digest, path)
+    return match_card(_load_match_from_path(Path(path)), digest, Path(path))
+
+
+@app.get('/api/health')
+def health():
+    return {'status': 'ok', 'service': 'roundmind-analysis', 'schema_version': SCHEMA_VERSION}
 
 
 @app.get('/api/matches')
@@ -138,7 +368,7 @@ def match_library():
     for version in range(SCHEMA_VERSION, 0, -1):
         for path in CACHE.glob(f'v{version}-*.json.gz'):
             digest = path.name.removeprefix(f'v{version}-').removesuffix('.json.gz')
-            if digest in matches or not re.fullmatch(r'[a-f0-9]{64}', digest):
+            if digest in matches or not digest.isascii() or not re.fullmatch(r'[a-f0-9]{64}', digest):
                 continue
             try:
                 stat = path.stat()
@@ -146,8 +376,10 @@ def match_library():
                 matches[digest] = {**card, 'filename': imported_name(digest)}
             except (OSError, ValueError, EOFError, KeyError, TypeError):
                 unreadable.add(digest)
-    return {'matches': sorted(matches.values(), key=lambda card: (card['cache_date'], card['id']), reverse=True),
-            'unreadable': len(unreadable - matches.keys())}
+    return FastJSONResponse({
+        'matches': sorted(matches.values(), key=lambda card: (card['cache_date'], card['id']), reverse=True),
+        'unreadable': len(unreadable - matches.keys()),
+    })
 
 
 def overview(match, digest):
@@ -172,19 +404,6 @@ def utility_report(match, player=None, side=None, round_number=None, utility_typ
 @app.get('/api/professional/catalog')
 def professional_catalog(map_name: str | None = None):
     return {'matches': catalog(CACHE.parent / 'professional.sqlite3', map_name)}
-
-
-@app.get('/api/analysis/{digest}/coach')
-def coach_summary(digest: str, player: str | None = None):
-    match = load_match(digest)
-    rows = [kill for kill in match['kills'] if kill['enemy'] and (player is None or player == kill['victim_id'])]
-    rounds = {rnd['number']: rnd for rnd in match['rounds']}
-    ranked = sorted(rows, key=lambda kill: (rounds[kill['round']]['opening_kill'] != kill['id'], kill['tick']))
-    return {'mode': 'local_rules', 'sample_n': len(rows), 'cards': [{
-        'evidence': {**kill, 'kind': 'kills'}, 'opening': kill['id'] == rounds[kill['round']]['opening_kill'],
-        'suggestion': '复看交火前的移动、掩体和队友位置，记录一个可在下场验证的调整。',
-        'unknowns': '录像无法确认语音、玩家意图或反事实结果。',
-    } for kill in ranked[:5]]}
 
 
 def map_capabilities():
@@ -239,9 +458,14 @@ def index():
 
 @app.get('/assets/{name}')
 def asset(name: str):
-    if name != 'roundmind-icon.png':
+    surface = re.fullmatch(r'stone(?:[0-2]-(?:Diffuse|nor_gl|arm)|[34]-Diffuse)\.jpg', name)
+    if not surface and name not in {'roundmind-icon.png', 'board.jpg', 'court.png', 'studio.css', 'font.css'}:
         raise HTTPException(404)
-    return FileResponse(Path(__file__).with_name('assets') / name, media_type='image/png')
+    return FileResponse(
+        Path(__file__).with_name('assets') / name,
+        media_type='image/jpeg' if name.endswith('.jpg') else { 'studio.css':'text/css', 'font.css':'text/css'}.get(name,'image/png'),
+        headers={'Cache-Control': 'private, max-age=3600'},
+    )
 
 
 @app.get('/api/maps')
@@ -315,7 +539,8 @@ def list_inferno_lineups(digest: str):
 
 @app.put('/api/analysis/{digest}/inferno-lineups/{event_id}')
 def save_inferno_lineup(digest: str, event_id: int, record: InfernoLineup, request: Request):
-    if request.headers.get('content-type') != 'application/json':
+    content_type = request.headers.get('content-type', '').partition(';')[0].strip().lower()
+    if content_type != 'application/json':
         raise HTTPException(415)
     match = load_match(digest)
     if match['map'] != 'de_inferno' or not any(
@@ -355,7 +580,7 @@ def list_reviews(digest: str):
     reviews = [{'kill': kills[kill_id], 'note': note, 'stage': stage}
                for kill_id, note, stage in rows if kill_id in kills]
     priority = {'practiced': 0, 'planned': 1, 'review': 2, 'checked': 3}
-    return sorted(reviews, key=lambda row: (priority[row['stage']], row['kill']['id']))
+    return sorted(reviews, key=lambda row: (priority.get(row['stage'], 9), row['kill']['id']))
 
 
 @app.get('/api/analysis/{digest}/review/{kill_id}')
@@ -370,7 +595,8 @@ def read_review(digest: str, kill_id: int):
 
 @app.put('/api/analysis/{digest}/review/{kill_id}')
 def save_review(digest: str, kill_id: int, record: ReviewNote, request: Request):
-    if request.headers.get('content-type') != 'application/json':
+    content_type = request.headers.get('content-type', '').partition(';')[0].strip().lower()
+    if content_type != 'application/json':
         raise HTTPException(415)
     with closing(review_db(digest)) as db, db:
         db.execute('CREATE TABLE IF NOT EXISTS reviews (digest TEXT, kill_id INTEGER, '
@@ -391,6 +617,11 @@ def replay3d_script():
     return FileResponse(Path(__file__).with_name('replay3d.mjs'), media_type='application/javascript; charset=utf-8')
 
 
+@app.get('/mirror.mjs')
+def mirror_script():
+    return FileResponse(Path(__file__).with_name('mirror.mjs'), media_type='application/javascript; charset=utf-8')
+
+
 @app.get('/vendor/three/{name}')
 def three_module(name: str):
     if name not in {'three.module.min.js', 'three.core.min.js', 'OrbitControls.js'}:
@@ -398,16 +629,20 @@ def three_module(name: str):
     path = Path(__file__).with_name('vendor') / 'three' / name
     if not path.is_file():
         raise HTTPException(404)
-    return FileResponse(path, media_type='application/javascript; charset=utf-8')
+    return FileResponse(
+        path,
+        media_type='application/javascript; charset=utf-8',
+        headers={'Cache-Control': 'private, max-age=3600'},
+    )
 
 
 @app.get('/api/analysis/{digest}/mesh')
 def collision_mesh(digest: str):
     match = load_match(digest)
-    asset = find_geometry(match.get('map'), match.get('header', {}).get('patch_version'))
-    if asset is None:
+    asset_obj = find_geometry(match.get('map'), match.get('header', {}).get('patch_version'))
+    if asset_obj is None:
         raise HTTPException(404, '本机没有此地图的碰撞网格')
-    return FileResponse(asset.path, media_type='application/octet-stream')
+    return FileResponse(asset_obj.path, media_type='application/octet-stream')
 
 
 @app.get('/combat.js')
@@ -430,32 +665,85 @@ def agent_script():
     return FileResponse(Path(__file__).with_name('agent.js'), media_type='application/javascript; charset=utf-8')
 
 
+@app.get('/coach_tactics.js')
+def coach_tactics_script():
+    return FileResponse(Path(__file__).with_name('coach_tactics.js'), media_type='application/javascript; charset=utf-8')
+
+
 @app.get('/api/maps/{map_name}/radar/{layer}')
 def radar_image(map_name: str, layer: str):
+    if not (map_name.isascii() and re.fullmatch(r'[a-z0-9_]{1,64}', map_name)
+            and layer.isascii() and re.fullmatch(r'[a-z0-9_]{1,32}', layer)):
+        raise HTTPException(404, '本机没有此雷达底图')
     _, images = radar_for(map_name)
     if layer not in images:
         raise HTTPException(404, '本机没有此雷达底图')
-    return FileResponse(images[layer], media_type='image/png')
+    return FileResponse(
+        images[layer],
+        media_type='image/png',
+        headers={'Cache-Control': 'private, max-age=3600'},
+    )
 
 
 @app.post('/api/analysis')
 async def upload(request: Request):
     # A cross-site form cannot send this content type without a CORS preflight.
-    if request.headers.get('content-type') != 'application/octet-stream':
+    content_type = request.headers.get('content-type', '').partition(';')[0].strip().lower()
+    if content_type != 'application/octet-stream':
         raise HTTPException(415, '请选择 .dem 文件')
+    raw_len = request.headers.get('content-length')
+    if raw_len is not None:
+        try:
+            declared = int(raw_len)
+        except ValueError as exc:
+            raise HTTPException(400, '无效的 Content-Length 请求头') from exc
+        if declared < 0:
+            raise HTTPException(400, '无效的 Content-Length 请求头')
+        if declared > MAX_BYTES:
+            raise HTTPException(413, 'Demo 超过 1 GiB')
+
     CACHE.mkdir(parents=True, exist_ok=True)
     digest = hashlib.sha256()
     size = 0
-    with tempfile.NamedTemporaryFile(dir=CACHE, suffix='.dem', delete=False) as stream:
-        path = Path(stream.name)
+    header_buf = bytearray()
+    header_checked = False
+    path: Path | None = None
+    stream_handle = None
+
     try:
-        with path.open('wb') as stream:
-            async for chunk in request.stream():
-                size += len(chunk)
-                if size > MAX_BYTES:
-                    raise HTTPException(413, 'Demo 超过 1 GiB')
-                digest.update(chunk)
-                await run_in_threadpool(stream.write, chunk)
+        async for chunk in request.stream():
+            if not chunk:
+                continue
+            size += len(chunk)
+            if size > MAX_BYTES:
+                raise HTTPException(413, 'Demo 超过 1 GiB')
+            digest.update(chunk)
+            if not header_checked:
+                header_buf.extend(chunk)
+                if len(header_buf) >= 16:
+                    try:
+                        validate_demo_header(bytes(header_buf[:16]))
+                    except ValueError as exc:
+                        raise HTTPException(422, f'Demo 解析失败：{exc}') from exc
+                    header_checked = True
+                    tmp = tempfile.NamedTemporaryFile(dir=CACHE, suffix='.dem', delete=False)
+                    path = Path(tmp.name)
+                    stream_handle = tmp
+                    await run_in_threadpool(stream_handle.write, bytes(header_buf))
+                    header_buf.clear()
+            else:
+                await run_in_threadpool(stream_handle.write, chunk)
+
+        if not header_checked:
+            try:
+                validate_demo_header(bytes(header_buf))
+            except ValueError as exc:
+                raise HTTPException(422, f'Demo 解析失败：{exc}') from exc
+
+        if stream_handle is not None:
+            await run_in_threadpool(stream_handle.close)
+            stream_handle = None
+
         key = digest.hexdigest()
         match, cached = await run_in_threadpool(analyze, path, key)
         supplied = request.headers.get('x-roundmind-filename', '')
@@ -463,42 +751,50 @@ async def upload(request: Request):
             label = unquote(supplied).replace(chr(92), '/').rsplit('/', 1)[-1]
             label = ''.join(char for char in label[:255] if char.isprintable())
             if label.lower().endswith('.dem'):
-                try:
-                    with (CACHE / f'filename-{key}.txt').open('x', encoding='utf-8') as metadata:
-                        metadata.write(label)
-                except FileExistsError:
-                    pass
-        return {'id': key, 'cached': cached, **overview(match, key)}
+                name_lock = _digest_lock(key)
+                with name_lock.lock:
+                    try:
+                        with (CACHE / f'filename-{key}.txt').open('x', encoding='utf-8') as metadata:
+                            metadata.write(label)
+                    except FileExistsError:
+                        pass
+        return FastJSONResponse({'id': key, 'cached': cached, **overview(match, key)})
     finally:
-        path.unlink(missing_ok=True)
+        if stream_handle is not None:
+            try:
+                stream_handle.close()
+            except OSError:
+                pass
+        if path is not None:
+            path.unlink(missing_ok=True)
 
 
 @app.get('/api/analysis/{digest}/stats')
 def stats(digest: str, player: str | None = None, weapon: str | None = None,
           side: str | None = Query(None, pattern='^(T|CT)$'), round_number: int | None = Query(None, ge=1)):
-    return summarize(load_match(digest), player, weapon, side, round_number)
+    return FastJSONResponse(summarize(load_match(digest), player, weapon, side, round_number))
 
 
 @app.get('/api/player-history')
-def player_history(player: str = Query(pattern=r'^\d{17}$'),
+def player_history(player: str = Query(pattern=r'^[0-9]{17}$'),
                    match_id: list[str] = Query(min_length=1, max_length=20),
                    side: str | None = Query(None, pattern='^(T|CT)$'), weapon: str | None = None):
     rows, skipped = [], []
     for digest in dict.fromkeys(match_id):
         match = load_match(digest)
-        stats = summarize(match, player, weapon, side)
-        if not stats:
+        player_stats = summarize(match, player, weapon, side)
+        if not player_stats:
             skipped.append(digest)
             continue
-        row, = stats
+        row, = player_stats
         rows.append({'match_id': digest, 'filename': imported_name(digest), 'map': match['map'],
                      'patch': match.get('header', {}).get('patch_version'), 'stats': row})
-    return {'definition_version': 'basic-v1', 'matches': rows, 'no_participation': skipped}
+    return FastJSONResponse({'definition_version': 'basic-v1', 'matches': rows, 'no_participation': skipped})
 
 
 @app.get('/api/analysis/{digest}/events')
 def events(digest: str):
-    return load_match(digest)
+    return FastJSONResponse(load_match(digest))
 
 
 @app.get('/api/analysis/{digest}/quality')
@@ -516,7 +812,7 @@ def data_quality(digest: str):
         }
     recorded = match.get('parser_version')
     installed = parser_version()
-    return {'match_id': digest, 'schema_version': match.get('schema_version'),
+    return FastJSONResponse({'match_id': digest, 'schema_version': match.get('schema_version'),
             'parser_version': recorded, 'installed_parser_version': installed,
             'parser_status': ('unknown' if not recorded or not installed else
                               'current' if recorded == installed else 'outdated'),
@@ -524,12 +820,12 @@ def data_quality(digest: str):
             'objective_and_economy_available': all(key in match for key in ('c4', 'purchases', 'economy')),
             'replay_rounds': replay, 'total_rounds': len(match['rounds']),
             'missing_replay_reason': 'not_sampled_or_unavailable' if not replay or
-            len(replay) < len(match['rounds']) else None}
+            len(replay) < len(match['rounds']) else None})
 
 
 @app.get('/api/analysis/{digest}/overview')
 def cached_overview(digest: str):
-    return {'id': digest, **overview(load_match(digest), digest)}
+    return FastJSONResponse({'id': digest, **overview(load_match(digest), digest)})
 
 
 @app.get('/api/analysis/{digest}/replay/{round_number}')
@@ -550,8 +846,8 @@ def combat(digest: str, player: str | None = None,
            team: str | None = Query(None, pattern='^(A|B)$'),
            side: str | None = Query(None, pattern='^(T|CT)$'),
            round_number: int | None = Query(None, ge=1), context: bool = False):
-    return combat_report(load_match(digest), replay_path(CACHE, digest), player=player,
-                         team=team, side=side, round_number=round_number, context=context)
+    return FastJSONResponse(combat_report(load_match(digest), replay_path(CACHE, digest), player=player,
+                            team=team, side=side, round_number=round_number, context=context))
 
 
 @app.get('/api/analysis/{digest}/position/{kill_id}')
@@ -560,7 +856,7 @@ def position(digest: str, kill_id: int):
     kill = next((event for event in match['kills'] if event['id'] == kill_id), None)
     if kill is None:
         raise HTTPException(404, '没有这条击杀记录')
-    return position_report(match, kill, replay_path(CACHE, digest))
+    return FastJSONResponse(position_report(match, kill, replay_path(CACHE, digest)))
 
 
 @app.get('/api/analysis/{digest}/professional/{kill_id}')
@@ -609,22 +905,23 @@ def aim(digest: str, player: str | None = None, weapon: str | None = None,
         round_number: int | None = Query(None, ge=1),
         shot_offset: int = Query(0, ge=0), shot_limit: int = Query(50, ge=1, le=100),
         shot_status: str | None = Query(None, pattern='^(linked|unlinked)$')):
-    return aim_report(load_match(digest), player=player, weapon=weapon, side=side, round_number=round_number,
-                      shot_offset=shot_offset, shot_limit=shot_limit, shot_status=shot_status)
+    return FastJSONResponse(aim_report(load_match(digest), player=player, weapon=weapon, side=side,
+                            round_number=round_number, shot_offset=shot_offset, shot_limit=shot_limit,
+                            shot_status=shot_status))
 
 
 @app.get('/api/analysis/{digest}/utility')
 def utility(digest: str, player: str | None = None,
             side: str | None = Query(None, pattern='^(T|CT)$'), round_number: int | None = Query(None, ge=1),
             utility_type: str | None = Query(None, pattern=UTILITY_FILTER)):
-    return utility_report(load_match(digest), player, side, round_number, utility_type)
+    return FastJSONResponse(utility_report(load_match(digest), player, side, round_number, utility_type))
 
 
 @app.get('/api/analysis/{digest}/utility/trajectories/{projectile_id}')
 def trajectory(digest: str, projectile_id: int):
     tracks = load_match(digest).get('trajectories', {}).get('tracks', [])
     if 1 <= projectile_id <= len(tracks):
-        return tracks[projectile_id - 1]
+        return FastJSONResponse(tracks[projectile_id - 1])
     raise HTTPException(404, '这次投掷没有可用轨迹')
 
 
@@ -635,10 +932,10 @@ def throw_cards(digest: str, player: str | None = None, side: str | None = Query
                 offset: int = Query(0, ge=0), limit: int = Query(40, ge=1, le=100)):
     match = load_match(digest)
     tracks = {item['id']: item for item in match.get('trajectories', {}).get('tracks', [])}
-    events = match.get('utility', [])
-    effects = {item['projectile_id']: item for item in events if item.get('projectile_id') is not None
-               and item['action'] in ('start', 'detonate')}
-    throws = [e for e in events if e['action'] == 'throw'
+    util_events = match.get('utility', [])
+    effect_map = {item['projectile_id']: item for item in util_events if item.get('projectile_id') is not None
+                  and item['action'] in ('start', 'detonate')}
+    throws = [e for e in util_events if e['action'] == 'throw'
               and (player is None or e['actor_id'] == player)
               and (side is None or e['side'] == side)
               and (round_number is None or e['round'] == round_number)
@@ -646,20 +943,22 @@ def throw_cards(digest: str, player: str | None = None, side: str | None = Query
     rows = []
     for event in throws[offset:offset + limit]:
         key = event.get('projectile_id')
-        impact = effects.get(key)
+        impact = effect_map.get(key)
         rows.append({'throw': {**event, 'kind': 'utility'}, 'impact': {**impact, 'kind': 'utility'} if impact else None,
                      'trajectory_samples': len(tracks.get(key, {}).get('samples', [])),
                      'link_quality': 'inferred' if event.get('projectile_link') == 'launch_window'
                      else event.get('projectile_link')})
-    return {'available': 'utility' in match, 'match_id': digest, 'map': match['map'],
-            'patch': match.get('header', {}).get('patch_version'), 'total': len(throws), 'rows': rows}
+    return FastJSONResponse({'available': 'utility' in match, 'match_id': digest, 'map': match['map'],
+            'patch': match.get('header', {}).get('patch_version'), 'total': len(throws), 'rows': rows})
+
 
 @app.get('/api/analysis/{digest}/effects/{round_number}')
 def effects(digest: str, round_number: int):
     match = load_match(digest)
     if not any(rnd['number'] == round_number for rnd in match['rounds']):
         raise HTTPException(404, '没有此回合的道具记录')
-    return {'available': 'utility' in match, 'round': round_number, 'effects': round_effects(match, round_number)}
+    return FastJSONResponse({'available': 'utility' in match, 'round': round_number,
+                             'effects': round_effects(match, round_number)})
 
 
 @app.get('/api/analysis/{digest}/coordination')
@@ -667,7 +966,8 @@ def coordination(digest: str, player: str | None = None,
                  team: str | None = Query(None, pattern='^(A|B)$'),
                  side: str | None = Query(None, pattern='^(T|CT)$'),
                  round_number: int | None = Query(None, ge=1)):
-    return coordination_report(load_match(digest), player=player, team=team, side=side, round_number=round_number)
+    return FastJSONResponse(coordination_report(load_match(digest), player=player, team=team,
+                            side=side, round_number=round_number))
 
 
 @app.get('/api/analysis/{digest}/timeline')
@@ -690,28 +990,30 @@ def timeline(digest: str, player: str | None = None, weapon: str | None = None,
         kinds = ('c4',)
     else:
         kinds = ('kills',)
-    utility_shots = {event['shot_id'] for event in match.get('utility', []) if 'shot_id' in event}
-
-    def matches_role(steamid, event_side):
-        return (not player or player == steamid) and (not side or side == event_side)
+    utility_shots = {event['shot_id'] for event in match.get('utility', []) if 'shot_id' in event} if 'shots' in kinds else set()
 
     for kind in kinds:
+        is_shots = kind == 'shots'
+        is_kills = kind == 'kills'
+        is_damage = kind == 'damage'
         for event in match.get(kind, []):
             rnd = rounds.get(event['round'])
             if rnd is None or (weapon and weapon != event.get('weapon')):
                 continue
-            if (tick_from is not None and event['tick'] < tick_from or
-                    tick_to is not None and event['tick'] > tick_to):
+            e_tick = event['tick']
+            if (tick_from is not None and e_tick < tick_from) or (tick_to is not None and e_tick > tick_to):
                 continue
-            if kind == 'shots' and event['id'] in utility_shots:
+            if is_shots and event['id'] in utility_shots:
                 continue
             if focus == 'utility':
-                event_type = UTILITY_WEAPONS.get(event['weapon']) if kind == 'damage' else event['type']
+                event_type = UTILITY_WEAPONS.get(event['weapon']) if is_damage else event['type']
                 if not event_type or (utility_type and event_type != utility_type):
                     continue
-            actor = matches_role(event['actor_id'], event['side'])
-            victim = 'victim_id' in event and matches_role(event['victim_id'], event['victim_side'])
-            opening = kind == 'kills' and event['id'] == rnd['opening_kill']
+            actor = (not player or player == event['actor_id']) and (not side or side == event['side'])
+            victim = ('victim_id' in event
+                      and (not player or player == event['victim_id'])
+                      and (not side or side == event['victim_side']))
+            opening = is_kills and event['id'] == rnd['opening_kill']
             if focus == 'opening_deaths':
                 include = opening and victim
             elif focus == 'opening_kills':
@@ -722,8 +1024,8 @@ def timeline(digest: str, player: str | None = None, weapon: str | None = None,
                 include = actor or victim
             if include:
                 rnd['events'].append({**event, 'kind': kind, 'opening': opening,
-                                      'offset_ticks': event['tick'] - rnd['live_tick']})
+                                      'offset_ticks': e_tick - rnd['live_tick']})
     order = {'shots': 0, 'utility': 1, 'damage': 2, 'kills': 3, 'c4': 4}
     for rnd in rounds.values():
         rnd['events'].sort(key=lambda e: (e['tick'], order[e['kind']], e['id']))
-    return {'players': match['players'], 'rounds': list(rounds.values())}
+    return FastJSONResponse({'players': match['players'], 'rounds': list(rounds.values())})
