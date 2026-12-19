@@ -54,6 +54,34 @@ class RoundReplay {
       this.view3d?.reset();
       this.render();
     };
+    this.mirrorEnabled = false;
+    this.mirrorCamera = false;
+    this.reversePlayback = false;
+    if (element('replay-3d-mirror')) {
+      element('replay-3d-mirror').onclick = () => {
+        this.mirrorEnabled = !this.mirrorEnabled;
+        if (!this.mirrorEnabled) {
+          this.mirrorCamera = false;
+          this.reversePlayback = false;
+        }
+        this.syncMirrorControls();
+        this.render();
+      };
+      element('replay-3d-mirror-mode').onchange = () => {
+        this.syncMirrorControls();
+        this.render();
+      };
+      element('replay-3d-mirror-cam').onclick = () => {
+        this.mirrorCamera = !this.mirrorCamera;
+        this.syncMirrorControls();
+        this.render();
+      };
+      element('replay-3d-rev-play').onclick = () => {
+        this.reversePlayback = !this.reversePlayback;
+        element('replay-3d-rev-play').setAttribute('aria-pressed', String(this.reversePlayback));
+        element('replay-3d-rev-play').textContent = this.reversePlayback ? '方向：倒放' : '倒放时间轴';
+      };
+    }
     element('replay-position-load').onclick = () => this.loadPositionEvidence();
     element('replay-pro-load').onclick = () => this.loadProfessionalScenes();
     element('replay-pro-population').onchange = () => this.loadProfessionalScenes();
@@ -136,6 +164,10 @@ class RoundReplay {
     this.view3d = null;
     this.viewAssetRequest = null;
     this.geometry3d = result.geometry;
+    this.mirrorEnabled = false;
+    this.mirrorCamera = false;
+    this.reversePlayback = false;
+    this.syncMirrorControls();
     this.el('replay-view').value = '2d';
     this.el('replay-3d-controls').hidden = true;
     this.el('replay-3d-host').hidden = true;
@@ -173,6 +205,8 @@ class RoundReplay {
     host.hidden = true;
     this.canvas.hidden = false;
     if (mode === '2d') {
+      this.reversePlayback = false;
+      this.syncMirrorControls();
       this.render();
       return;
     }
@@ -204,6 +238,7 @@ class RoundReplay {
       this.canvas.hidden = true;
       this.el('replay-3d-cut').disabled = mode === 'pov';
       this.el('replay-3d-reset').disabled = mode !== 'orbit';
+      this.syncMirrorControls();
       this.render();
     } catch (error) {
       if (revision !== this.viewRevision) return;
@@ -212,13 +247,39 @@ class RoundReplay {
     }
   }
 
+  syncMirrorControls() {
+    const btn = this.el('replay-3d-mirror');
+    if (!btn) return;
+    btn.setAttribute('aria-pressed', String(this.mirrorEnabled));
+    this.el('replay-3d-mirror-mode-wrap').hidden = !this.mirrorEnabled;
+    this.el('replay-3d-mirror-cam').hidden = !this.mirrorEnabled;
+    this.el('replay-3d-rev-play').hidden = !this.mirrorEnabled;
+    this.el('replay-mirror-hud').hidden = !this.mirrorEnabled;
+    this.el('replay-3d-mirror-cam').setAttribute('aria-pressed', String(this.mirrorCamera));
+    const revBtn = this.el('replay-3d-rev-play');
+    if (revBtn) {
+      revBtn.setAttribute('aria-pressed', String(this.reversePlayback));
+      revBtn.textContent = this.reversePlayback ? '方向：倒放' : '倒放时间轴';
+    }
+    this.view3d?.setMirrorConfig({
+      enabled: this.mirrorEnabled,
+      mode: this.el('replay-3d-mirror-mode').value,
+      mirrorCamera: this.mirrorCamera,
+    });
+  }
+
   draw3D(tick, states) {
     if (!this.view3d || this.el('replay-3d-host').hidden) return;
     const mode = this.el('replay-view').value;
     const player = this.el('replay-player').value;
     const effects = this.el('replay-effects-toggle').checked ? this.activeEffects(tick) : [];
     const visible = this.view3d.frame({mode, player, states, names: this.data.players, effects, lines: this.positionLines(),
-      cut: Number(this.el('replay-3d-cut').value), eventPosition: this.event?.victim_position ?? this.event?.position});
+      cut: Number(this.el('replay-3d-cut').value), eventPosition: this.event?.victim_position ?? this.event?.position,
+      roundFrames: this.data.frames, tick, activeEvent: this.event,
+      roundMoments: this.data.moments || []});
+    if (this.mirrorEnabled) {
+      this.el('col-mirror-plane').textContent = this.view3d.describeMirrorPlane();
+    }
     this.el('replay-3d-crosshair').hidden = mode !== 'pov' || !visible;
     const {version_status: version, patch, demo_patch: demo} = this.geometry3d;
     const reference = version === 'same' ? `网格与录像补丁一致（${patch}）`
@@ -351,7 +412,8 @@ class RoundReplay {
     }
     if (!this.data) return;
     let playTick = Number(this.tick.value);
-    if (playTick >= this.data.end_tick) playTick = this.data.live_tick;
+    if (!this.reversePlayback && playTick >= this.data.end_tick) playTick = this.data.live_tick;
+    else if (this.reversePlayback && playTick <= this.data.live_tick) playTick = this.data.end_tick;
     let previous = performance.now();
     this.el('replay-play').textContent = '暂停';
 
@@ -363,12 +425,13 @@ class RoundReplay {
       const dt = Math.min(100, Math.max(0, now - previous));
       previous = now;
       const speed = Number(this.el('replay-speed').value) || 1;
-      playTick = Math.min(this.data.end_tick, playTick + dt * this.data.tick_rate * speed / 1000);
+      const delta = dt * this.data.tick_rate * speed / 1000;
+      playTick = Math.max(this.data.live_tick, Math.min(this.data.end_tick, playTick + (this.reversePlayback ? -delta : delta)));
       const nextInt = Math.floor(playTick);
       if (nextInt !== Number(this.tick.value)) {
         this.seek(nextInt);
       }
-      if (playTick >= this.data.end_tick) {
+      if (this.reversePlayback ? playTick <= this.data.live_tick : playTick >= this.data.end_tick) {
         this.pause();
         return;
       }

@@ -616,6 +616,11 @@ def replay3d_script():
     return FileResponse(Path(__file__).with_name('replay3d.mjs'), media_type='application/javascript; charset=utf-8')
 
 
+@app.get('/mirror.mjs')
+def mirror_script():
+    return FileResponse(Path(__file__).with_name('mirror.mjs'), media_type='application/javascript; charset=utf-8')
+
+
 @app.get('/vendor/three/{name}')
 def three_module(name: str):
     if name not in {'three.module.min.js', 'three.core.min.js', 'OrbitControls.js'}:

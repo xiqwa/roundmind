@@ -1,10 +1,10 @@
-# RoundMind · 桌面比赛中心
+# RoundMind · 三维回放室
 
 **师生合作，充满智慧与爱的作品**
 
 作品署名　启豪　　定理作者　Yunchao Ma
 
-已接入教练与战术模块。启动和打包见[桌面开发说明](roundmind-collector/README.md)，以前的工作见[十二个子项目导览](docs/archive.md)。
+在已有比赛中心上加入原创骨骼人物、武器姿态、避墙跟随、镜像轨迹与倒放。画面是对录像采样的重建。[桌面运行说明](roundmind-collector/README.md) · [人物测试](roundmind-collector/tests/avatar.test.mjs)
 
 [完整桌面版、使用说明与验收结果](https://github.com/xiqwa/roundmind/tree/opt/integrated)
 

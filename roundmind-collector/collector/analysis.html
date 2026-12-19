@@ -30,6 +30,7 @@
   .replay-layout{display:grid;grid-template-columns:minmax(0,720px) minmax(12rem,1fr);gap:16px}.replay-layout canvas{width:100%;height:auto;display:block;background:#10171e;border:1px solid #344452;border-radius:8px}.replay-range{display:block;width:100%;margin:10px 0}.replay-controls select{max-width:100%}.replay-sidebar p{margin:.25rem 0}.replay-sidebar ol{padding-left:1.5rem}.replay-jump{margin:6px 0 0}@media(max-width:860px){.replay-layout{grid-template-columns:minmax(0,1fr)}}
   #replay-layer-label[hidden]{display:none}
   #replay-canvas[hidden]{display:none}#replay-3d-host{position:relative;aspect-ratio:16/11;min-height:220px;background:#10171e;border:1px solid #344452;border-radius:8px;overflow:hidden}#replay-3d-host canvas{width:100%;height:100%;border:0}#replay-3d-crosshair{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:white;pointer-events:none;text-shadow:0 0 3px black}
+  .mirror-3d-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}.mirror-3d-bar label{margin:0;flex-direction:row;align-items:center;gap:6px}.mirror-3d-hud{margin:8px 0 10px;padding:10px 12px;border:1px solid rgba(33,230,170,.45);border-radius:10px;background:rgba(9,20,29,.92);font-size:13px;max-width:100%;overflow-wrap:anywhere}.mirror-3d-hud strong{color:var(--mint)}.mirror-3d-hud p{margin:4px 0 0;color:#bdebe1;font-size:12px}button[aria-pressed=true]{outline:2px solid var(--mint);outline-offset:1px}
   .agent-layout{display:grid;grid-template-columns:minmax(230px,300px) minmax(0,1fr);gap:16px}.agent-settings,.agent-chat{padding:16px;border:1px solid var(--line);border-radius:12px;background:rgba(7,16,25,.55)}.agent-settings label{display:flex;margin:0 0 12px}.agent-settings input{width:100%}.agent-chat{min-height:480px;display:flex;flex-direction:column}.agent-messages{flex:1;min-height:300px;max-height:58vh;overflow:auto;padding:10px}.agent-message{max-width:85%;padding:11px 14px;margin:8px 0;border:1px solid var(--line);border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere}.agent-message.user{margin-left:auto;background:#12362f;border-color:#1b785b}.agent-message.assistant{background:#13212c}.agent-compose{display:flex;gap:8px;align-items:flex-end}.agent-compose textarea{flex:1;min-height:58px;max-height:180px;resize:vertical;padding:10px;color:var(--text);background:var(--bg);border:1px solid #516a80;border-radius:9px;font:inherit}.agent-status{min-height:1.5em}.agent-range{width:100%;accent-color:var(--mint)}@media(max-width:760px){.agent-layout{grid-template-columns:1fr}.agent-chat{min-height:400px}}
   .subpanel{margin:16px 0;padding:18px;border:1px solid var(--line);border-radius:13px;background:rgba(7,16,25,.58);min-width:0}
   .subpanel h3{margin:0 0 10px;font-size:18px}.subpanel h4{margin:16px 0 8px;font-size:15px;color:#d6e9f2}
@@ -331,8 +332,22 @@
     <button type="button" id="replay-next-tick">后一 tick</button>
     <small class="kbd-hint">快捷键：空格 播放/暂停 · ← / → 按采样步进（按住 Shift 逐 tick）· 数字键 1–9 / 0 切换关注玩家</small>
     <div id="replay-3d-controls" hidden>
-      <button type="button" id="replay-3d-reset">重置镜头</button>
-      <label>水平剖切<input type="range" id="replay-3d-cut" aria-label="3D 水平剖切高度"></label>
+      <div class="mirror-3d-bar">
+        <button type="button" id="replay-3d-reset">重置镜头</button>
+        <label>水平剖切<input type="range" id="replay-3d-cut" aria-label="3D 水平剖切高度"></label>
+        <button type="button" id="replay-3d-mirror" aria-pressed="false">镜面 3D</button>
+        <label id="replay-3d-mirror-mode-wrap" hidden>镜面轴<select id="replay-3d-mirror-mode">
+          <option value="duel-axis">交火视线镜面（左右探身对照）</option>
+          <option value="duel-bisector">对枪中垂镜面（互换水平站位）</option>
+          <option value="map-axis">地图中轴镜面（全场左右对照）</option>
+        </select></label>
+        <button type="button" id="replay-3d-mirror-cam" aria-pressed="false" hidden>镜像机位</button>
+        <button type="button" id="replay-3d-rev-play" aria-pressed="false" hidden>倒放时间轴</button>
+      </div>
+      <div id="replay-mirror-hud" class="mirror-3d-hud" role="region" aria-label="镜面位置与轨迹对照" hidden>
+        <strong>对称平面</strong> · <span id="col-mirror-plane">等待选手位置</span>
+        <p>青色线记录实战轨迹，橙色线显示镜像轨迹。半透明人物只用于对照。点击「倒放时间轴」切换播放方向。</p>
+      </div>
       <p id="replay-3d-status" role="status"></p>
     </div>
     <div class="replay-layout">

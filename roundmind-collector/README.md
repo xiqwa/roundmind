@@ -118,6 +118,7 @@ python -m uvicorn collector.analysis_web:app --host 127.0.0.1 --port 8766
 - 复用 2D 回合、tick、玩家与事件选择。3D 自由观察支持拖动、缩放、平移和水平剖切。跟随模式从侧上方观察所选玩家。玩家视角按录像中的 yaw、pitch 和坐标重建，采用固定的 64 单位相机高度和 60° 垂直视场，缺少有效位置或朝向时显示缺采样。
 - `GET /api/analysis/{id}/mesh` 提供本机所选版本的 Awpy 碰撞网格。视图显示该网格、示意角色、时间轴道具图层和选中的事件。碰撞网格不含游戏贴图、动画、真实 HUD 或引擎画面，跟随镜头可能穿入几何。补丁不一致时继续显示版本差异。
 - 3D 只在选择后加载。渲染依赖 [Three.js r184](https://github.com/mrdoob/three.js/releases/tag/r184) 和其 `OrbitControls`，模块及许可证位于 `collector/vendor/three/`，运行时从本机加载。缺少网格或 WebGL 2 时保留 2D 画面。
+- **镜面 3D**　在桌面回放室中选择 3D 视图，叠加几何反射轨迹，比较左右探头、攻防站位与地图中轴。倒放使用录像已有位置采样，镜像仅作示意。
 
 ## 职业片段对照
 
