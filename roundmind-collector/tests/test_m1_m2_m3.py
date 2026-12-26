@@ -162,6 +162,9 @@ def test_m1_micro_dual_track_and_rating(monkeypatch):
     assert by_id['10002']['kda']['assists'] == 1
     assert by_id['10002']['kda']['utility_assists'] == 1
     assert by_id['10002']['kda']['other_assists'] == 0
+    assert by_id['10001']['kda']['damage_dealt'] == 100
+    assert by_id['10001']['kda']['adr'] == 33.3
+    assert by_id['10001']['kda']['kd_ratio'] == 1.0
     assert by_id['10002']['kast']['pct'] == 66.7
     assert by_id['20002']['kast']['pct'] == 100.0
     assert by_id['10001']['opening']['kills'] == 1
