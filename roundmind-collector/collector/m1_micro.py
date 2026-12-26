@@ -11,7 +11,7 @@ from collections import Counter, defaultdict
 from statistics import median
 
 from .aim import aim_report, link_gun_damage
-from .combat import TRADE_SECONDS, identify_teams
+from .combat import TRADE_SECONDS
 from .demo import GUNS
 from .effects import round_effects
 from .replay import TICK_RATE, read_frames
@@ -42,6 +42,28 @@ ENTRY_SUPPORT_DIST = 1100.0
 UTILITY_SUPPORT_WINDOW_TICKS = 4 * TICK_RATE
 SMOKE_EXTINGUISH_RADIUS = 260.0
 HE_BREAK_SMOKE_RADIUS = 240.0
+
+# Purchases in the parsed match use display names ("Smoke Grenade"), while utility
+# events use internal keys ("smokegrenade"). Normalize only for the unused-on-death check.
+_PURCHASE_ITEM_ALIASES = {
+    'smokegrenade': 'smokegrenade',
+    'flashbang': 'flashbang',
+    'highexplosivegrenade': 'hegrenade',
+    'hegrenade': 'hegrenade',
+    'molotov': 'molotov',
+    'incendiarygrenade': 'incgrenade',
+    'incgrenade': 'incgrenade',
+    'decoygrenade': 'decoy',
+    'decoy': 'decoy',
+}
+
+
+def normalize_utility_item(value) -> str | None:
+    """Map purchase display names / v3 internal keys to a UTILITY_WEAPONS key."""
+    if not value:
+        return None
+    key = ''.join(ch for ch in str(value).lower() if ch.isalpha())
+    return _PURCHASE_ITEM_ALIASES.get(key)
 
 
 def weapon_class(weapon: str | None) -> str:
@@ -79,7 +101,12 @@ def _angle_between_2d(origin, p1, p2) -> float | None:
 
 
 def _nearest_ally(states, actor_id: str, side: str, pos) -> tuple[float | None, str | None, tuple | None]:
-    if not states or not pos:
+    """Nearest living same-side teammate.
+
+    `states is None` means the replay frame was not sampled and the caller must
+    classify the event as unknown rather than as "no teammate".
+    """
+    if states is None or not pos:
         return None, None, None
     best = (None, None, None)
     for st in states:
@@ -94,7 +121,7 @@ def _nearest_ally(states, actor_id: str, side: str, pos) -> tuple[float | None, 
 
 def _crossfire_check(states, actor_id: str, actor_side: str, actor_pos, enemy_pos) -> dict:
     """Check whether a living teammate holds a crossfire angle onto enemy_pos."""
-    if not states or not actor_pos or not enemy_pos:
+    if states is None or not actor_pos or not enemy_pos:
         return {'status': 'unknown', 'has_crossfire': None, 'teammate_id': None, 'angle_deg': None}
     best = None
     for st in states:
@@ -123,37 +150,87 @@ def _team_utility_support(utility_events, side: str, tick: int) -> bool:
     return False
 
 
-def _dual_track_utility(match) -> dict:
+def _effect_covers(effect, tick: int) -> bool:
+    """A duration effect is active only when BOTH boundaries are known.
+
+    `end_tick is None` means the recording could not establish the end.  Falling
+    back to a guessed lifetime made old effects look active forever and paired a
+    later HE detonation with the wrong smoke.  Unknown is safer than a guess.
+    """
+    end = effect.get('end_tick')
+    return end is not None and effect['tick'] <= tick <= end
+
+
+def _dual_track_utility(match, *, round_numbers=None, side=None, player=None) -> dict:
     """Evaluate utility on two separate tracks:
-    - structured_setup: flashes blinding enemies / team follow-ups / damaging fire & HE
-    - improvised_reactive: smoke extinguishing fire, HE breaking active smoke, late delay throws
+    - structured_setup: enemy flash blinds, flash-assisted kills, damaging fire & HE
+    - improvised_reactive: smoke extinguishing fire, HE breaking an active smoke
+
+    Raw smoke starts are NOT scored: without a line-of-sight / usage check they
+    are just activity, not evidence of a useful screen.  Missing replay/blind data
+    never becomes a positive or negative utility value.
+
+    `round_numbers` / `side` / `player` limit both the event lists and the
+    aggregated `by_player` view to the same scope as the rest of M1.
     """
     if 'utility' not in match:
-        return {'available': False, 'structured': [], 'reactive': [], 'by_player': {}, 'unused_on_death': {'available': False}}
+        return {'available': False, 'structured': [], 'reactive': [], 'by_player': {},
+                'unused_on_death': {'available': False}}
+
+    rounds_sel = [r for r in match.get('rounds', [])
+                  if round_numbers is None or r['number'] in round_numbers]
+    round_set = {r['number'] for r in rounds_sel}
+
+    def in_scope(ev_side, actor_id):
+        if side is not None and ev_side != side:
+            return False
+        if player is not None and actor_id != player:
+            return False
+        return True
 
     by_round_util = defaultdict(list)
     for ev in match['utility']:
-        by_round_util[ev['round']].append(ev)
+        if ev['round'] in round_set:
+            by_round_util[ev['round']].append(ev)
 
     by_round_dmg = defaultdict(list)
     for dmg in match.get('damage', []):
         if dmg.get('enemy') and dmg.get('weapon') in UTILITY_WEAPONS:
             by_round_dmg[dmg['round']].append(dmg)
 
+    kills_by_round = defaultdict(list)
+    for k in match.get('kills', []):
+        if k.get('flash_assist') and k.get('assister_id') and k.get('round') in round_set:
+            kills_by_round[k['round']].append(k)
+
     structured = []
     reactive = []
     player_scores = defaultdict(lambda: {'structured_count': 0, 'structured_value': 0.0,
                                          'reactive_count': 0, 'reactive_value': 0.0})
 
-    for rnd in match['rounds']:
+    def add_structured(rnum, tick, pid, kind, value, **extra):
+        player_scores[pid]['structured_count'] += 1
+        player_scores[pid]['structured_value'] += value
+        structured.append({'round': rnum, 'tick': tick, 'player_id': pid, 'kind': kind,
+                           'value': round(value, 2), **extra})
+
+    def add_reactive(rnum, tick, pid, kind, value, **extra):
+        player_scores[pid]['reactive_count'] += 1
+        player_scores[pid]['reactive_value'] += value
+        reactive.append({'round': rnum, 'tick': tick, 'player_id': pid, 'kind': kind,
+                         'value': round(value, 2), **extra})
+
+    for rnd in rounds_sel:
         rnum = rnd['number']
         effects = round_effects(match, rnum)
-        active_fires = [e for e in effects if e['type'] == 'fire']
-        active_smokes = [e for e in effects if e['type'] == 'smokegrenade']
-        r_util = by_round_util[rnum]
-        r_dmg = by_round_dmg[rnum]
+        active_fires = [e for e in effects if e['type'] == 'fire' and e.get('action') == 'start']
+        active_smokes = [e for e in effects
+                         if e['type'] == 'smokegrenade' and e.get('action') == 'start']
+        r_util = [ev for ev in by_round_util[rnum]
+                  if in_scope(ev.get('side'), ev.get('actor_id'))]
+        r_dmg = [d for d in by_round_dmg[rnum]
+                 if in_scope(d.get('side'), d.get('actor_id'))]
 
-        # Track enemy blinds (structured setup)
         for ev in r_util:
             pid = ev.get('actor_id')
             if not pid:
@@ -161,71 +238,95 @@ def _dual_track_utility(match) -> dict:
             if ev['action'] == 'blind' and ev.get('relationship') == 'enemy':
                 dur = ev.get('blind_seconds') or 0.0
                 if dur >= 0.6:
-                    val = min(2.0, dur / 1.5)
-                    structured.append({'round': rnum, 'tick': ev['tick'], 'player_id': pid,
-                                       'kind': 'enemy_flash', 'blind_seconds': round(dur, 2), 'value': round(val, 2)})
-                    player_scores[pid]['structured_count'] += 1
-                    player_scores[pid]['structured_value'] += val
+                    add_structured(rnum, ev['tick'], pid, 'enemy_flash',
+                                   round(min(2.0, dur / 1.5), 2), blind_seconds=round(dur, 2),
+                                   source_event_id=ev.get('id'))
             elif ev['type'] == 'smokegrenade' and ev['action'] == 'start' and ev.get('position'):
-                # Check if smoke extinguished an active fire (reactive track!)
+                # Only an actually-extinguished fire is measurable reactive utility.
                 extinguished = any(
-                    f.get('position') and f['tick'] <= ev['tick'] <= (f['end_tick'] or ev['tick'] + 7 * TICK_RATE)
+                    f.get('position') and _effect_covers(f, ev['tick'])
                     and math.dist(ev['position'], f['position']) <= SMOKE_EXTINGUISH_RADIUS
                     for f in active_fires
                 )
                 if extinguished:
-                    reactive.append({'round': rnum, 'tick': ev['tick'], 'player_id': pid,
-                                     'kind': 'smoke_extinguish_fire', 'value': 1.2})
-                    player_scores[pid]['reactive_count'] += 1
-                    player_scores[pid]['reactive_value'] += 1.2
-                else:
-                    structured.append({'round': rnum, 'tick': ev['tick'], 'player_id': pid,
-                                       'kind': 'soft_cover_smoke', 'value': 0.6})
-                    player_scores[pid]['structured_count'] += 1
-                    player_scores[pid]['structured_value'] += 0.6
+                    add_reactive(rnum, ev['tick'], pid, 'smoke_extinguish_fire', 1.2,
+                                 source_event_id=ev.get('id'))
+                # A bare smoke start is not scored.  A screen's line-of-sight effect
+                # is a geometry question that this module cannot verify yet.
             elif ev['type'] == 'hegrenade' and ev['action'] == 'detonate' and ev.get('position'):
-                # Check if HE detonated inside an active smoke (reactive smoke-break!)
                 broke_smoke = any(
-                    s.get('position') and s['tick'] <= ev['tick'] <= (s['end_tick'] or ev['tick'] + 18 * TICK_RATE)
+                    s.get('position') and _effect_covers(s, ev['tick'])
                     and math.dist(ev['position'], s['position']) <= HE_BREAK_SMOKE_RADIUS
                     for s in active_smokes
                 )
                 if broke_smoke:
-                    reactive.append({'round': rnum, 'tick': ev['tick'], 'player_id': pid,
-                                     'kind': 'he_break_smoke', 'value': 1.1})
-                    player_scores[pid]['reactive_count'] += 1
-                    player_scores[pid]['reactive_value'] += 1.1
+                    add_reactive(rnum, ev['tick'], pid, 'he_break_smoke', 1.1,
+                                 source_event_id=ev.get('id'))
 
         for dmg in r_dmg:
             pid = dmg.get('actor_id')
             if not pid or dmg['hp'] <= 0:
                 continue
+            kind = UTILITY_WEAPONS.get(dmg.get('weapon'))
+            if kind == 'fire':
+                label = 'fire_area_denial'
+            elif dmg.get('weapon') == 'hegrenade':
+                label = 'he_chip_damage'
+            else:
+                # Smoke/flash "damage" is 1hp oddity from the demo, not HE chip damage.
+                continue
             val = min(1.5, dmg['hp'] / 40.0)
-            kind = 'fire_area_denial' if UTILITY_WEAPONS[dmg['weapon']] == 'fire' else 'he_chip_damage'
-            structured.append({'round': rnum, 'tick': dmg['tick'], 'player_id': pid,
-                               'kind': kind, 'hp': dmg['hp'], 'value': round(val, 2)})
-            player_scores[pid]['structured_count'] += 1
-            player_scores[pid]['structured_value'] += val
+            add_structured(rnum, dmg['tick'], pid, label, val, hp=dmg['hp'],
+                           source_event_id=dmg.get('id'))
 
-    # Unused utility lost on death (requires purchases field)
+        # v4 demos contain no `player_blind` events (utility.action=='blind' is 0).
+        # The game still records flash assists on kills; use them as a clearly
+        # labelled fallback only when there is no blind event for that assister in
+        # the round.  This keeps older demos with blind events from double-counting.
+        blind_actors = Counter(ev['actor_id'] for ev in r_util
+                               if ev['action'] == 'blind' and ev.get('relationship') == 'enemy')
+        for k in kills_by_round[rnum]:
+            assister = k.get('assister_id')
+            if not assister or not k.get('flash_assist'):
+                continue
+            if not in_scope(k.get('assister_side'), assister):
+                continue
+            if blind_actors[assister]:
+                continue
+            add_structured(rnum, k['tick'], assister, 'flash_assist', 0.6,
+                           kill_id=k.get('id'), source='kill.flash_assist')
+
+    # Unused utility lost on death (requires the purchases field).
     unused_info: dict = {'available': 'purchases' in match, 'by_player': {}}
     if 'purchases' in match:
         bought = Counter()
         thrown = Counter()
         for p in match.get('purchases', []):
-            item = (p.get('weapon') or p.get('item') or '').removeprefix('weapon_')
-            if item in UTILITY_WEAPONS and p.get('actor_id'):
-                bought[(p['round'], p['actor_id'])] += 1
+            rnd_no = p.get('round')
+            actor = p.get('actor_id')
+            if rnd_no not in round_set or not actor:
+                continue
+            if not in_scope(p.get('side'), actor):
+                continue
+            if p.get('was_sold') is True:
+                continue
+            item = normalize_utility_item(p.get('weapon') or p.get('item'))
+            if item in UTILITY_WEAPONS:
+                bought[(rnd_no, actor)] += 1
         for ev in match['utility']:
-            if ev['action'] == 'throw' and ev.get('actor_id'):
-                thrown[(ev['round'], ev['actor_id'])] += 1
-        dead_rounds = {(k['round'], k['victim_id']) for k in match['kills'] if k.get('victim_id')}
-        lost_by_player = Counter()
+            if ev.get('action') == 'throw' and ev.get('round') in round_set and ev.get('actor_id'):
+                if in_scope(ev.get('side'), ev.get('actor_id')):
+                    thrown[(ev['round'], ev['actor_id'])] += 1
+        dead_rounds = set()
+        for k in match.get('kills', []):
+            if not k.get('victim_id') or k.get('round') not in round_set:
+                continue
+            if in_scope(k.get('victim_side'), k.get('victim_id')):
+                dead_rounds.add((k['round'], k['victim_id']))
         for key in dead_rounds:
             rem = max(0, bought[key] - thrown[key])
             if rem > 0:
-                lost_by_player[key[1]] += rem
-        unused_info['by_player'] = dict(lost_by_player)
+                unused_info['by_player'][key[1]] = unused_info['by_player'].get(key[1], 0) + rem
 
     return {
         'available': True,
@@ -238,22 +339,32 @@ def _dual_track_utility(match) -> dict:
     }
 
 
-def _economy_summary(match) -> dict:
-    """Classify every round's economy tier per side without silently inventing missing data."""
+def _economy_summary(match, *, round_numbers=None, side=None, player=None) -> dict:
+    """Classify every selected round's economy tier per side.
+
+    Applies the same round/side/player scope as the rest of the report.  A
+    player filter keeps only the side that player was on in each round.
+    """
     if 'economy' not in match:
         return {'available': False, 'rounds': []}
     rows = []
     econ = match['economy']
-    for rnd in match['rounds']:
+    for rnd in match.get('rounds', []):
         rnum = rnd['number']
+        if round_numbers is not None and rnum not in round_numbers:
+            continue
         wallets = econ.get(str(rnum), {})
-        for side in ('T', 'CT'):
-            roster = [pid for pid, s in rnd['players'].items() if s == side]
+        for row_side in ('T', 'CT'):
+            if side is not None and row_side != side:
+                continue
+            if player is not None and rnd['players'].get(player) != row_side:
+                continue
+            roster = [pid for pid, s in rnd['players'].items() if s == row_side]
             equips = [wallets.get(pid, {}).get('equipment') for pid in roster]
             total = sum(equips) if len(roster) == 5 and all(v is not None for v in equips) else None
             rows.append({
                 'round': rnum,
-                'side': side,
+                'side': row_side,
                 'equipment_total': total,
                 'tier': classify_economy_tier(rnum, total),
             })
@@ -264,24 +375,86 @@ def _clamp01(x: float) -> float:
     return max(0.0, min(1.0, x))
 
 
+def _weighted_or_none(terms: list[tuple[float, float | None]]) -> float | None:
+    """Weighted 0..100 score from available terms only; None when no signal exists."""
+    usable = [(w, v) for w, v in terms if v is not None]
+    if not usable:
+        return None
+    total_w = sum(w for w, _ in usable)
+    if total_w <= 0:
+        return None
+    return 100.0 * sum(w * v for w, v in usable) / total_w
+
+
 def m1_report(match, archive=None, *, player=None, side=None, round_number=None) -> dict:
-    """Build complete M1 report: mechanics, context taxonomy, crossfire, economy, dual-track utility & rating."""
-    names = {p['id']: p['name'] for p in match['players']}
-    rounds = [r for r in match['rounds'] if round_number is None or r['number'] == round_number]
-    round_map = {r['number']: r for r in rounds}
-    _, _, identities = identify_teams(match['rounds'])
+    """Build complete M1 report: mechanics, context taxonomy, crossfire, economy, dual-track utility & rating.
+
+    Scope contract
+    --------------
+    * round_number limits every section (players, evidence, utility, economy).
+    * side limits both player rows and per-player statistics to the rounds that
+      player actually played on that side.
+    * player limits profiles, utility events and evidence to that player.
+    * Missing frames/data are `unknown`; they never become "solo", "dry", a
+      default score, or zero-filled "available" facts.
+    """
+    names = {p['id']: p['name'] for p in match.get('players', [])}
+    all_rounds = match.get('rounds', [])
+    rounds = [r for r in all_rounds if round_number is None or r['number'] == round_number]
+    round_numbers = {r['number'] for r in rounds}
+
+    rounds_played = Counter()
+    for rnd in rounds:
+        for pid, pside in rnd.get('players', {}).items():
+            if side is None or pside == side:
+                rounds_played[pid] += 1
+
+    if player is not None:
+        target_players = [player] if rounds_played.get(player, 0) > 0 else []
+    else:
+        target_players = sorted(rounds_played)
+
+    status = 'ok'
+    if round_number is not None and not rounds:
+        status = 'unknown_round'
+    elif player is not None and player not in names:
+        status = 'unknown_player'
+    elif player is not None and not target_players:
+        status = 'no_rounds_for_filter'
+
+    round_players = {r['number']: r.get('players', {}) for r in rounds}
+
+    def in_scope(pid, rnum=None) -> bool:
+        if pid is None or pid not in names:
+            return False
+        if player is not None and pid != player:
+            return False
+        if side is not None:
+            if rnum is None:
+                return rounds_played.get(pid, 0) > 0
+            return round_players[rnum].get(pid) == side
+        return True
 
     # 1. Mechanics: counter-strafing rate & hitgroup breakdown & utility assists
-    shots = [s for s in match['shots'] if s.get('actor_id') and s.get('weapon') in GUNS
-             and (round_number is None or s['round'] == round_number)
-             and (side is None or s['side'] == side)]
-    damage = [d for d in match['damage'] if d.get('enemy') and d.get('actor_id')
-              and (round_number is None or d['round'] == round_number)
-              and (side is None or d['side'] == side)]
-
-    aim_data = aim_report(match, player=player, side=side, round_number=round_number, shot_limit=0)
+    shots_available = 'shots' in match
+    damage_available = 'damage' in match
+    kills_available = 'kills' in match
+    shots = [s for s in match.get('shots', []) if s.get('actor_id') and s.get('weapon') in GUNS
+             and s['round'] in round_numbers
+             and (side is None or s['side'] == side)
+             and (player is None or s['actor_id'] == player)]
+    damage = [d for d in match.get('damage', []) if d.get('enemy') and d.get('actor_id')
+              and d['round'] in round_numbers
+              and (side is None or d['side'] == side)
+              and (player is None or d['actor_id'] == player)]
+    aim_data = {}
+    if shots_available and damage_available and kills_available:
+        aim_data = aim_report(match, player=player, side=side, round_number=round_number, shot_limit=0)
     gun_damage = [d for d in damage if d.get('weapon') in GUNS]
-    _, links = link_gun_damage(shots, gun_damage)
+    if shots and gun_damage:
+        _, links = link_gun_damage(shots, gun_damage)
+    else:
+        links = {}
 
     # First-shot counter-strafing per player
     first_shot_ids = set()
@@ -310,17 +483,29 @@ def m1_report(match, archive=None, *, player=None, side=None, round_number=None)
     # Utility assist vs gun assist split
     util_assists = Counter()
     gun_assists = Counter()
+    for k in match.get('kills', []):
+        if k.get('round') not in round_numbers:
+            continue
+        assister = k.get('assister_id')
+        if not assister:
+            continue
+        if side is not None and k.get('assister_side') != side:
+            continue
+        if k.get('flash_assist'):
+            util_assists[assister] += 1
+        else:
+            gun_assists[assister] += 1
     hitgroups_by_player = defaultdict(Counter)
     for d in gun_damage:
         hitgroups_by_player[d['actor_id']][d.get('hitgroup') or 'unknown'] += 1
 
-    # Prepare replay frames at kill ticks if archive exists
-    kills_by_round = defaultdict(list)
-    for k in sorted(match['kills'], key=lambda x: (x['tick'], x['id'])):
-        if k.get('enemy') and k['round'] in round_map:
-            kills_by_round[k['round']].append(k)
+    # All deaths (teamkill, suicide, C4) drive alive counts.  Enemy kills alone do not.
+    all_kills_by_round = defaultdict(list)
+    for k in sorted(match.get('kills', []), key=lambda x: (x['tick'], x['id'])):
+        if k.get('round') in round_numbers:
+            all_kills_by_round[k['round']].append(k)
 
-    wanted_ticks = {rnum: {k['tick'] for k in ks} for rnum, ks in kills_by_round.items() if ks}
+    wanted_ticks = {rnum: {k['tick'] for k in ks} for rnum, ks in all_kills_by_round.items() if ks}
     frames = read_frames(archive, wanted_ticks) if archive is not None and wanted_ticks else {}
 
     util_by_round = defaultdict(list)
@@ -335,129 +520,153 @@ def m1_report(match, archive=None, *, player=None, side=None, round_number=None)
     awp_opening = Counter()
     total_kills = Counter()
     total_deaths = Counter()
-    rounds_played = Counter()
     clutch_episodes = []
 
     trade_counts = defaultdict(Counter)
     entry_counts = defaultdict(Counter)
     crossfire_counts = defaultdict(Counter)
 
+    def want(pid, rnum) -> bool:
+        """Append-evidence gate: same target scope as the profile list."""
+        return pid is not None and (player is None or pid == player) and in_scope(pid, rnum)
+
     for rnd in rounds:
         rnum = rnd['number']
-        for pid, pside in rnd['players'].items():
-            if side is None or pside == side:
-                rounds_played[pid] += 1
-        ks = kills_by_round[rnum]
+        all_ks = all_kills_by_round[rnum]
         r_frames = frames.get(rnum, {})
         r_util = util_by_round[rnum]
         alive_counts = Counter(rnd['players'].values())
 
-        for idx, k in enumerate(ks):
-            killer, kside = k.get('actor_id'), k.get('side')
-            victim, vside = k.get('victim_id'), k.get('victim_side')
-            assister = k.get('assister_id')
-            if assister:
-                if k.get('flash_assist'):
-                    util_assists[assister] += 1
-                else:
-                    gun_assists[assister] += 1
-            if killer:
-                total_kills[killer] += 1
-                if k.get('weapon') in SNIPER_GUNS:
-                    awp_kills[killer] += 1
-                    if k['id'] == rnd.get('opening_kill'):
-                        awp_opening[killer] += 1
-            if victim:
+        for idx, k in enumerate(all_ks):
+            is_enemy = bool(k.get('enemy'))
+            killer = k.get('actor_id')
+            victim = k.get('victim_id')
+            kside = k.get('side')
+            vside = k.get('victim_side')
+
+            if victim and in_scope(victim, rnum):
                 total_deaths[victim] += 1
 
             st = r_frames.get(k['tick'])
-            # Crossfire check for killer
-            if killer and k.get('position') and k.get('victim_position'):
-                cf = _crossfire_check(st, killer, kside, k['position'], k['victim_position'])
-                if cf['has_crossfire'] is not None:
-                    crossfire_counts[killer]['supported' if cf['has_crossfire'] else 'solo'] += 1
-                    if cf['has_crossfire']:
-                        crossfire_events.append({'round': rnum, 'tick': k['tick'], 'player_id': killer, **cf})
+            if is_enemy:
+                if killer and in_scope(killer, rnum):
+                    total_kills[killer] += 1
+                    if k.get('weapon') in SNIPER_GUNS:
+                        awp_kills[killer] += 1
+                        if k['id'] == rnd.get('opening_kill'):
+                            awp_opening[killer] += 1
 
-            # Entry classification (opening kill/death of the round)
-            if k['id'] == rnd.get('opening_kill'):
-                if killer:
-                    ally_d, ally_id, _ = _nearest_ally(st, killer, kside, k.get('position'))
-                    util_sup = _team_utility_support(r_util, kside, k['tick'])
-                    label = 'space_creating_entry' if (util_sup or (ally_d is not None and ally_d <= ENTRY_SUPPORT_DIST)) else 'solo_opening_pick'
-                    entry_counts[killer][label] += 1
-                    entry_events.append({'round': rnum, 'tick': k['tick'], 'player_id': killer,
-                                         'role': 'killer', 'label': label, 'ally_dist': round(ally_d, 1) if ally_d else None,
-                                         'utility_support': util_sup})
-                if victim:
-                    ally_d, ally_id, _ = _nearest_ally(st, victim, vside, k.get('victim_position'))
-                    util_sup = _team_utility_support(r_util, vside, k['tick'])
-                    # Check if victim was traded within 5s
-                    traded = any(
-                        0 < nk['tick'] - k['tick'] <= TRADE_SECONDS * TICK_RATE and nk.get('victim_id') == killer
-                        for nk in ks[idx + 1:]
-                    )
-                    if traded or util_sup or (ally_d is not None and ally_d <= ENTRY_SUPPORT_DIST):
-                        label = 'space_creating_entry_death'
+                # Crossfire check for killer
+                if killer and in_scope(killer, rnum) and k.get('position') and k.get('victim_position'):
+                    cf = _crossfire_check(st, killer, kside, k['position'], k['victim_position'])
+                    if cf['has_crossfire'] is not None:
+                        crossfire_counts[killer]['supported' if cf['has_crossfire'] else 'solo'] += 1
+                        if cf['has_crossfire']:
+                            crossfire_events.append({'round': rnum, 'tick': k['tick'], 'player_id': killer,
+                                                     'kill_id': k.get('id'), **cf})
                     else:
-                        label = 'dry_isolated_feed'
-                    entry_counts[victim][label] += 1
-                    entry_events.append({'round': rnum, 'tick': k['tick'], 'player_id': victim,
-                                         'role': 'victim', 'label': label, 'traded': traded,
-                                         'ally_dist': round(ally_d, 1) if ally_d else None,
-                                         'utility_support': util_sup})
+                        crossfire_counts[killer]['unknown'] += 1
 
-            # Trade quality classification: check if killer avenged a teammate who died within TRADE_SECONDS
-            prev_mate_death = None
-            for pk in reversed(ks[:idx]):
-                dt = (k['tick'] - pk['tick']) / TICK_RATE
-                if dt > TRADE_SECONDS:
-                    break
-                if pk.get('victim_side') == kside and pk.get('actor_id') == victim:
-                    prev_mate_death = (pk, dt)
-                    break
-            if killer and prev_mate_death is not None:
-                pk, dt = prev_mate_death
-                st_prev = r_frames.get(pk['tick'])
-                ally_d_then, _, _ = _nearest_ally(st_prev, pk['victim_id'], kside, pk.get('victim_position'))
-                if dt <= COORDINATED_TRADE_SEC and (ally_d_then is None or ally_d_then <= COORDINATED_TRADE_DIST):
-                    t_label = 'coordinated_trade'
-                else:
-                    t_label = 'late_or_bait_trade'
-                trade_counts[killer][t_label] += 1
-                trade_events.append({'round': rnum, 'tick': k['tick'], 'player_id': killer,
-                                     'label': t_label, 'delay_sec': round(dt, 2),
-                                     'mate_dist_at_death': round(ally_d_then, 1) if ally_d_then else None})
-            elif killer and alive_counts[kside] == 1 and alive_counts[vside] >= 3 and rnd.get('winner_side') != kside:
-                # Man-down exit/info frag in lost round
-                trade_counts[killer]['isolated_info_frag'] += 1
-                trade_events.append({'round': rnum, 'tick': k['tick'], 'player_id': killer,
-                                     'label': 'isolated_info_frag', 'delay_sec': None, 'mate_dist_at_death': None})
+                # Entry classification (opening kill/death of the round)
+                if k['id'] == rnd.get('opening_kill'):
+                    if killer:
+                        ally_d, ally_id, _ = _nearest_ally(st, killer, kside, k.get('position'))
+                        util_sup = _team_utility_support(r_util, kside, k['tick'])
+                        if st is None:
+                            label = 'unknown'
+                        else:
+                            label = 'space_creating_entry' if (util_sup or (ally_d is not None and ally_d <= ENTRY_SUPPORT_DIST)) else 'solo_opening_pick'
+                        if in_scope(killer, rnum):
+                            entry_counts[killer][label] += 1
+                        if want(killer, rnum):
+                            entry_events.append({'round': rnum, 'tick': k['tick'], 'player_id': killer,
+                                                 'role': 'killer', 'label': label, 'kill_id': k.get('id'),
+                                                 'ally_dist': round(ally_d, 1) if ally_d is not None else None,
+                                                 'utility_support': util_sup})
+                    if victim:
+                        ally_d, ally_id, _ = _nearest_ally(st, victim, vside, k.get('victim_position'))
+                        util_sup = _team_utility_support(r_util, vside, k['tick'])
+                        traded = any(
+                            0 < nk['tick'] - k['tick'] <= TRADE_SECONDS * TICK_RATE and nk.get('victim_id') == killer
+                            for nk in all_ks[idx + 1:] if nk.get('enemy')
+                        )
+                        if st is None:
+                            label = 'unknown'
+                        elif traded or util_sup or (ally_d is not None and ally_d <= ENTRY_SUPPORT_DIST):
+                            label = 'space_creating_entry_death'
+                        else:
+                            label = 'dry_isolated_feed'
+                        if in_scope(victim, rnum):
+                            entry_counts[victim][label] += 1
+                        if want(victim, rnum):
+                            entry_events.append({'round': rnum, 'tick': k['tick'], 'player_id': victim,
+                                                 'role': 'victim', 'label': label, 'kill_id': k.get('id'),
+                                                 'traded': traded,
+                                                 'ally_dist': round(ally_d, 1) if ally_d is not None else None,
+                                                 'utility_support': util_sup})
 
-            # Update alive count & detect clutch start (1vX)
+                # Trade quality classification: check if killer avenged a teammate who died within TRADE_SECONDS
+                prev_mate_death = None
+                for pk in reversed(all_ks[:idx]):
+                    if not pk.get('enemy'):
+                        continue
+                    dt = (k['tick'] - pk['tick']) / TICK_RATE
+                    if dt > TRADE_SECONDS:
+                        break
+                    if pk.get('victim_side') == kside and pk.get('actor_id') == victim:
+                        prev_mate_death = (pk, dt)
+                        break
+                if killer and in_scope(killer, rnum) and prev_mate_death is not None:
+                    pk, dt = prev_mate_death
+                    st_prev = r_frames.get(pk['tick'])
+                    ally_d_then, _, _ = _nearest_ally(st_prev, pk['victim_id'], kside, pk.get('victim_position'))
+                    if st_prev is None:
+                        t_label = 'unknown'
+                    elif dt <= COORDINATED_TRADE_SEC and (ally_d_then is None or ally_d_then <= COORDINATED_TRADE_DIST):
+                        t_label = 'coordinated_trade'
+                    else:
+                        t_label = 'late_or_bait_trade'
+                    trade_counts[killer][t_label] += 1
+                    if want(killer, rnum):
+                        trade_events.append({'round': rnum, 'tick': k['tick'], 'player_id': killer,
+                                             'label': t_label, 'kill_id': k.get('id'),
+                                             'delay_sec': round(dt, 2),
+                                             'mate_dist_at_death': round(ally_d_then, 1) if ally_d_then is not None else None})
+                elif killer and in_scope(killer, rnum) and alive_counts[kside] == 1 and alive_counts[vside] >= 3:
+                    # Lone survivor vs 3+: an information/exit frag.  Outcome is NOT used.
+                    trade_counts[killer]['isolated_info_frag'] += 1
+                    if want(killer, rnum):
+                        trade_events.append({'round': rnum, 'tick': k['tick'], 'player_id': killer,
+                                             'label': 'isolated_info_frag', 'kill_id': k.get('id'),
+                                             'delay_sec': None, 'mate_dist_at_death': None})
+
+            # Every death reduces the alive count — including teamkills, suicides and C4.
             if victim and vside in alive_counts and alive_counts[vside] > 0:
                 alive_counts[vside] -= 1
-                if alive_counts[vside] == 1 and alive_counts[kside] >= 1:
-                    dead_ids = {x.get('victim_id') for x in ks[:idx + 1]}
-                    survivors = [p for p, s in rnd['players'].items() if s == vside and p not in dead_ids]
+                if alive_counts[vside] == 1 and kside in alive_counts and alive_counts[kside] >= 1:
+                    dead_ids = {x.get('victim_id') for x in all_ks[:idx + 1] if x.get('victim_id')}
+                    survivors = [p for p, s in rnd['players'].items()
+                                 if s == vside and p not in dead_ids]
                     if len(survivors) == 1:
                         surv = survivors[0]
-                        clutch_episodes.append({
-                            'round': rnum, 'start_tick': k['tick'], 'player_id': surv,
-                            'side': vside, 'opponents': alive_counts[kside],
-                            'won': rnd.get('winner_side') == vside,
-                            'clutch_kills': sum(1 for nk in ks[idx + 1:] if nk.get('actor_id') == surv),
-                        })
+                        if in_scope(surv, rnum):
+                            clutch_episodes.append({
+                                'round': rnum, 'start_tick': k['tick'], 'player_id': surv,
+                                'side': vside, 'opponents': alive_counts[kside],
+                                'won': rnd.get('winner_side') == vside,
+                                'clutch_kills': sum(1 for nk in all_ks[idx + 1:]
+                                                    if nk.get('enemy') and nk.get('actor_id') == surv),
+                                'start_kill_id': k.get('id'),
+                            })
 
-    # 3. Dual-track utility & economy
-    util_dual = _dual_track_utility(match)
-    economy = _economy_summary(match)
+    # 3. Dual-track utility & economy — same scope as the profiles.
+    util_dual = _dual_track_utility(match, round_numbers=round_numbers, side=side, player=player)
+    economy = _economy_summary(match, round_numbers=round_numbers, side=side, player=player)
 
     # 4. Self-developed n-dimensional role-adaptive rating
-    target_players = [player] if player else sorted(rounds_played.keys())
     player_profiles = []
     for pid in target_players:
-        rp = max(1, rounds_played[pid])
+        rp = rounds_played[pid]
         cs = cs_stats[pid]
         cs_rate = (cs['stopped'] / cs['samples']) if cs['samples'] > 0 else None
 
@@ -471,52 +680,75 @@ def m1_report(match, archive=None, *, player=None, side=None, round_number=None)
         ut = util_dual['by_player'].get(pid, {'structured_value': 0.0, 'reactive_value': 0.0,
                                               'structured_count': 0, 'reactive_count': 0})
 
-        # AWP archetype tagging
+        # AWP archetype tagging (sniper counts are not all AWP; unknown when no kills)
         tk = total_kills[pid]
-        awp_share = (awp_kills[pid] / tk) if tk > 0 else 0.0
-        if awp_kills[pid] >= 3 and awp_share >= 0.30:
+        awp_share = (awp_kills[pid] / tk) if tk > 0 else None
+        if not kills_available or tk == 0:
+            awp_tag = 'unknown'
+        elif awp_kills[pid] >= 3 and awp_share is not None and awp_share >= 0.30:
             awp_tag = 'aggressive_opener' if awp_opening[pid] >= 2 else 'anchor_holder'
         elif awp_kills[pid] >= 2:
             awp_tag = 'hybrid_awp'
         else:
             awp_tag = 'non_awp'
 
-        # 6 normalized dimensions in [0, 100]
-        kpr = tk / rp
-        dim_aim = 100.0 * _clamp01(
-            0.50 * (cs_rate if cs_rate is not None else 0.55)
-            + 0.30 * min(1.0, (hs_hit_rate or 0.25) / 0.45)
-            + 0.20 * min(1.0, kpr / 1.0)
-        )
-        dim_trade = 100.0 * _clamp01(
-            0.50 + 0.14 * tc['coordinated_trade'] - 0.08 * tc['late_or_bait_trade'] - 0.10 * tc['isolated_info_frag']
-        )
-        dim_entry = 100.0 * _clamp01(
-            0.45 + 0.16 * ec['space_creating_entry'] + 0.08 * ec['solo_opening_pick']
-            + 0.05 * ec['space_creating_entry_death'] - 0.14 * ec['dry_isolated_feed']
-        )
+        # Six dimensions in [0, 100]; None means no usable evidence (never a default).
+        aim_terms = []
+        if shots_available and (cs_rate is not None or hs_hit_rate is not None):
+            if cs_rate is not None:
+                aim_terms.append((0.50, cs_rate))
+            if hs_hit_rate is not None:
+                aim_terms.append((0.30, min(1.0, hs_hit_rate / 0.45)))
+            if kills_available:
+                aim_terms.append((0.20, min(1.0, tk / rp)))
+        dim_aim = _weighted_or_none(aim_terms)
+
+        classified_trades = sum(v for k, v in tc.items() if k != 'unknown')
+        dim_trade = None
+        if classified_trades > 0:
+            dim_trade = 100.0 * _clamp01(0.50 + 0.14 * tc['coordinated_trade']
+                                         - 0.08 * tc['late_or_bait_trade']
+                                         - 0.10 * tc['isolated_info_frag'])
+        classified_entries = sum(v for k, v in ec.items() if k != 'unknown')
+        dim_entry = None
+        if classified_entries > 0:
+            dim_entry = 100.0 * _clamp01(0.45 + 0.16 * ec['space_creating_entry']
+                                         + 0.08 * ec['solo_opening_pick']
+                                         + 0.05 * ec['space_creating_entry_death']
+                                         - 0.14 * ec['dry_isolated_feed'])
         cf_total = cf['supported'] + cf['solo']
-        dim_synergy = 100.0 * _clamp01(
-            (cf['supported'] / cf_total) if cf_total > 0 else 0.50
-        )
-        dim_utility = 100.0 * _clamp01(
-            (ut['structured_value'] + 1.15 * ut['reactive_value']) / (rp * 0.55)
-        )
+        dim_synergy = (100.0 * _clamp01(cf['supported'] / cf_total)) if cf_total > 0 else None
+        dim_utility = None
+        if util_dual['available']:
+            dim_utility = 100.0 * _clamp01(
+                (ut['structured_value'] + 1.15 * ut['reactive_value']) / (rp * 0.55))
         my_clutches = [c for c in clutch_episodes if c['player_id'] == pid]
         if my_clutches:
             c_score = sum((1.0 if c['won'] else 0.35 * min(2, c['clutch_kills'])) for c in my_clutches) / len(my_clutches)
             dim_clutch = 100.0 * _clamp01(0.35 + 0.65 * c_score)
         else:
-            dim_clutch = 50.0
+            dim_clutch = None
 
-        # Dynamic role assignment (flexible, not rigid)
-        if awp_tag in ('aggressive_opener', 'anchor_holder'):
+        dims = {
+            'aim': round(dim_aim, 1) if dim_aim is not None else None,
+            'entry': round(dim_entry, 1) if dim_entry is not None else None,
+            'trade': round(dim_trade, 1) if dim_trade is not None else None,
+            'synergy': round(dim_synergy, 1) if dim_synergy is not None else None,
+            'utility': round(dim_utility, 1) if dim_utility is not None else None,
+            'clutch': round(dim_clutch, 1) if dim_clutch is not None else None,
+        }
+
+        # Dynamic role assignment (flexible, not rigid).  No data means no role claim.
+        if all(v is None for v in dims.values()):
+            role = 'unknown'
+            weights = {k: None for k in dims}
+        elif awp_tag in ('aggressive_opener', 'anchor_holder'):
             role = 'AWPer'
             weights = {'aim': 0.30, 'entry': 0.20, 'trade': 0.12, 'synergy': 0.13, 'utility': 0.10, 'clutch': 0.15}
         elif ec['space_creating_entry'] + ec['space_creating_entry_death'] >= max(2, rp // 6):
             role = 'Entry'
             weights = {'aim': 0.24, 'entry': 0.28, 'trade': 0.16, 'synergy': 0.14, 'utility': 0.10, 'clutch': 0.08}
-        elif dim_utility >= 65.0 or util_assists[pid] >= 2:
+        elif (dim_utility is not None and dim_utility >= 65.0) or util_assists[pid] >= 2:
             role = 'Support'
             weights = {'aim': 0.18, 'entry': 0.10, 'trade': 0.20, 'synergy': 0.18, 'utility': 0.26, 'clutch': 0.08}
         elif len(my_clutches) >= 2:
@@ -526,17 +758,10 @@ def m1_report(match, archive=None, *, player=None, side=None, round_number=None)
             role = 'Balanced'
             weights = {'aim': 0.25, 'entry': 0.17, 'trade': 0.18, 'synergy': 0.15, 'utility': 0.15, 'clutch': 0.10}
 
-        dims = {
-            'aim': round(dim_aim, 1),
-            'entry': round(dim_entry, 1),
-            'trade': round(dim_trade, 1),
-            'synergy': round(dim_synergy, 1),
-            'utility': round(dim_utility, 1),
-            'clutch': round(dim_clutch, 1),
-        }
-        overall = round(sum(dims[k] * weights[k] for k in weights), 1)
-        # Convert 0..100 scale to familiar ~0.50..1.60 rating band
-        role_rating = round(0.55 + (overall / 100.0) * 1.05, 2)
+        overall = None
+        if all(v is not None for v in dims.values()):
+            overall = round(sum(dims[k] * weights[k] for k in weights), 1)
+        role_rating = round(0.55 + (overall / 100.0) * 1.05, 2) if overall is not None else None
 
         player_profiles.append({
             'id': pid,
@@ -553,6 +778,7 @@ def m1_report(match, archive=None, *, player=None, side=None, round_number=None)
                 'counter_strafe_rate': round(cs_rate, 3) if cs_rate is not None else None,
                 'first_shot_speed_median': round(median(cs['speeds']), 1) if cs['speeds'] else None,
                 'hitgroups': dict(hg),
+                'head_hit_share': round(hs_hit_rate, 3) if hs_hit_rate is not None else None,
                 'gun_assists': gun_assists[pid],
                 'utility_assists': util_assists[pid],
             },
@@ -566,18 +792,23 @@ def m1_report(match, archive=None, *, player=None, side=None, round_number=None)
             'utility_dual_track': ut,
         })
 
-    player_profiles.sort(key=lambda row: (-row['role_rating'], row['name']))
+    player_profiles.sort(key=lambda row: (row['role_rating'] is None, -(row['role_rating'] or 0), row['name']))
+    evidence = {
+        'trades': trade_events,
+        'entries': entry_events,
+        'crossfires': crossfire_events,
+        'clutches': clutch_episodes,
+    }
     return {
         'module': 'M1',
+        'status': status,
+        'archive_status': 'ok' if frames else ('missing' if archive is None else 'no_frames'),
+        'filters': {'player': player, 'side': side, 'round_number': round_number},
         'map': match.get('map'),
         'players': player_profiles,
         'economy': economy,
         'utility_dual_track': util_dual,
-        'evidence': {
-            'trades': trade_events[:80],
-            'entries': entry_events[:40],
-            'crossfires': crossfire_events[:80],
-            'clutches': clutch_episodes[:40],
-        },
+        'evidence': evidence,
+        'evidence_totals': {k: len(v) for k, v in evidence.items()},
         'aim_distance_bands': aim_data.get('distance_bands'),
     }
