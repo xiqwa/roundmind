@@ -33,6 +33,7 @@ STOP_SPEED_LIMITS = {
 }
 
 CROSSFIRE_MAX_DIST = 1100.0
+CROSSFIRE_MAX_FACING_DEG = 60.0
 COORDINATED_TRADE_DIST = 950.0
 COORDINATED_TRADE_SEC = 3.5
 ENTRY_SUPPORT_DIST = 1100.0
@@ -125,10 +126,29 @@ def _nearest_ally(states, actor_id: str, side: str, pos) -> tuple[float | None, 
     return best
 
 
+def _facing_error_deg(state, target_pos) -> float | None:
+    """Horizontal difference between a sampled player's yaw and the direction to target_pos."""
+    if state is None or len(state) < 7 or state[6] is None or not target_pos:
+        return None
+    dx = target_pos[0] - state[3]
+    dy = target_pos[1] - state[4]
+    if math.hypot(dx, dy) < 1e-3:
+        return 0.0
+    heading = math.degrees(math.atan2(dy, dx))
+    return abs(((heading - state[6] + 180.0) % 360.0) - 180.0)
+
+
 def _crossfire_check(states, actor_id: str, actor_side: str, actor_pos, enemy_pos) -> dict:
-    """Check whether a living teammate holds a crossfire angle onto enemy_pos."""
+    """Check whether a living teammate holds a crossfire angle *and* faces the enemy.
+
+    The old version called any same-side teammate within 1100u with an angle in
+    25–155° a crossfire, even if they were looking elsewhere.  A crossfire threat
+    needs the teammate's yaw pointing at the enemy within 60°.  This is still a
+    geometric heuristic (no wall/line-of-sight check), not proof of coordinated fire.
+    """
     if states is None or not actor_pos or not enemy_pos:
-        return {'status': 'unknown', 'has_crossfire': None, 'teammate_id': None, 'angle_deg': None}
+        return {'status': 'unknown', 'has_crossfire': None, 'teammate_id': None,
+                'angle_deg': None, 'facing_deg': None}
     best = None
     for st in states:
         pid, pside, alive = st[0], st[1], st[2]
@@ -139,13 +159,16 @@ def _crossfire_check(states, actor_id: str, actor_side: str, actor_pos, enemy_po
         if d_ally > CROSSFIRE_MAX_DIST:
             continue
         ang = _angle_between_2d(enemy_pos, actor_pos, ally_pos)
-        if ang is not None and 25.0 <= ang <= 155.0:
+        facing = _facing_error_deg(st, enemy_pos)
+        if (facing is not None and facing <= CROSSFIRE_MAX_FACING_DEG
+                and ang is not None and 25.0 <= ang <= 155.0):
             if best is None or d_ally < best[0]:
-                best = (d_ally, pid, round(ang, 1))
+                best = (d_ally, pid, round(ang, 1), round(facing, 1))
     if best is not None:
         return {'status': 'observed', 'has_crossfire': True, 'teammate_id': best[1],
-                'distance': round(best[0], 1), 'angle_deg': best[2]}
-    return {'status': 'observed', 'has_crossfire': False, 'teammate_id': None, 'distance': None, 'angle_deg': None}
+                'distance': round(best[0], 1), 'angle_deg': best[2], 'facing_deg': best[3]}
+    return {'status': 'observed', 'has_crossfire': False, 'teammate_id': None,
+            'distance': None, 'angle_deg': None, 'facing_deg': None}
 
 
 def _team_utility_support(utility_events, side: str, tick: int) -> bool:
@@ -493,7 +516,7 @@ def m1_report(match, archive=None, *, player=None, side=None, round_number=None)
         if k.get('round') not in round_numbers:
             continue
         assister = k.get('assister_id')
-        if not assister:
+        if not assister or assister == k.get('actor_id') or k.get('assister_side') != k.get('side'):
             continue
         if side is not None and k.get('assister_side') != side:
             continue
@@ -524,6 +547,8 @@ def m1_report(match, archive=None, *, player=None, side=None, round_number=None)
     crossfire_events = []
     awp_kills = Counter()
     awp_opening = Counter()
+    sniper_kills = Counter()
+    headshot_kills = Counter()
     total_kills = Counter()
     total_deaths = Counter()
     clutch_episodes = []
@@ -557,10 +582,14 @@ def m1_report(match, archive=None, *, player=None, side=None, round_number=None)
             if is_enemy:
                 if killer and in_scope(killer, rnum):
                     total_kills[killer] += 1
+                    if k.get('headshot') is True:
+                        headshot_kills[killer] += 1
                     if k.get('weapon') in SNIPER_GUNS:
-                        awp_kills[killer] += 1
-                        if k['id'] == rnd.get('opening_kill'):
-                            awp_opening[killer] += 1
+                        sniper_kills[killer] += 1
+                        if k.get('weapon') == 'awp':
+                            awp_kills[killer] += 1
+                            if k['id'] == rnd.get('opening_kill'):
+                                awp_opening[killer] += 1
 
                 # Crossfire check for killer
                 if killer and in_scope(killer, rnum) and k.get('position') and k.get('victim_position'):
@@ -665,11 +694,87 @@ def m1_report(match, archive=None, *, player=None, side=None, round_number=None)
                                 'start_kill_id': k.get('id'),
                             })
 
-    # 3. Dual-track utility & economy — same scope as the profiles.
+    # 3. Fact sheet: KDA / KAST / opening duels. These are counts for the same
+    # scope, not a rating.  KAST semantics follow combat.py: kill, assist,
+    # survived, or died and the killer was traded within TRADE_SECONDS.
+    kda_by_player = {}
+    kast_by_player = {}
+    opening_by_player = {}
+    for pid in target_players:
+        if not kills_available:
+            kda_by_player[pid] = None
+            kast_by_player[pid] = None
+            opening_by_player[pid] = None
+            continue
+        kills_n = total_kills[pid]
+        deaths_n = total_deaths[pid]
+        assists_n = gun_assists[pid] + util_assists[pid]
+        kda_by_player[pid] = {
+            'kills': kills_n,
+            'deaths': deaths_n,
+            'assists': assists_n,
+            'utility_assists': util_assists[pid],
+            'other_assists': gun_assists[pid],
+            'ratio': round((kills_n + assists_n) / max(1, deaths_n), 2),
+        }
+        k_rounds = 0
+        known = 0
+        opening_k = 0
+        opening_d = 0
+        opening_w = 0
+        for rnd in rounds:
+            rnum = rnd['number']
+            if not in_scope(pid, rnum):
+                continue
+            ks = all_kills_by_round[rnum]
+            pside = round_players[rnum].get(pid)
+            got_kill = any(k.get('enemy') and k.get('actor_id') == pid for k in ks)
+            got_assist = any(k.get('assister_id') == pid and k.get('assister_side') == k.get('side')
+                             for k in ks)
+            survived = not any(k.get('victim_id') == pid for k in ks)
+            traded = False
+            for k in ks:
+                if not k.get('enemy') or k.get('victim_id') != pid:
+                    continue
+                killer = k.get('actor_id')
+                if not killer or killer == pid:
+                    continue
+                end_tick = k['tick'] + TRADE_SECONDS * TICK_RATE
+                if any(ek.get('enemy') and k['tick'] < ek['tick'] <= end_tick
+                       and ek.get('victim_id') == killer
+                       and ek.get('side') == k.get('victim_side')
+                       and ek.get('actor_id') not in (None, pid)
+                       for ek in ks):
+                    traded = True
+                    break
+            known += 1
+            k_rounds += int(got_kill or got_assist or survived or traded)
+            opening = next((k for k in ks if k.get('id') == rnd.get('opening_kill')), None)
+            if opening:
+                if opening.get('actor_id') == pid:
+                    opening_k += 1
+                    if rnd.get('winner_side') == pside:
+                        opening_w += 1
+                if opening.get('victim_id') == pid:
+                    opening_d += 1
+        kast_by_player[pid] = {
+            'pct': round(100.0 * k_rounds / known, 1) if known else None,
+            'rounds': k_rounds,
+            'known_rounds': known,
+        }
+        opening_by_player[pid] = {
+            'kills': opening_k,
+            'deaths': opening_d,
+            'wins': opening_w,
+            'duel_win_pct': round(100.0 * opening_k / (opening_k + opening_d), 1)
+            if opening_k + opening_d else None,
+        }
+
+    # 4. Dual-track utility & economy — same scope as the profiles.
     util_dual = _dual_track_utility(match, round_numbers=round_numbers, side=side, player=player)
     economy = _economy_summary(match, round_numbers=round_numbers, side=side, player=player)
 
-    # 4. Self-developed n-dimensional role-adaptive rating
+    # 5. Self-developed n-dimensional role-adaptive rating (legacy, provisional; see docs)
     player_profiles = []
     for pid in target_players:
         rp = rounds_played[pid]
@@ -693,7 +798,7 @@ def m1_report(match, archive=None, *, player=None, side=None, round_number=None)
             awp_tag = 'unknown'
         elif awp_kills[pid] >= 3 and awp_share is not None and awp_share >= 0.30:
             awp_tag = 'aggressive_opener' if awp_opening[pid] >= 2 else 'anchor_holder'
-        elif awp_kills[pid] >= 2:
+        elif awp_kills[pid] >= 2 and awp_share is not None and awp_share >= 0.15:
             awp_tag = 'hybrid_awp'
         else:
             awp_tag = 'non_awp'
@@ -779,14 +884,22 @@ def m1_report(match, archive=None, *, player=None, side=None, round_number=None)
             'overall_100': overall,
             'dimensions': dims,
             'weights': weights,
+            'kda': kda_by_player.get(pid),
+            'kast': kast_by_player.get(pid),
+            'opening': opening_by_player.get(pid),
             'mechanics': {
                 'counter_strafe_samples': cs['samples'],
                 'counter_strafe_rate': round(cs_rate, 3) if cs_rate is not None else None,
                 'first_shot_speed_median': round(median(cs['speeds']), 1) if cs['speeds'] else None,
                 'hitgroups': dict(hg),
                 'head_hit_share': round(hs_hit_rate, 3) if hs_hit_rate is not None else None,
-                'gun_assists': gun_assists[pid],
-                'utility_assists': util_assists[pid],
+                'headshot_kills': headshot_kills[pid] if kills_available else None,
+                'gun_assists': gun_assists[pid] if kills_available else None,
+                'utility_assists': util_assists[pid] if kills_available else None,
+                'sniper_kills': sniper_kills[pid] if kills_available else None,
+                'awp_kills': awp_kills[pid] if kills_available else None,
+                'awp_share': round(awp_share, 3) if awp_share is not None else None,
+                'awp_opening': awp_opening[pid] if kills_available else None,
             },
             'context_counts': {
                 'trades': dict(tc),

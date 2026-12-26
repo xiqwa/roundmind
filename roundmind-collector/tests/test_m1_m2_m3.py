@@ -158,6 +158,14 @@ def test_m1_micro_dual_track_and_rating(monkeypatch):
     assert by_id['20002']['mechanics']['counter_strafe_rate'] == 0.0
     # T2 got flash_assist -> utility_assists == 1
     assert by_id['10002']['mechanics']['utility_assists'] == 1
+    # KDA/KAST/opening are present and keep utility assists distinguishable.
+    assert by_id['10002']['kda']['assists'] == 1
+    assert by_id['10002']['kda']['utility_assists'] == 1
+    assert by_id['10002']['kda']['other_assists'] == 0
+    assert by_id['10002']['kast']['pct'] == 66.7
+    assert by_id['20002']['kast']['pct'] == 100.0
+    assert by_id['10001']['opening']['kills'] == 1
+    assert by_id['10001']['opening']['deaths'] == 0
     # Dual-track utility detected both reactive smoke extinguish and reactive HE smoke-break
     reactive_kinds = {item['kind'] for item in rep['utility_dual_track']['reactive']}
     assert 'smoke_extinguish_fire' in reactive_kinds
@@ -423,6 +431,23 @@ def test_m1_economy_tier_uses_the_same_thresholds_as_economy_report():
         for side in ('T', 'CT'):
             expected = {'full': 'full_buy'}.get(report[side]['kind'], report[side]['kind'])
             assert rows[(rnd['number'], side)] == expected
+
+
+def test_m1_crossfire_requires_teammate_to_face_the_enemy():
+    from collector.m1_micro import _crossfire_check
+
+    actor = ['a', 'T', True, 0.0, 0.0, 0.0, 0.0, 0.0, 100, 'ak47']
+    enemy = ['e', 'CT', True, 0.0, 100.0, 0.0, 0.0, 0.0, 100, 'm4a1']
+    facing = ['b', 'T', True, 100.0, 100.0, 0.0, 180.0, 0.0, 100, 'ak47']
+    looking_away = ['b', 'T', True, 100.0, 100.0, 0.0, 0.0, 0.0, 100, 'ak47']
+
+    supported = _crossfire_check([actor, enemy, facing], 'a', 'T', actor[3:6], enemy[3:6])
+    assert supported['has_crossfire'] is True
+    assert supported['facing_deg'] <= 60.0
+    assert supported['angle_deg'] == 90.0
+
+    unsupported = _crossfire_check([actor, enemy, looking_away], 'a', 'T', actor[3:6], enemy[3:6])
+    assert unsupported['has_crossfire'] is False
 
 
 def test_m3_difficulty_uses_measured_allies_and_pro_hard_is_reachable(monkeypatch):
