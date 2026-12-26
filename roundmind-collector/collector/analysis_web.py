@@ -28,6 +28,7 @@ from .aim import aim_report
 from .combat import combat_report, identify_teams
 from .coordination import coordination_report
 from .m1_micro import m1_report
+from .m1_trade import trade_quality_report
 from .m2_info import m2_report
 from .m3_tactics import m3_report
 from .demo import SCHEMA_VERSION, parse_demo, parser_version, summarize
@@ -923,6 +924,19 @@ def m1_endpoint(digest: str, player: str | None = None,
     if report.get('status') in ('unknown_round', 'unknown_player', 'no_rounds_for_filter'):
         raise HTTPException(404, '该筛选条件下没有可用的 M1 记录')
     return report
+
+
+@app.get('/api/analysis/{digest}/m1/trade-quality')
+def m1_trade_quality_endpoint(digest: str, player: str | None = None,
+                              side: str | None = Query(None, pattern='^(T|CT)$'),
+                              round_number: int | None = Query(None, ge=1)):
+    """M1 补枪质量：候选补枪者 / 造成伤害 / 实际报仇，逐次敌方击杀的事实表。"""
+    match = load_match(digest)
+    _m1_m2_m3_validate_round(match, round_number)
+    _m1_m2_m3_validate_player(match, player, round_number)
+    archive = readable_replay_path(CACHE, digest)
+    return trade_quality_report(match, archive if archive.is_file() else None,
+                                player=player, side=side, round_number=round_number)
 
 
 @app.get('/api/analysis/{digest}/m2')

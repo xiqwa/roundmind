@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 
 from collector import analysis_web
 from collector.m1_micro import classify_economy_tier, m1_report
+from collector.m1_trade import trade_quality_report
 from collector.m2_info import observe_at_tick
 from collector.m3_tactics import (
     conventional_tactical_baseline,
@@ -279,6 +280,11 @@ def test_m1_m2_m3_api_endpoints(tmp_path, monkeypatch):
     r3 = client.get(f'/api/analysis/{digest}/m3', params={'player': '10001', 'difficulty': 'all'})
     assert r3.status_code == 200 and r3.json()['module'] == 'M3'
 
+    tq = client.get(f'/api/analysis/{digest}/m1/trade-quality', params={'round_number': 1})
+    assert tq.status_code == 200 and tq.json()['module'] == 'M1-trade-quality'
+    assert client.get(f'/api/analysis/{digest}/m1/trade-quality', params={'player': 'ghost'}).status_code == 404
+    assert client.get(f'/api/analysis/{digest}/m1/trade-quality', params={'round_number': 999}).status_code == 404
+
     # Invalid player/round must not silently return the first player/round.
     assert client.get(f'/api/analysis/{digest}/m1', params={'player': 'ghost'}).status_code == 404
     assert client.get(f'/api/analysis/{digest}/m1', params={'round_number': 999}).status_code == 404
@@ -434,6 +440,45 @@ def test_m1_economy_tier_uses_the_same_thresholds_as_economy_report():
         for side in ('T', 'CT'):
             expected = {'full': 'full_buy'}.get(report[side]['kind'], report[side]['kind'])
             assert rows[(rnd['number'], side)] == expected
+
+
+def test_m1_trade_quality_opportunity_attempt_and_trade(monkeypatch):
+    match = _synthetic_match()
+    frames = _synthetic_frames()
+    monkeypatch.setattr('collector.m1_trade.read_frames', lambda archive, wanted: frames)
+    rep = trade_quality_report(match, object(), round_number=1)
+    assert rep['definition_version'] == 'trade-quality-v1'
+    assert rep['summary']['enemy_kills'] == 2
+    assert rep['summary']['in_range_deaths'] == 1
+    assert rep['summary']['traded_deaths'] == 1
+    assert rep['summary']['unique_trade_kills'] == 1
+    assert rep['summary']['no_teammate_in_range'] == 1
+
+    first = next(e for e in rep['events'] if e['kill_id'] == 1)
+    assert first['response'] == 'traded'
+    assert first['opportunity'] == 'in_range'
+    assert first['in_range_teammates'][0]['player_id'] == '20002'
+    assert first['in_range_teammates'][0]['distance'] == 40.0
+    assert first['damage_to_killer'][0]['player_id'] == '20002'
+    assert first['avenged_by']['player_id'] == '20002'
+    assert first['avenged_by']['distance_at_death'] == 40.0
+    assert first['avenged_by']['in_range_at_death'] is True
+    assert rep['by_player']['20002']['trade_kills_from_range'] == 1
+
+    second = next(e for e in rep['events'] if e['kill_id'] == 2)
+    assert second['response'] == 'no_teammate_in_range'
+    assert second['opportunity'] == 'none'
+
+    # Without replay frames the opportunity is unknown, but the kill-based trade fact remains.
+    no_frame = trade_quality_report(match, round_number=1)
+    assert no_frame['summary']['unknown_opportunity'] == 2
+    assert no_frame['events'][0]['response'] == 'traded'
+    assert no_frame['events'][0]['opportunity'] == 'unknown'
+    assert no_frame['events'][0]['avenged_by']['in_range_at_death'] is None
+
+    # side filters by the victim's side (the side that could trade) and reduces the event set.
+    only_ct = trade_quality_report(match, object(), round_number=1, side='CT')
+    assert len(only_ct['events']) == 1 and only_ct['events'][0]['victim_side'] == 'CT'
 
 
 def test_m1_crossfire_requires_teammate_to_face_the_enemy():
