@@ -1,9 +1,0 @@
-# Built locally from the CS2 install by export-viewmodels.py / pack-viewmodels.py
-assets/official/viewmodels/
-assets/viewmodels/
-__pycache__/
-# 深链录像与官方地图包只留在本机，不入库
-assets/replays/*.json.gz
-assets/Inferno.rmin
-assets/Inferno.tmp
-assets/Inferno.payload
