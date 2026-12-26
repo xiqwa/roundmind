@@ -411,3 +411,51 @@ def test_m1_zero_headshot_rate_is_not_replaced_by_a_prior():
     # no shot/hitgroup sample at all → aim is unknown, not a default score
     assert by_id['10003']['dimensions']['aim'] is None
     assert by_id['10003']['mechanics']['counter_strafe_samples'] == 0
+
+
+def test_m1_economy_tier_uses_the_same_thresholds_as_economy_report():
+    from collector import economy
+
+    match = _synthetic_match()
+    rows = {(row['round'], row['side']): row['tier'] for row in m1_report(match)['economy']['rounds']}
+    for rnd in match['rounds']:
+        report = economy.round_economy(match, rnd)
+        for side in ('T', 'CT'):
+            expected = {'full': 'full_buy'}.get(report[side]['kind'], report[side]['kind'])
+            assert rows[(rnd['number'], side)] == expected
+
+
+def test_m3_difficulty_uses_measured_allies_and_pro_hard_is_reachable(monkeypatch):
+    from collector.m3_tactics import _execution_difficulty, extract_playbook_entries
+
+    assert _execution_difficulty(3, 2)[0] == 'pro_hard'
+    # without replay frames we cannot claim a pro_hard team pattern
+    assert _execution_difficulty(3, None)[0] == 'team_medium'
+    assert _execution_difficulty(0, 0)[0] == 'solo_easy'
+
+    monkeypatch.setattr('collector.m3_tactics.read_frames', lambda archive, wanted: _synthetic_frames())
+    entries = extract_playbook_entries(_synthetic_match(), archive=object())
+    assert entries and all(e['active_allies_same_area'] is not None for e in entries)
+    assert all(e['difficulty_basis'] == 'utility_window+positions' for e in entries)
+    # The side that did not get the opening kill must not be called 'other'.
+    assert any(e['weapon_class'] == 'unknown' for e in entries)
+    assert all(e['weapon_class'] != 'other' for e in entries)
+
+
+def test_m3_does_not_retrieve_against_itself_without_a_pro_playbook():
+    match = _synthetic_match()
+    rep = m3_report(match)
+    assert rep['sample_retrieval']['status'] == 'no_pro_playbook'
+    assert rep['sample_retrieval']['matches'] == []
+    assert rep['playbook_count'] == 0
+    assert rep['conventional_fallback']['status'] == 'needs_state'
+
+    pool = [{'map': 'de_inferno', 'side': 'CT', 'economy_tier': 'eco', 'weapon_class': 'rifle',
+             'utility_in_window': 0, 'sec': 20.0, 'bomb_planted': False,
+             'difficulty': 'solo_easy', 'round': 99, 'tick': 1}]
+    query = {'map': 'de_inferno', 'side': 'CT', 'economy_tier': 'eco', 'weapon_class': 'rifle',
+             'utility_in_window': 0, 'sec': 20.0, 'bomb_planted': False}
+    rep = m3_report(match, pro_playbook=pool, query=query)
+    assert rep['sample_retrieval']['status'] == 'ok'
+    assert rep['sample_retrieval']['matches'][0]['round'] == 99
+    assert rep['playbook_count'] == 1

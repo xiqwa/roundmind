@@ -13,6 +13,7 @@ from statistics import median
 from .aim import aim_report, link_gun_damage
 from .combat import TRADE_SECONDS
 from .demo import GUNS
+from .economy import classify_tier as _economy_tier_from_average
 from .effects import round_effects
 from .replay import TICK_RATE, read_frames
 from .utility import UTILITY_WEAPONS
@@ -20,6 +21,9 @@ from .utility import UTILITY_WEAPONS
 SNIPER_GUNS = {'awp', 'ssg08', 'g3sg1', 'scar20'}
 RIFLE_GUNS = {'ak47', 'm4a1', 'm4a1_silencer', 'famas', 'galilar', 'aug', 'sg556'}
 PISTOL_GUNS = {'glock', 'usp_silencer', 'hkp2000', 'p250', 'fiveseven', 'tec9', 'cz75a', 'deagle', 'elite', 'revolver'}
+SMG_GUNS = {'mp9', 'mac10', 'mp7', 'mp5sd', 'ump45', 'p90', 'bizon', 'mp5'}
+SHOTGUN_GUNS = {'nova', 'xm1014', 'mag7', 'sawedoff'}
+MACHINE_GUNS = {'m249', 'negev'}
 
 # Weapon-class horizontal speed thresholds (u/s) for accurate counter-strafing
 STOP_SPEED_LIMITS = {
@@ -27,13 +31,6 @@ STOP_SPEED_LIMITS = {
     'rifle': 75.0,
     'other': 95.0,
 }
-
-# Economy total-team equipment thresholds (5-player sum, standard CS2 heuristic)
-ECON_THRESHOLDS = (
-    (6500, 'eco'),
-    (13500, 'half_buy'),
-    (19500, 'force'),
-)
 
 CROSSFIRE_MAX_DIST = 1100.0
 COORDINATED_TRADE_DIST = 950.0
@@ -67,24 +64,33 @@ def normalize_utility_item(value) -> str | None:
 
 
 def weapon_class(weapon: str | None) -> str:
+    """Coarse weapon class; `unknown` for an absent/unknown weapon (never 'other')."""
     if not weapon:
-        return 'other'
+        return 'unknown'
     if weapon in SNIPER_GUNS:
         return 'sniper'
     if weapon in RIFLE_GUNS:
         return 'rifle'
+    if weapon in PISTOL_GUNS:
+        return 'pistol'
+    if weapon in SMG_GUNS:
+        return 'smg'
+    if weapon in SHOTGUN_GUNS:
+        return 'shotgun'
+    if weapon in MACHINE_GUNS:
+        return 'mg'
     return 'other'
 
 
-def classify_economy_tier(round_number: int, equipment_total: int | None, *, pistol_rounds=(1, 13)) -> str:
-    if round_number in pistol_rounds:
-        return 'pistol'
-    if equipment_total is None:
-        return 'unknown'
-    for upper, label in ECON_THRESHOLDS:
-        if equipment_total <= upper:
-            return label
-    return 'full_buy'
+def classify_economy_tier(round_number: int, equipment_total: int | None) -> str:
+    """One economy taxonomy (aligned with `economy.round_economy`).
+
+    `equipment_total` is the 5-player team total; the canonical thresholds in
+    `economy.py` are per-player averages (2000 / 4000).  `full` maps to
+    `full_buy` for the analysis API.  No parallel M1-only threshold table.
+    """
+    average = None if equipment_total is None else equipment_total / 5.0
+    return _economy_tier_from_average(round_number, average)
 
 
 def _angle_between_2d(origin, p1, p2) -> float | None:
@@ -474,7 +480,7 @@ def m1_report(match, archive=None, *, player=None, side=None, round_number=None)
             continue
         pid = s['actor_id']
         wcls = weapon_class(s['weapon'])
-        limit = STOP_SPEED_LIMITS[wcls]
+        limit = STOP_SPEED_LIMITS.get(wcls, STOP_SPEED_LIMITS['other'])
         cs_stats[pid]['samples'] += 1
         cs_stats[pid]['speeds'].append(s['speed'])
         if s['speed'] <= limit:
