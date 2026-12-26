@@ -1,0 +1,38 @@
+[
+ {
+  "digest": "9da916c73bb5ff938c63eeb592aac05fa3a61e56c025d672ab6a50c86117d6db",
+  "map": "de_inferno",
+  "name": "vitality-vs-mouz-m2-inferno.dem",
+  "rounds": 20
+ },
+ {
+  "digest": "5c8743102c5a1e28f8eeb23a838b949d70d9c561435cb2a01394d157f2f4f142",
+  "map": "de_dust2",
+  "name": "vitality-vs-mouz-m3-dust2.dem",
+  "rounds": 28
+ },
+ {
+  "digest": "04f26f0f092f24fd13e7939dc56e72a3783a61872500b97b09810ed5a2363697",
+  "map": "de_mirage",
+  "name": "furia-vs-falcons-m1-mirage.dem",
+  "rounds": 21
+ },
+ {
+  "digest": "374b2f600880e2f8b0437314924b3745c2b0d32e63d53abbedd8bfd52ab8b0b8",
+  "map": "de_inferno",
+  "name": "furia-vs-falcons-m3-inferno.dem",
+  "rounds": 21
+ },
+ {
+  "digest": "b9b20b60330034a63512bc0c57b867486155038214ac5f865af083cb2a2236be",
+  "map": "de_cache",
+  "name": "vitality-vs-mouz-m1-cache.dem",
+  "rounds": 21
+ },
+ {
+  "digest": "89907025d5d5c3d05ef7859d8437303cc83ff1be0be8bb3c92e14c6a774c5fa8",
+  "map": "de_anubis",
+  "name": "furia-vs-falcons-m2-anubis.dem",
+  "rounds": 21
+ }
+]

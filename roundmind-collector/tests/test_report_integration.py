@@ -203,3 +203,15 @@ def test_filename_header_is_remembered_without_leaking_paths(temp_cache):
 
     assert analysis_web.imported_name(DIGEST) == 'my match.dem'
     assert not re.search(r'[\\/]', analysis_web.imported_name(DIGEST))
+
+def test_insight_route_is_wired_and_validates_input(temp_cache):
+    write_cache(temp_cache, sample_match())
+    client = TestClient(analysis_web.app, base_url='http://localhost')
+
+    # 缺少参数 -> 422，说明路由已挂载
+    assert client.get(f'/api/analysis/{DIGEST}/insight').status_code == 422
+    # 未知玩家或没有回放缓存 -> 404，不得 500
+    for query in ('round_number=1&tick=1500&player=nobody',
+                  'round_number=9&tick=1500&player=x'):
+        response = client.get(f'/api/analysis/{DIGEST}/insight?{query}')
+        assert response.status_code in (404,), response.text

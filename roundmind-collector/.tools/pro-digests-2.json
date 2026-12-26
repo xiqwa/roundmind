@@ -1,0 +1,14 @@
+[
+  {
+    "digest": "b9b20b60330034a63512bc0c57b867486155038214ac5f865af083cb2a2236be",
+    "map": "de_cache",
+    "name": "vitality-vs-mouz-m1-cache.dem",
+    "rounds": 21
+  },
+  {
+    "digest": "89907025d5d5c3d05ef7859d8437303cc83ff1be0be8bb3c92e14c6a774c5fa8",
+    "map": "de_anubis",
+    "name": "furia-vs-falcons-m2-anubis.dem",
+    "rounds": 21
+  }
+]

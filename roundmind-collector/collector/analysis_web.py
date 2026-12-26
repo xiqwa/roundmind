@@ -27,12 +27,12 @@ from .weapon_names import labels_for as weapon_labels
 from .aim import aim_report
 from .combat import combat_report, identify_teams
 from .coordination import coordination_report
-from .demo import SCHEMA_VERSION, parse_demo, parser_version, summarize
-from .tactics import TACTICS_VERSION, analyze as analyze_tactics
-from .effects import round_effects
 from .m1_micro import m1_report
 from .m2_info import m2_report
 from .m3_tactics import m3_report
+from .demo import SCHEMA_VERSION, parse_demo, parser_version, summarize
+from .tactics import TACTICS_VERSION, analyze as analyze_tactics
+from .effects import round_effects
 from .position import find_geometry, geometry_map_names, position_report
 from .professional import catalog, compare, scene_populations, scene_flashes
 from .radar import radar_for, radar_map_names
@@ -898,7 +898,7 @@ def m1_endpoint(digest: str, player: str | None = None,
                 side: str | None = Query(None, pattern='^(T|CT)$'),
                 round_number: int | None = Query(None, ge=1)):
     match = load_match(digest)
-    archive = replay_path(CACHE, digest)
+    archive = readable_replay_path(CACHE, digest)
     return m1_report(match, archive if archive.is_file() else None,
                      player=player, side=side, round_number=round_number)
 
@@ -909,7 +909,7 @@ def m2_endpoint(digest: str, round_number: int | None = Query(None, ge=1),
                 player: str | None = None,
                 economy_tier: str = Query('full_buy', pattern='^(pistol|eco|half_buy|force|full_buy|unknown)$')):
     match = load_match(digest)
-    archive = replay_path(CACHE, digest)
+    archive = readable_replay_path(CACHE, digest)
     return m2_report(match, archive if archive.is_file() else None,
                      round_number=round_number, tick=tick, player=player, economy_tier=economy_tier)
 
@@ -988,6 +988,125 @@ def timeline(digest: str, player: str | None = None, weapon: str | None = None,
 def tactics_page():
     """Drop a demo here to get the per-round tactic timeline."""
     return FileResponse(Path(__file__).with_name('tactics.html'), media_type='text/html; charset=utf-8')
+
+
+@app.get('/api/analysis/{digest}/player-awareness')
+def player_awareness_report(digest: str, player: str | None = Query(None, min_length=1)):
+    """Per-player risk profile. Omit `player` to get every player at once."""
+    match = load_match(digest)
+    names = {p['id']: p['name'] for p in match.get('players', ())}
+    if player is not None and player not in names:
+        raise HTTPException(404, '这场没有该玩家')
+    frames = {}
+    try:
+        with ZipFile(readable_replay_path(CACHE, digest)) as archive:
+            for entry in archive.namelist():
+                if entry.endswith('.json.gz'):
+                    frames[int(entry.split('.')[0])] = json.loads(
+                        gzip.decompress(archive.read(entry)))['frames']
+    except (FileNotFoundError, BadZipFile) as exc:
+        raise HTTPException(404, '没有回放缓存，请重新导入原 Demo') from exc
+    from .player_awareness import player_report
+    if player is not None:
+        return player_report(match, frames, player)
+    reports = [player_report(match, frames, pid) for pid in names]
+    # 按"风险局面里的阵亡率"排序：同一类局面里谁更容易死，才是可操作的差异。
+    reports.sort(key=lambda item: -((item.get('focus') or {}).get('death_rate_pct') or 0))
+    return {'map': match.get('map'), 'players': reports}
+
+
+@app.get('/api/analysis/{digest}/deaths')
+def death_reviews(digest: str, round_number: int = Query(..., ge=1)):
+    """Causal review of every death in one round."""
+    match = load_match(digest)
+    if not any(rnd.get('number') == round_number for rnd in match.get('rounds', ())):
+        raise HTTPException(404, '没有这个回合')
+    try:
+        with ZipFile(readable_replay_path(CACHE, digest)) as archive:
+            replay = json.loads(gzip.decompress(archive.read(f'{round_number}.json.gz')))
+    except (FileNotFoundError, KeyError, BadZipFile) as exc:
+        raise HTTPException(404, '没有该回合的回放缓存，请重新导入原 Demo') from exc
+    names = {p['id']: p['name'] for p in match.get('players', ())}
+    from .death_review import review_death
+    reviews = [review_death(match, replay, kill, names=names)
+               for kill in match.get('kills', ())
+               if kill.get('round') == round_number and kill.get('enemy')]
+    reviews.sort(key=lambda item: item['tick'])
+    return {'round': round_number, 'deaths': reviews}
+
+
+@app.get('/api/analysis/{digest}/narrative')
+def round_narrative(digest: str, round_number: int = Query(..., ge=1)):
+    """The round as a coach would summarise it: phases, turning points, story."""
+    match = load_match(digest)
+    if not any(rnd.get('number') == round_number for rnd in match.get('rounds', ())):
+        raise HTTPException(404, '没有这个回合')
+    try:
+        with ZipFile(readable_replay_path(CACHE, digest)) as archive:
+            replay = json.loads(gzip.decompress(archive.read(f'{round_number}.json.gz')))
+    except (FileNotFoundError, KeyError, BadZipFile) as exc:
+        raise HTTPException(404, '没有该回合的回放缓存，请重新导入原 Demo') from exc
+    tactics_report = match.get('tactics') or {}
+    tactics_round = next((r for r in tactics_report.get('rounds', ()) if r.get('number') == round_number), None)
+    round_info = next(r for r in match['rounds'] if r['number'] == round_number)
+    from . import economy as economy_module
+    from .narrative import analyze_round
+    try:
+        economy = economy_module.round_economy(match, round_info)
+    except Exception:
+        economy = {}
+    return analyze_round(match, round_number, replay.get('frames') or [],
+                         tactics_round=tactics_round, economy=economy)
+
+
+@app.get('/api/analysis/{digest}/profile')
+def pro_similarity(digest: str):
+    """Behaviour profile for one match, scored against the pro baseline."""
+    match = load_match(digest)
+    frames = {}
+    try:
+        with ZipFile(readable_replay_path(CACHE, digest)) as archive:
+            for entry in archive.namelist():
+                if entry.endswith('.json.gz'):
+                    frames[int(entry.split('.')[0])] = json.loads(
+                        gzip.decompress(archive.read(entry)))['frames']
+    except (FileNotFoundError, BadZipFile) as exc:
+        raise HTTPException(404, '没有回放缓存，请重新导入原 Demo') from exc
+    from .profile import (aggregate_metrics, moment_metrics, per_round_metrics,
+                          score_interval, similarity, verdict)
+    metrics = moment_metrics(match, frames)
+    result = similarity(metrics, map_name=match.get('map'))
+    interval = score_interval(match, frames, map_name=match.get('map'))
+    return {**result, 'metrics': metrics, 'interval': interval,
+            'verdict': verdict(result['score'])}
+
+
+@app.get('/api/analysis/{digest}/insight')
+def insight_report(digest: str, round_number: int = Query(..., ge=1), tick: int = Query(..., ge=0),
+                   player: str = Query(..., min_length=1)):
+    """Coach-style read for one player at one tick: facts, ranked reads, gaps."""
+    match = load_match(digest)
+    if not any(rnd.get('number') == round_number for rnd in match.get('rounds', ())):
+        raise HTTPException(404, '没有这个回合')
+    try:
+        with ZipFile(readable_replay_path(CACHE, digest)) as archive:
+            replay = json.loads(gzip.decompress(archive.read(f'{round_number}.json.gz')))
+    except (FileNotFoundError, KeyError, BadZipFile) as exc:
+        raise HTTPException(404, '没有该回合的回放缓存，请重新导入原 Demo') from exc
+    tactics_report = match.get('tactics') or {}
+    tactics_round = next((r for r in tactics_report.get('rounds', ()) if r.get('number') == round_number), None)
+    from .insight import explain_from_match
+    names = {p['id']: p['name'] for p in match.get('players', ())}
+    if player not in names:
+        raise HTTPException(404, '这场没有该玩家')
+    return explain_from_match(match, replay, tick, player, names=names, tactics_round=tactics_round)
+
+
+@app.get('/api/version')
+def version_info():
+    """Build identity and source fingerprint, for tracing a leaked build."""
+    from .build_info import info
+    return info()
 
 
 @app.get('/awareness')

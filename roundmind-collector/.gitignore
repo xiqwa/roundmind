@@ -21,5 +21,20 @@ tmp*/
 tmp*.sqlite3
 pytest-of-*/
 
-# PyInstaller dependency bundle (rebuilt by the packaging step)
-.deps/
+# 密钥与本地配置（禁止入库）
+config.json
+config.*.json
+*.key
+*.pem
+.env
+.env.*
+secrets/
+*.secret
+
+# 构建水印（每次构建生成，不入库）
+collector/_build_stamp.py
+build/
+
+# PyArmor 调试输出
+pyarmor.bug.log
+build/

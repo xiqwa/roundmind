@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "maps": {
+    "de_inferno": {
+      "metrics": {
+        "mate_avg": 577.8,
+        "close_mate_pct": 45.0,
+        "isolated_threat_pct": 2.6,
+        "died_pct": 4.2,
+        "low_hp_pct": 6.0,
+        "outnumbered_pct": 13.6
+      },
+      "matches": 2,
+      "rounds": 2,
+      "sources": [
+        "vitality-vs-mouz-m2-inferno.dem",
+        "furia-vs-falcons-m3-inferno.dem"
+      ]
+    },
+    "de_dust2": {
+      "metrics": {
+        "mate_avg": 625.4,
+        "close_mate_pct": 38.3,
+        "isolated_threat_pct": 2.8,
+        "died_pct": 4.5,
+        "low_hp_pct": 2.6,
+        "outnumbered_pct": 13.3
+      },
+      "matches": 1,
+      "rounds": 1,
+      "sources": [
+        "vitality-vs-mouz-m3-dust2.dem"
+      ]
+    },
+    "de_mirage": {
+      "metrics": {
+        "mate_avg": 676.3,
+        "close_mate_pct": 37.3,
+        "isolated_threat_pct": 4.9,
+        "died_pct": 4.6,
+        "low_hp_pct": 3.2,
+        "outnumbered_pct": 16.9
+      },
+      "matches": 1,
+      "rounds": 1,
+      "sources": [
+        "furia-vs-falcons-m1-mirage.dem"
+      ]
+    },
+    "de_cache": {
+      "metrics": {
+        "mate_avg": 609.3,
+        "close_mate_pct": 40.5,
+        "isolated_threat_pct": 3.2,
+        "died_pct": 4.7,
+        "low_hp_pct": 4.3,
+        "outnumbered_pct": 17.6
+      },
+      "matches": 1,
+      "rounds": 1,
+      "sources": [
+        "vitality-vs-mouz-m1-cache.dem"
+      ]
+    },
+    "de_anubis": {
+      "metrics": {
+        "mate_avg": 587.9,
+        "close_mate_pct": 44.5,
+        "isolated_threat_pct": 3.6,
+        "died_pct": 4.5,
+        "low_hp_pct": 1.6,
+        "outnumbered_pct": 11.9
+      },
+      "matches": 1,
+      "rounds": 1,
+      "sources": [
+        "furia-vs-falcons-m2-anubis.dem"
+      ]
+    }
+  }
+}

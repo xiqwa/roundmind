@@ -1,0 +1,22 @@
+# 代码所有者
+# 免费私有仓库不支持分支保护与 rulesets，CODEOWNERS 当前只是审核人登记；
+# 升级 GitHub Pro 或改用公开仓库后，code owner 审核会自动生效。
+# 新增核心模块时，把对应路径加到这里并指定审核人。
+
+*                       @xiqwa
+
+# 核心分析模块（同时受 PyArmor 加密保护，改动需要额外说明）
+/collector/profile.py             @xiqwa
+/collector/insight.py             @xiqwa
+/collector/vision.py              @xiqwa
+/collector/death_review.py        @xiqwa
+/collector/narrative.py           @xiqwa
+/collector/player_awareness.py    @xiqwa
+/collector/pro_baselines.json     @xiqwa
+
+# 发版与保护相关
+/tools/stamp_build.py             @xiqwa
+/docs/SOURCE_PROTECTION.md        @xiqwa
+/LICENSE                          @xiqwa
+
+
