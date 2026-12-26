@@ -468,6 +468,7 @@ def m1_report(match, archive=None, *, player=None, side=None, round_number=None)
     shots_available = 'shots' in match
     damage_available = 'damage' in match
     kills_available = 'kills' in match
+    headshot_available = kills_available and all('headshot' in k for k in match.get('kills', []))
     shots = [s for s in match.get('shots', []) if s.get('actor_id') and s.get('weapon') in GUNS
              and s['round'] in round_numbers
              and (side is None or s['side'] == side)
@@ -479,6 +480,9 @@ def m1_report(match, archive=None, *, player=None, side=None, round_number=None)
     aim_data = {}
     if shots_available and damage_available and kills_available:
         aim_data = aim_report(match, player=player, side=side, round_number=round_number, shot_limit=0)
+    damage_by_player = Counter()
+    for d in damage:
+        damage_by_player[d['actor_id']] += d.get('hp') or 0
     gun_damage = [d for d in damage if d.get('weapon') in GUNS]
     if shots and gun_damage:
         _, links = link_gun_damage(shots, gun_damage)
@@ -701,6 +705,7 @@ def m1_report(match, archive=None, *, player=None, side=None, round_number=None)
     kast_by_player = {}
     opening_by_player = {}
     for pid in target_players:
+        rp = rounds_played[pid]
         if not kills_available:
             kda_by_player[pid] = None
             kast_by_player[pid] = None
@@ -716,6 +721,11 @@ def m1_report(match, archive=None, *, player=None, side=None, round_number=None)
             'utility_assists': util_assists[pid],
             'other_assists': gun_assists[pid],
             'ratio': round((kills_n + assists_n) / max(1, deaths_n), 2),
+            'kd_ratio': round(kills_n / max(1, deaths_n), 2),
+            'kpr': round(kills_n / rp, 2),
+            'apr': round(assists_n / rp, 2),
+            'damage_dealt': damage_by_player[pid] if damage_available else None,
+            'adr': round(damage_by_player[pid] / rp, 1) if damage_available else None,
         }
         k_rounds = 0
         known = 0
@@ -893,7 +903,9 @@ def m1_report(match, archive=None, *, player=None, side=None, round_number=None)
                 'first_shot_speed_median': round(median(cs['speeds']), 1) if cs['speeds'] else None,
                 'hitgroups': dict(hg),
                 'head_hit_share': round(hs_hit_rate, 3) if hs_hit_rate is not None else None,
-                'headshot_kills': headshot_kills[pid] if kills_available else None,
+                'headshot_kills': headshot_kills[pid] if headshot_available else None,
+                'headshot_kill_pct': round(100.0 * headshot_kills[pid] / total_kills[pid], 1)
+                if headshot_available and total_kills[pid] else None,
                 'gun_assists': gun_assists[pid] if kills_available else None,
                 'utility_assists': util_assists[pid] if kills_available else None,
                 'sniper_kills': sniper_kills[pid] if kills_available else None,
