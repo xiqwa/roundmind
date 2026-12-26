@@ -329,25 +329,6 @@ def map_capabilities(include_all=False):
                         'validated_demos': sum(item['validated_demos'] for item in maps)}}
 
 
-@app.get('/')
-def index():
-    return FileResponse(Path(__file__).with_name('analysis.html'), media_type='text/html; charset=utf-8')
-
-
-@app.get('/assets/{name:path}')
-def asset(name: str):
-    if name == 'roundmind-icon.png':
-        return FileResponse(Path(__file__).with_name('assets') / name, media_type='image/png')
-    # The HTML viewer is mounted at /viewer/, so its relative "assets/..." requests
-    # arrive here as /assets/...; serve those from the viewer bundle when allowed.
-    relative = f'assets/{name}'
-    if viewer_bridge.ASSETS.fullmatch(relative):
-        path = viewer_bridge.ROOT / relative
-        if path.is_file():
-            return FileResponse(path)
-    raise HTTPException(404)
-
-
 @app.get('/api/maps')
 def maps(all: int = Query(0, ge=0, le=1)):
     """Competitive map pool by default; `all=1` also lists non-pool assets."""
@@ -488,31 +469,6 @@ def save_review(digest: str, kill_id: int, record: ReviewNote, request: Request)
     return record
 
 
-@app.get('/replay.js')
-def replay_script():
-    return FileResponse(Path(__file__).with_name('replay.js'), media_type='application/javascript; charset=utf-8')
-
-
-@app.get('/workspace.css')
-def workspace_styles():
-    return FileResponse(Path(__file__).with_name('workspace.css'), media_type='text/css; charset=utf-8')
-
-
-@app.get('/replay3d.mjs')
-def replay3d_script():
-    return FileResponse(Path(__file__).with_name('replay3d.mjs'), media_type='application/javascript; charset=utf-8')
-
-
-@app.get('/vendor/three/{name}')
-def three_module(name: str):
-    if name not in {'three.module.min.js', 'three.core.min.js', 'OrbitControls.js'}:
-        raise HTTPException(404)
-    path = Path(__file__).with_name('vendor') / 'three' / name
-    if not path.is_file():
-        raise HTTPException(404)
-    return FileResponse(path, media_type='application/javascript; charset=utf-8')
-
-
 @app.get('/api/analysis/{digest}/mesh')
 def collision_mesh(digest: str):
     match = load_match(digest)
@@ -520,26 +476,6 @@ def collision_mesh(digest: str):
     if asset is None:
         raise HTTPException(404, '本机没有此地图的碰撞网格')
     return FileResponse(asset.path, media_type='application/octet-stream')
-
-
-@app.get('/combat.js')
-def combat_script():
-    return FileResponse(Path(__file__).with_name('combat.js'), media_type='application/javascript; charset=utf-8')
-
-
-@app.get('/aim.js')
-def aim_script():
-    return FileResponse(Path(__file__).with_name('aim.js'), media_type='application/javascript; charset=utf-8')
-
-
-@app.get('/coordination.js')
-def coordination_script():
-    return FileResponse(Path(__file__).with_name('coordination.js'), media_type='application/javascript; charset=utf-8')
-
-
-@app.get('/agent.js')
-def agent_script():
-    return FileResponse(Path(__file__).with_name('agent.js'), media_type='application/javascript; charset=utf-8')
 
 
 @app.get('/api/maps/{map_name}/radar/{layer}')
@@ -1028,12 +964,6 @@ def timeline(digest: str, player: str | None = None, weapon: str | None = None,
         rnd['events'].sort(key=lambda e: (e['tick'], order[e['kind']], e['id']))
     return {'players': match['players'], 'rounds': list(rounds.values())}
 
-@app.get('/tactics')
-def tactics_page():
-    """Drop a demo here to get the per-round tactic timeline."""
-    return FileResponse(Path(__file__).with_name('tactics.html'), media_type='text/html; charset=utf-8')
-
-
 @app.get('/api/analysis/{digest}/player-awareness')
 def player_awareness_report(digest: str, player: str | None = Query(None, min_length=1)):
     """Per-player risk profile. Omit `player` to get every player at once."""
@@ -1151,52 +1081,3 @@ def version_info():
     """Build identity and source fingerprint, for tracing a leaked build."""
     from .build_info import info
     return info()
-
-
-@app.get('/awareness')
-def awareness_page():
-    """Focused awareness review: compressed radar viewer plus evidence panel."""
-    return FileResponse(Path(__file__).with_name('awareness.html'), media_type='text/html; charset=utf-8')
-
-
-def optional_page(name, media='text/html; charset=utf-8'):
-    """Serve an optional page, with a clear 404 while it is not built yet."""
-    path = Path(__file__).with_name(name)
-    if not path.is_file():
-        raise HTTPException(404, '该页面还没有生成')
-    return FileResponse(path, media_type=media)
-
-
-@app.get('/practice')
-def practice_page():
-    """Opt-in, browser-only practice timer assistant (read-only screen slice)."""
-    return optional_page('practice.html')
-
-
-@app.get('/practice.js')
-def practice_script():
-    return optional_page('practice.js', 'application/javascript; charset=utf-8')
-
-
-@app.get('/viewer/{asset:path}')
-def official_viewer_asset(asset: str):
-    if not viewer_bridge.ASSETS.fullmatch(asset):
-        raise HTTPException(404, '未找到地图资源')
-    path = viewer_bridge.ROOT / asset
-    if not path.is_file():
-        raise HTTPException(404, '本机缺少查看器资源')
-    return FileResponse(path)
-
-
-@app.get('/api/analysis/{digest}/viewer/{number}')
-def report_viewer_round(digest: str, number: int):
-    match = load_match(digest)
-    if match['map'] not in viewer_bridge.MAPS or not any(r['number']==number for r in match['rounds']):
-        raise HTTPException(404, '没有对应的地图或回合')
-    sample = viewer_bridge.SAMPLES.get(digest)
-    if sample and (viewer_bridge.ROOT / 'assets' / sample).is_file():
-        return FileResponse(viewer_bridge.ROOT / 'assets' / sample, media_type='application/json',headers={'Content-Encoding':'gzip'})
-    try:
-        return viewer_bridge.from_cache(CACHE,digest,number,match)
-    except (FileNotFoundError, KeyError, BadZipFile) as exc:
-        raise HTTPException(404,'该回合没有可读取的复盘缓存') from exc
