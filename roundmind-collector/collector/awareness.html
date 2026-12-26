@@ -1,0 +1,558 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/assets/roundmind-icon.png">
+<title>RoundMind · 意识回放</title>
+<style>
+  :root{
+    --bg:#07090d; --bg2:#0a0e14; --panel:#0e1218; --panel2:#131922; --line:#1c232e; --line2:#26303d;
+    --txt:#e8eef7; --dim:#8d9aab; --dimmer:#5d6a7a;
+    --accent:#5eead4; --accent2:#38bdf8; --t:#f5b95b; --ct:#56a8f5; --bad:#f2607a; --ok:#4ade80;
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; background:
+      radial-gradient(1200px 600px at 12% -10%, #0f2230 0%, transparent 60%),
+      radial-gradient(900px 500px at 100% 0%, #1a1230 0%, transparent 55%),
+      var(--bg);
+    color:var(--txt); font:13px/1.55 system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased; overflow:hidden;
+  }
+  .top{height:56px;display:flex;align-items:center;gap:14px;padding:0 18px;border-bottom:1px solid var(--line);background:rgba(8,11,16,.72);backdrop-filter:blur(14px)}
+  .mark{width:26px;height:26px;border-radius:8px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;color:#04121a;font-weight:800;font-size:13px}
+  .brand{font-weight:650;letter-spacing:.2px}
+  .brand span{color:var(--dimmer);font-weight:500;margin-left:8px}
+  .top .spacer{flex:1}
+  .chip{border:1px solid var(--line2);background:var(--panel);color:var(--dim);padding:5px 11px;border-radius:999px;font-size:12px;display:flex;align-items:center;gap:7px}
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--ok);box-shadow:0 0 10px var(--ok)}
+  .back{color:var(--dim);text-decoration:none;font-size:12px;border:1px solid var(--line2);padding:5px 11px;border-radius:8px}
+  .back:hover{color:var(--txt);border-color:#33405a}
+
+  .grid{display:grid;grid-template-columns:300px minmax(0,1fr) 340px;gap:14px;padding:14px;height:calc(100% - 56px)}
+  .col{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;min-height:0}
+  .col-head{padding:12px 14px 10px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px}
+  .col-head h2{margin:0;font-size:12px;font-weight:600;letter-spacing:.06em;color:var(--dim);text-transform:uppercase}
+  .col-head .n{margin-left:auto;font:11px/1 var(--mono);color:var(--dimmer)}
+
+  .kpi{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
+  .kpi div{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:8px 10px}
+  .kpi b{display:block;font:600 17px/1.1 var(--mono);color:var(--txt)}
+  .kpi i{font-style:normal;font-size:10.5px;color:var(--dimmer);letter-spacing:.04em}
+
+  .list{overflow:auto;flex:1;padding:6px}
+  .list::-webkit-scrollbar{width:8px}
+  .list::-webkit-scrollbar-thumb{background:#1b2430;border-radius:8px}
+  .m{display:grid;grid-template-columns:34px 1fr auto;gap:9px;align-items:center;padding:9px 10px;border-radius:10px;cursor:pointer;border:1px solid transparent}
+  .m:hover{background:var(--panel2)}
+  .m.on{background:linear-gradient(180deg,rgba(94,234,212,.10),rgba(94,234,212,.04));border-color:rgba(94,234,212,.35)}
+  .m .r{font:600 11px/1 var(--mono);color:var(--dimmer);text-align:center;background:#0b1017;border:1px solid var(--line);border-radius:7px;padding:6px 0}
+  .m.on .r{color:var(--accent);border-color:rgba(94,234,212,.4)}
+  .m .who{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .m .sub{font-size:11px;color:var(--dimmer);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tag{font:10px/1 var(--mono);padding:3px 6px;border-radius:5px;border:1px solid var(--line2);color:var(--dim);white-space:nowrap}
+  .tag.o{color:var(--bad);border-color:rgba(242,96,122,.35);background:rgba(242,96,122,.08)}
+  .tag.f{color:var(--accent2);border-color:rgba(56,189,248,.3);background:rgba(56,189,248,.08)}
+
+  .stage{position:relative}
+  .stage-head{display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid var(--line)}
+  .stage-head .ttl{font-weight:600;font-size:13px}
+  .stage-head .meta{font:11px/1 var(--mono);color:var(--dimmer);margin-left:auto}
+  .canvas-wrap{position:relative;flex:1;min-height:0;background:
+     radial-gradient(circle at 50% 40%, rgba(30,60,80,.25), transparent 65%), #05070a;
+     display:grid;place-items:center}
+  canvas{display:block;width:100%;height:100%}
+  .hud{position:absolute;top:12px;left:14px;font:11px/1.6 var(--mono);color:var(--dim);pointer-events:none}
+  .hud b{color:var(--txt);font-weight:600}
+  .legend{position:absolute;top:12px;right:14px;display:flex;gap:12px;font:11px/1.4 var(--mono);color:var(--dim);pointer-events:none}
+  .legend i{font-style:normal;display:inline-flex;align-items:center;gap:5px}
+  .sw{width:8px;height:8px;border-radius:50%;display:inline-block}
+
+  .controls{border-top:1px solid var(--line);padding:10px 14px 12px;display:flex;flex-direction:column;gap:9px;background:rgba(10,14,20,.6)}
+  .row{display:flex;align-items:center;gap:10px}
+  .btn{border:1px solid var(--line2);background:var(--panel2);color:var(--txt);padding:7px 12px;border-radius:9px;font-size:12px;cursor:pointer}
+  .btn:hover{border-color:#33405a}
+  .btn.primary{background:linear-gradient(135deg,var(--accent),#38bdf8);color:#05131b;border-color:transparent;font-weight:650}
+  .btn.icon{width:34px;padding:7px 0;text-align:center;font-family:var(--mono)}
+  input[type=range]{flex:1;-webkit-appearance:none;height:4px;border-radius:4px;background:#1b2430;outline:none}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px rgba(94,234,212,.15);cursor:pointer}
+  .clock{font:11px/1 var(--mono);color:var(--dim);min-width:104px;text-align:right}
+  .rounds{display:flex;gap:4px;overflow:auto;padding-bottom:2px}
+  .rounds::-webkit-scrollbar{height:6px}
+  .rnd{flex:0 0 auto;font:11px/1 var(--mono);padding:4px 8px;border-radius:6px;border:1px solid var(--line);color:var(--dimmer);cursor:pointer;background:#0a0f16}
+  .rnd.on{color:#04121a;background:var(--accent);border-color:transparent;font-weight:700}
+
+  .detail{overflow:auto}
+  .dsec{padding:13px 14px;border-bottom:1px solid var(--line)}
+  .dsec h3{margin:0 0 9px;font-size:11px;font-weight:600;letter-spacing:.08em;color:var(--dimmer);text-transform:uppercase}
+  .who{display:flex;align-items:center;gap:10px;margin-bottom:2px}
+  .av{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-weight:700;font-size:13px;color:#05131b}
+  .who .nm{font-size:15px;font-weight:650}
+  .who .sd{font:10.5px/1.4 var(--mono);color:var(--dimmer);letter-spacing:.06em}
+  .kv{display:grid;grid-template-columns:88px 1fr;gap:6px 10px;font-size:12px}
+  .kv dt{color:var(--dimmer)}
+  .kv dd{margin:0;color:var(--txt)}
+  .kv dd.mono{font-family:var(--mono);font-size:11.5px}
+  .pill{display:inline-block;font:10.5px/1 var(--mono);padding:3px 7px;border-radius:5px;margin-right:5px}
+  .pill.y{background:rgba(242,96,122,.12);color:var(--bad);border:1px solid rgba(242,96,122,.3)}
+  .pill.n{background:rgba(74,222,128,.10);color:var(--ok);border:1px solid rgba(74,222,128,.25)}
+  .pill.u{background:#151b24;color:var(--dim);border:1px solid var(--line)}
+  .hint{font-size:11.5px;color:var(--dimmer);line-height:1.6}
+  .open3d{display:flex;gap:8px;padding:13px 14px}
+  .open3d .btn{flex:1;text-align:center;text-decoration:none}
+  .empty{padding:36px 20px;text-align:center;color:var(--dimmer);font-size:12px}
+  .skel{height:12px;border-radius:6px;background:linear-gradient(90deg,#121822,#1a2230,#121822);background-size:200% 100%;animation:sh 1.2s infinite}
+  @keyframes sh{0%{background-position:0 0}100%{background-position:-200% 0}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="mark">R</div>
+  <div class="brand">RoundMind <span>意识回放</span></div>
+  <div class="spacer"></div>
+  <div class="chip"><span class="dot"></span><span id="mapname">加载中</span></div>
+  <div class="chip" id="patchchip">补丁 —</div>
+  <a class="back" id="to-tactics" href="/tactics">战术识别</a>
+  <a class="back" href="/">返回比赛中心</a>
+</header>
+
+<main class="grid">
+  <aside class="col">
+    <div class="col-head"><h2>意识时刻</h2><span class="n" id="mcount">—</span></div>
+    <div class="kpi">
+      <div><b id="k-rounds">—</b><i>回合</i></div>
+      <div><b id="k-deaths">—</b><i>首死</i></div>
+      <div><b id="k-trade">—</b><i>五秒补枪</i></div>
+      <div><b id="k-flash">—</b><i>受闪阵亡</i></div>
+    </div>
+    <div class="list" id="list"></div>
+  </aside>
+
+  <section class="col stage">
+    <div class="stage-head">
+      <div class="ttl" id="stageTitle">—</div>
+      <div class="meta" id="stageMeta"></div>
+    </div>
+    <div class="canvas-wrap">
+      <canvas id="cv"></canvas>
+      <div class="hud" id="hud"></div>
+      <div class="legend">
+        <i><span class="sw" style="background:var(--t)"></span>T</i>
+        <i><span class="sw" style="background:var(--ct)"></span>CT</i>
+        <i><span class="sw" style="background:#6b7787"></span>烟雾</i>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="rounds" id="rounds"></div>
+      <div class="row">
+        <button class="btn icon" id="play">▶</button>
+        <input type="range" id="seek" min="0" max="100" value="0">
+        <div class="clock" id="clock">—</div>
+        <button class="btn" id="speed">1×</button>
+      </div>
+    </div>
+  </section>
+
+  <aside class="col detail" id="detail">
+    <div class="empty">选择左侧的一个意识时刻</div>
+  </aside>
+</main>
+
+<script>
+(function(){
+  'use strict';
+  const q = new URLSearchParams(location.search);
+  const ID = q.get('match') || '';
+  const MAPKEY = {de_inferno:'inferno', de_mirage:'mirage', de_dust2:'dust2'};
+
+  let OV=null, CB=null, ROUND=null, EFF=null, IMG=null, focusPlayer=null;
+  let moments=[], cur=null, frames=[], tick=0, playing=false, speed=1, raf=0;
+  const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+  const $=(id)=>document.getElementById(id);
+
+  async function j(u){ const r=await fetch(u); if(!r.ok) throw new Error(u+' → '+r.status); return r.json(); }
+
+  function name(id){ const p=(OV&&OV.players||[]).find(x=>x.id===id); return p?p.name:id; }
+
+  // Weapon identifiers arrive raw (`mp9`, `usp_silencer`, sometimes `mp9_vip`).
+  // Show the gun's name; the labels come from the server when available.
+  const WEAPON_FALLBACK = {
+    ak47:'AK-47', aug:'AUG', awp:'AWP', bizon:'PP-Bizon', cz75a:'CZ75-Auto',
+    deagle:'Desert Eagle', elite:'Dual Berettas', famas:'FAMAS', fiveseven:'Five-SeveN',
+    g3sg1:'G3SG1', galilar:'Galil AR', glock:'Glock-18', hkp2000:'P2000',
+    m4a1:'M4A4', m4a1_silencer:'M4A1-S', mac10:'MAC-10', mag7:'MAG-7', mp5sd:'MP5-SD',
+    mp7:'MP7', mp9:'MP9', negev:'Negev', nova:'Nova', p250:'P250', p90:'P90',
+    revolver:'R8 Revolver', sawedoff:'Sawed-Off', scar20:'SCAR-20', sg556:'SG 553',
+    ssg08:'SSG 08', tec9:'Tec-9', ump45:'UMP-45', usp_silencer:'USP-S', xm1014:'XM1014',
+    taser:'Zeus x27', molotov:'Molotov', incgrenade:'Incendiary', inferno:'Molotov',
+    smokegrenade:'Smoke Grenade', flashbang:'Flashbang', hegrenade:'HE Grenade',
+    decoy:'Decoy', c4:'C4', knife:'Knife', unknown:'未知武器'
+  };
+  function weaponLabel(raw){
+    if (!raw) return '未知武器';
+    const mapped = (OV && OV.weapon_labels && OV.weapon_labels[raw]) || WEAPON_FALLBACK[raw];
+    if (mapped) return mapped;
+    const cleaned = String(raw).toLowerCase().replace(/^weapon_/, '').replace(/_vip$/, '');
+    return WEAPON_FALLBACK[cleaned] || cleaned.replace(/_/g, ' ');
+  }
+  function sideOf(id,t){ return id; }
+
+  boot();
+  async function boot(){
+    if(!/^[a-f0-9]{64}$/.test(ID)){ $('detail').innerHTML='<div class="empty">URL 缺少 match 参数</div>'; return; }
+    try{
+      const [ov,cb]=await Promise.all([j(`/api/analysis/${ID}/overview`), j(`/api/analysis/${ID}/combat`)]);
+      OV=ov; CB=cb;
+      $('mapname').textContent = ov.map;
+      $('patchchip').textContent = '补丁 ' + (ov.patch || '—');
+      const tacticsLink = $('to-tactics');
+      if (tacticsLink) tacticsLink.href = '/tactics?match=' + encodeURIComponent(ID);
+      moments = (cb.evidence||[]).filter(e=>e.kill && e.kill.enemy).sort((a,b)=>
+        (a.kill.round-b.kill.round)||(a.kill.tick-b.kill.tick));
+      renderKPI(); renderList(); renderRounds();
+      // A deep link may point at any tick, including one with no kill event, so
+      // honour round/tick/steamid before falling back to the first moment.
+      const wantRound = Number(q.get('round'));
+      const wantTick = Number(q.get('tick'));
+      if (Number.isFinite(wantTick) && q.get('tick') !== null || (wantRound > 0)) {
+        await focusPoint(wantRound, wantTick, q.get('steamid'));
+      } else if(moments.length) select(0);
+      else $('detail').innerHTML='<div class="empty">这场录像没有可用的击杀证据</div>';
+    }catch(err){
+      $('detail').innerHTML='<div class="empty">加载失败：'+String(err.message||err)+'</div>';
+    }
+  }
+
+  function renderKPI(){
+    const rounds=(OV.rounds||[]).length;
+    const opening=moments.filter(m=>m.opening).length;
+    const observable=moments.filter(m=>m.trade_observable).length;
+    const traded=moments.filter(m=>m.trade).length;
+    const flashed=moments.filter(m=>m.flash).length;
+    $('k-rounds').textContent=rounds;
+    $('k-deaths').textContent=opening;
+    $('k-trade').textContent=observable? Math.round(100*traded/observable)+'%' : '—';
+    $('k-flash').textContent=flashed;
+    $('mcount').textContent=moments.length+' 条';
+  }
+
+  function renderList(){
+    const root=$('list'); root.replaceChildren();
+    moments.forEach((m,i)=>{
+      const k=m.kill;
+      const el=document.createElement('div');
+      el.className='m'; el.dataset.i=i;
+      const tags=[];
+      if(m.opening) tags.push('<span class="tag o">首死</span>');
+      if(m.flash) tags.push('<span class="tag f">受闪</span>');
+      el.innerHTML=`<div class="r">${k.round}</div>
+        <div><div class="who">${esc(name(k.victim_id))}</div>
+        <div class="sub">被 ${esc(name(k.actor_id))} · ${esc(weaponLabel(k.weapon))}${k.headshot?' · 爆头':''}</div></div>
+        <div class="tags">${tags.join('')}</div>`;
+      el.onclick=()=>select(i);
+      root.appendChild(el);
+    });
+  }
+
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+  function renderRounds(){
+    const root=$('rounds'); root.replaceChildren();
+    (OV.rounds||[]).forEach(r=>{
+      const b=document.createElement('button');
+      b.className='rnd'; b.textContent=r.number; b.dataset.n=r.number;
+      b.onclick=()=>{ loadRound(r.number).then(()=>{ tick=(ROUND.live_tick||0); draw(); syncClock(); }); };
+      root.appendChild(b);
+    });
+  }
+
+  async function loadRound(n){
+    if(ROUND && ROUND.round===n) return;
+    ROUND=null;
+    const [rp,ef]=await Promise.all([
+      j(`/api/analysis/${ID}/replay/${n}`),
+      j(`/api/analysis/${ID}/effects/${n}`).catch(()=>({effects:[]}))
+    ]);
+    ROUND=rp; EFF=ef; frames=rp.frames||[];
+    // The replay payload names the round `round`; keep `number` in sync so the
+    // detail panel and deep links read the same field as the overview.
+    if(ROUND && ROUND.number==null && ROUND.round!=null) ROUND.number=ROUND.round;
+    document.querySelectorAll('.rnd').forEach(b=>b.classList.toggle('on', Number(b.dataset.n)===n));
+  }
+
+  async function select(i){
+    document.querySelectorAll('.m').forEach((el,j)=>el.classList.toggle('on', j===i));
+    cur=moments[i]; const k=cur.kill;
+    $('stageTitle').textContent = `第 ${k.round} 回合 · ${name(k.actor_id)} 击杀 ${name(k.victim_id)}`;
+    await loadRound(k.round);
+    tick = cur.review_tick || k.tick;
+    await ensureRadar();
+    draw(); syncClock(); renderDetail(); syncSeek();
+  }
+
+  function clampTick(value, round){
+    const lo = round ? (round.live_tick || 0) : 0;
+    const hi = round ? (round.end_tick || lo) : Number.MAX_SAFE_INTEGER;
+    const t = Math.round(Number(value));
+    if (!Number.isFinite(t)) return lo;
+    return Math.min(hi, Math.max(lo, t));
+  }
+
+  function roundForTick(value){
+    const rounds = (OV && OV.rounds) || [];
+    return rounds.find(r => r.live_tick <= value && value <= r.end_tick) || null;
+  }
+
+  // Open the viewer at an arbitrary tick, with or without a recorded kill.
+  async function focusPoint(roundNumber, targetTick, steamid){
+    const rounds = (OV && OV.rounds) || [];
+    let round = rounds.find(r => r.number === roundNumber) || null;
+    if (!round && Number.isFinite(targetTick)) round = roundForTick(targetTick);
+    if (!round) round = rounds[0];
+    if (!round){ $('detail').innerHTML = '<div class="empty">这场录像没有可用的回合</div>'; return; }
+    focusPlayer = steamid || null;
+    await loadRound(round.number);
+    tick = clampTick(targetTick, ROUND || round);
+    const idx = moments.findIndex(m => m.kill.round === round.number && Math.abs(m.kill.tick - tick) <= 8);
+    cur = idx >= 0 ? moments[idx] : null;
+    document.querySelectorAll('.m').forEach((el, j) => el.classList.toggle('on', j === idx));
+    $('stageTitle').textContent = `第 ${round.number} 回合 · tick ${Math.round(tick)}`;
+    await ensureRadar();
+    draw(); syncClock(); renderDetail(); syncSeek();
+  }
+
+  function viewerHref(roundNumber, atTick, steamid){
+    const key = MAPKEY[OV.map];
+    if (!key || !OV.viewer_available) return null;
+    const t = clampTick(atTick, ROUND || roundForTick(atTick));
+    return `/viewer/Inferno.html?official=1&map=${key}&analysis=1&match=${ID}`
+      + `&round=${roundNumber}&tick=${t}&view=pov` + (steamid ? `&steamid=${steamid}` : '');
+  }
+
+  function ensureRadar(){
+    if(IMG) return Promise.resolve();
+    const layer=(OV.radar&&OV.radar.layers||[])[0];
+    if(!layer) return Promise.resolve();
+    return new Promise(res=>{
+      const img=new Image();
+      img.onload=()=>{ IMG=img; res(); };
+      img.onerror=()=>{ IMG=null; res(); };
+      img.src=layer.url;
+    });
+  }
+
+  function frameAt(t){
+    if(!frames.length) return null;
+    let lo=0, hi=frames.length-1, best=frames[0];
+    while(lo<=hi){
+      const mid=(lo+hi)>>1;
+      if(frames[mid][0]<=t){ best=frames[mid]; lo=mid+1; } else hi=mid-1;
+    }
+    return best;
+  }
+
+  function cx(worldX){ return ox + ((worldX - OV.radar.pos_x)/OV.radar.scale)*k; }
+  function cy(worldY){ return oy + ((OV.radar.pos_y - worldY)/OV.radar.scale)*k; }
+  let ox=0, oy=0, k=1;
+
+  function draw(){
+    const dpr=Math.min(window.devicePixelRatio||1,2);
+    const w=cv.clientWidth, h=cv.clientHeight;
+    if(cv.width!==w*dpr||cv.height!==h*dpr){ cv.width=w*dpr; cv.height=h*dpr; }
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.clearRect(0,0,w,h);
+
+    if(IMG && OV.radar){
+      k=Math.min(w/IMG.naturalWidth, h/IMG.naturalHeight);
+      ox=(w-IMG.naturalWidth*k)/2; oy=(h-IMG.naturalHeight*k)/2;
+      ctx.globalAlpha=.92; ctx.drawImage(IMG,ox,oy,IMG.naturalWidth*k,IMG.naturalHeight*k); ctx.globalAlpha=1;
+    }
+
+    const f=frameAt(tick);
+    if(!f||!OV.radar) return;
+    const rows=f[1];
+
+    // 烟雾
+    const t=Math.max(ROUND?ROUND.live_tick:0, tick);
+    for(const e of (EFF&&EFF.effects)||[]){
+      if(e.type!=='smokegrenade'||e.action!=='detonate'||!e.position) continue;
+      const end=e.end_tick||Infinity;
+      if(!(e.tick<=tick&&tick<=end)) continue;
+      const r=144/OV.radar.scale*k;
+      ctx.beginPath(); ctx.arc(cx(e.position[0]),cy(e.position[1]),r,0,Math.PI*2);
+      ctx.fillStyle='rgba(120,132,148,.30)'; ctx.fill();
+      ctx.strokeStyle='rgba(160,175,195,.45)'; ctx.lineWidth=1; ctx.stroke();
+    }
+
+    // 受闪
+    for(const e of (EFF&&EFF.effects)||[]){
+      if(e.type!=='flashbang'||e.action!=='blind'||!e.position) continue;
+      const end=e.end_tick||Infinity;
+      if(!(e.tick<=tick&&tick<=end)) continue;
+      ctx.beginPath(); ctx.arc(cx(e.position[0]),cy(e.position[1]),9,0,Math.PI*2);
+      ctx.strokeStyle='rgba(56,189,248,.85)'; ctx.lineWidth=2; ctx.stroke();
+    }
+
+    // 玩家
+    for(const r of rows){
+      const id=r[0], side=r[1], alive=r[2], x=r[3], y=r[4], yaw=r[6]||0;
+      if(!Number.isFinite(x)||!Number.isFinite(y)) continue;
+      const px=cx(x), py=cy(y);
+      const isV=cur&&id===cur.kill.victim_id, isA=cur&&id===cur.kill.actor_id;
+      ctx.globalAlpha=alive?1:.28;
+      ctx.beginPath(); ctx.arc(px,py,isV||isA?6.5:5,0,Math.PI*2);
+      ctx.fillStyle=side==='T'?'#f5b95b':'#56a8f5'; ctx.fill();
+      if(isV||isA){ ctx.lineWidth=2; ctx.strokeStyle=isV?'#f2607a':'#fff'; ctx.stroke(); }
+      const rad=(yaw||0)*Math.PI/180;
+      ctx.beginPath(); ctx.moveTo(px,py);
+      ctx.lineTo(px+Math.sin(rad)*13, py-Math.cos(rad)*13);
+      ctx.strokeStyle=side==='T'?'rgba(245,185,91,.85)':'rgba(86,168,245,.85)';
+      ctx.lineWidth=1.6; ctx.stroke();
+      ctx.globalAlpha=1;
+    }
+
+    // 击杀点
+    if(cur&&cur.kill.victim_position){
+      const px=cx(cur.kill.victim_position[0]), py=cy(cur.kill.victim_position[1]);
+      ctx.strokeStyle='#f2607a'; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.moveTo(px-7,py-7); ctx.lineTo(px+7,py+7);
+      ctx.moveTo(px+7,py-7); ctx.lineTo(px-7,py+7); ctx.stroke();
+    }
+
+    $('hud').innerHTML=`<b>tick ${Math.round(tick)}</b> · ${((tick-(ROUND.live_tick||0))/64).toFixed(1)}s<br>${ROUND?('第 '+ROUND.round+' 回合'):''}`;
+  }
+
+  function syncClock(){
+    if(!ROUND) return;
+    const t=Math.round(tick);
+    const sec=((tick-(ROUND.live_tick||0))/64);
+    $('clock').textContent=`${fmt(sec)} · ${t}`;
+  }
+  function fmt(s){ const m=Math.floor(s/60), ss=Math.floor(s%60); return (m>0?m+':':'')+String(ss).padStart(2,'0'); }
+
+  function syncSeek(){
+    const s=$('seek');
+    if(!ROUND) return;
+    s.min=ROUND.live_tick||0; s.max=ROUND.end_tick||ROUND.live_tick||1; s.value=tick;
+  }
+
+  function renderDetail(){
+    const rows=frameAt(tick)?frameAt(tick)[1]:[];
+    const smoke=(EFF&&EFF.effects||[]).filter(e=>e.type==='smokegrenade'&&e.action==='detonate'&&e.position
+      &&e.tick<=tick&&tick<(e.end_tick||Infinity)).length;
+    const round = ROUND || roundForTick(tick);
+    const focusId = (cur && cur.kill.victim_id) || focusPlayer || null;
+    const focusRow = focusId ? rows.find(r=>r[0]===focusId) : null;
+    const blindCount=(EFF&&EFF.effects||[]).filter(e=>e.type==='flashbang'&&e.action==='blind'
+      &&e.tick<=tick&&tick<(e.end_tick||Infinity)).length;
+    const threeD = round ? viewerHref(round.number, tick, focusId) : null;
+
+    // Without a recorded kill at this tick we still show the recordable facts.
+    if(!cur){
+      const who = focusId ? name(focusId) : '未指定选手';
+      $('detail').innerHTML=`
+        <div class="dsec">
+          <h3>当前时刻</h3>
+          <dl class="kv">
+            <dt>回合</dt><dd class="mono">${round ? round.number : '—'}</dd>
+            <dt>tick</dt><dd class="mono">${Math.round(tick)}</dd>
+            <dt>回放时间</dt><dd class="mono">${round ? (((tick-round.live_tick)/64).toFixed(1)+' 秒') : '—'}</dd>
+            <dt>关注选手</dt><dd>${esc(who)}${focusRow ? (focusRow[2] ? '<span class="pill n">存活</span>' : '<span class="pill u">已阵亡</span>') : ''}</dd>
+          </dl>
+        </div>
+        <div class="dsec">
+          <h3>这一刻的记录</h3>
+          <dl class="kv">
+            <dt>生效烟雾</dt><dd>${smoke?smoke+' 颗':'无'}</dd>
+            <dt>受闪记录</dt><dd>${blindCount?blindCount+' 条生效中':'无'}</dd>
+            <dt>击杀证据</dt><dd>${moments.length?'这一 tick 附近没有击杀，可在左侧选一个时刻':'这场没有击杀证据'}</dd>
+          </dl>
+        </div>
+        <div class="dsec">
+          <h3>说明</h3>
+          <p class="hint">这个位置是从别的页面按 tick 直接跳进来的。烟雾半径与受闪区间都是录像记录，不代表选手当时一定看不见。</p>
+        </div>
+        <div class="open3d">
+          ${threeD ? `<a class="btn primary" id="open3d" target="_blank" rel="noopener" href="${threeD}">在 3D 查看器中打开这一刻</a>`
+                   : '<span class="pill u">本机没有这张地图的 3D 资源</span>'}
+        </div>`;
+      return;
+    }
+
+    const k=cur.kill;
+    const victimAlive=(rows.find(r=>r[0]===k.victim_id)||[])[2];
+    const dist=cur.position&&cur.position.distance;
+    const trade=cur.trade;
+    const sideColor=k.victim_side==='T'?'var(--t)':'var(--ct)';
+
+    $('detail').innerHTML=`
+      <div class="dsec">
+        <h3>视角</h3>
+        <div class="who">
+          <div class="av" style="background:${sideColor}">${esc(name(k.victim_id)).slice(0,1)}</div>
+          <div><div class="nm">${esc(name(k.victim_id))}</div>
+            <div class="sd">${k.victim_side} · 被 ${esc(name(k.actor_id))} 击杀</div></div>
+        </div>
+      </div>
+      <div class="dsec">
+        <h3>当时能看到什么</h3>
+        <dl class="kv">
+          <dt>最近队友</dt><dd class="mono">${dist!=null?Math.round(dist)+' 单位':'没有采样'}</dd>
+          <dt>生效烟雾</dt><dd>${smoke?smoke+' 颗遮挡视野':'无'}</dd>
+          <dt>受闪</dt><dd>${blindCount?'<span class="pill y">正在受闪</span>':(cur.flash?'<span class="pill y">'+(Number(cur.flash.blind_seconds)||0).toFixed(1)+' 秒</span>':'<span class="pill n">未受闪</span>')}</dd>
+          <dt>存活帧</dt><dd>${victimAlive===false?'<span class="pill u">已阵亡</span>':(victimAlive?'<span class="pill n">存活</span>':'无采样')}</dd>
+        </dl>
+      </div>
+      <div class="dsec">
+        <h3>对阵信息</h3>
+        <dl class="kv">
+          <dt>武器</dt><dd class="mono">${esc(weaponLabel(k.weapon))}${k.headshot?' · 爆头':''}</dd>
+          <dt>是否首死</dt><dd>${cur.opening?'是':'否'}</dd>
+          <dt>补枪</dt><dd>${trade?('已补 · '+((trade.tick-k.tick)/64).toFixed(1)+' 秒 · '+esc(name(trade.actor_id))):(cur.trade_observable?'<span class="pill u">五秒内无补枪</span>':'无记录')}</dd>
+          <dt>击杀 tick</dt><dd class="mono">${k.tick}</dd>
+        </dl>
+      </div>
+      <div class="dsec">
+        <h3>说明</h3>
+        <p class="hint">这里只展示录像可核对的公开信息：本人与队友的位置、可见烟体、受闪记录。没有队内语音，也没有对手的全部视野，因此不推断选手的真实想法。烟雾按落点半径 144 单位估算，实际遮挡以录像为准。</p>
+      </div>
+      <div class="open3d">
+        ${threeD ? `<a class="btn primary" id="open3d" target="_blank" rel="noopener" href="${threeD}">在 3D 查看器中打开这一刻</a>`
+                 : '<span class="pill u">本机没有这张地图的 3D 资源</span>'}
+      </div>`;
+  }
+
+  // ---- controls ----
+  $('play').onclick=()=>{
+    playing=!playing; $('play').textContent=playing?'❚❚':'▶';
+    if(playing) loop(); else cancelAnimationFrame(raf);
+  };
+  $('speed').onclick=()=>{ speed = speed===1?2:(speed===2?4:1); $('speed').textContent=speed+'×'; };
+  $('seek').oninput=(e)=>{ tick=Number(e.target.value); draw(); syncClock(); };
+
+  let last=0;
+  function loop(ts){
+    if(!playing) return;
+    if(!last) last=ts||performance.now();
+    const dt=((ts||performance.now())-last)/1000; last=ts||performance.now();
+    if(ROUND){
+      tick += dt*64*speed;
+      if(tick>=(ROUND.end_tick||0)) { tick=ROUND.end_tick; playing=false; $('play').textContent='▶'; }
+      $('seek').value=tick; draw(); syncClock();
+    }
+    raf=requestAnimationFrame(loop);
+  }
+
+  new ResizeObserver(()=>{ if(ROUND) draw(); }).observe(cv);
+  window.addEventListener('keydown',(e)=>{
+    if(e.code==='Space'){ e.preventDefault(); $('play').click(); }
+    if(e.code==='ArrowLeft'){ tick=Math.max(ROUND?ROUND.live_tick:0, tick-64); draw(); syncClock(); $('seek').value=tick; }
+    if(e.code==='ArrowRight'){ tick=Math.min(ROUND?ROUND.end_tick:tick+64, tick+64); draw(); syncClock(); $('seek').value=tick; }
+  });
+})();
+</script>
+</body>
+</html>

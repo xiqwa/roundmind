@@ -5,6 +5,7 @@ import os
 import sqlite3
 from pathlib import Path
 from urllib.parse import quote
+from zipfile import ZipFile
 
 import pytest
 from fastapi.testclient import TestClient
@@ -66,6 +67,18 @@ def test_projectile_link_uses_lifetime_and_leaves_ambiguous_launches_unlinked():
     assert events[2]['projectile_link'] == 'entity'
 
 
+def test_personal_baseline_excludes_current_and_other_maps_and_pools_counts(monkeypatch):
+    digests = [char * 64 for char in 'abcd']
+    samples = dict(zip(digests, [('de_inferno', 10), ('de_inferno', 1),
+                                 ('de_inferno', 3), ('de_mirage', 9)]))
+    monkeypatch.setattr(analysis_web, 'load_match', lambda digest: dict(zip(('map', 'size'), samples[digest])))
+    monkeypatch.setattr(analysis_web, 'imported_name', lambda digest: digest)
+    monkeypatch.setattr(analysis_web, 'summarize', lambda m, *args: [
+        dict(rounds=m['size'], hp=100, kills=m['size'], deaths=1, headshots=1)])
+    result = analysis_web.player_history('7' * 17, digests + [digests[1]], digests[0])
+    assert result['personal_baseline'] == dict(matches=2, rounds=4, adr=50, kd=2, hs_pct=50)
+
+
 def test_review_notes_survive_client_restart(monkeypatch, tmp_path):
     monkeypatch.setattr(analysis_web, 'CACHE', tmp_path / 'analysis')
     path = f"/api/analysis/{'a' * 64}/review/12"
@@ -75,6 +88,7 @@ def test_review_notes_survive_client_restart(monkeypatch, tmp_path):
     with TestClient(analysis_web.app, base_url='http://localhost') as client:
         assert client.get(path).json() is None
         assert client.put(path, json=record).json() == record
+        assert client.put(path.replace('/12', '/13'), json=record).status_code == 404
         assert client.put(path, json={**record, 'stage': 'invalid'}).status_code == 422
     with TestClient(analysis_web.app, base_url='http://localhost') as client:
         assert client.get(path).json() == record
@@ -82,11 +96,34 @@ def test_review_notes_survive_client_restart(monkeypatch, tmp_path):
         assert client.get(path.rsplit('/', 1)[0]).json() == [{'kill': kill, **record}]
 
 
+def test_role_baseline_uses_only_reviewed_other_players_on_same_side_and_map(monkeypatch, tmp_path):
+    monkeypatch.setattr(analysis_web, 'CACHE', tmp_path / 'analysis')
+    a, b, c = (letter * 64 for letter in 'abc')
+    roster = {'me': 'T', 'other': 'T', 'third': 'CT'}
+    monkeypatch.setattr(analysis_web, 'load_match', lambda key: {
+        'map': 'mirage' if key == c else 'inferno', 'rounds': [{'players': roster}]})
+    monkeypatch.setattr(analysis_web, 'summarize', lambda match, weapon, side: [
+        dict(id=pid, hp=120, rounds=2, headshots=1, kills=2, deaths=1) for pid in roster])
+    with TestClient(analysis_web.app, base_url='http://localhost') as client:
+        for key, pid in [(a, 'me'), (a, 'other'), (b, 'me'), (b, 'other'), (c, 'other')]:
+            assert client.put(f'/api/analysis/{key}/roles/{pid}', json={'role': 'awp', 'side': 'T'}).is_success
+        url = f'/api/analysis/{a}/role-baseline'
+        params = {'player': 'me', 'side': 'T', 'match_id': [a, b, b, c]}
+        assert client.get(url, params=params).json() == dict(role='awp', source='manual', samples=1,
+            players=1, matches=1, rounds=2, kd=2, adr=60, hs_pct=50)
+        assert client.put(f'/api/analysis/{b}/roles/third', json={'role': 'awp', 'side': 'T'}).status_code == 404
+        assert client.put(f'/api/analysis/{a}/roles/me', json={'role': None, 'side': 'T'}).is_success
+        assert client.get(url, params=params).json()['role'] is None
+
+
 def test_legacy_cache_still_opens_without_implying_zero_utility(monkeypatch, tmp_path):
     monkeypatch.setattr(analysis_web, 'CACHE', tmp_path)
     digest = 'a' * 64
     with gzip.open(tmp_path / f'v1-{digest}.json.gz', 'wt', encoding='utf-8') as stream:
-        json.dump(dict(schema_version=1, map='de_inferno', players=[], rounds=[], kills=[], damage=[], shots=[]),
+        json.dump(dict(schema_version=1, map='de_inferno', players=[],
+                       rounds=[dict(number=1, live_tick=100, end_tick=150, players={}, opening_kill=1)],
+                       kills=[dict(id=1, round=1, tick=123, weapon='ak47', actor_id='a', victim_id='b',
+                                  side='T', victim_side='CT', enemy=True)], damage=[], shots=[]),
                   stream)
     with TestClient(analysis_web.app, base_url='http://localhost') as client:
         base = f'/api/analysis/{digest}'
@@ -96,6 +133,26 @@ def test_legacy_cache_still_opens_without_implying_zero_utility(monkeypatch, tmp
         assert client.get(f'{base}/replay/1').status_code == 404
         assert client.get(f'{base}/utility').json() == {'available': False, 'trajectory_status': None, 'stats': []}
         assert client.get(f'{base}/utility/trajectories/1').status_code == 404
+        payload = {'round': 1, 'frames': [[123, []]]}
+        with ZipFile(tmp_path / f'replay-v1-{digest}.zip', 'w') as archive:
+            archive.writestr('1.json.gz', gzip.compress(json.dumps(payload).encode()))
+        assert client.get(f'{base}/overview').json()['replay_rounds'] == [1]
+        event, = client.get(f'{base}/timeline', params={'focus': 'key'}).json()['rounds'][0]['events']
+        frame, = client.get(f'{base}/replay/{event["round"]}').json()['frames']
+        assert event['opening'] and frame[0] == event['tick'] == 123
+
+
+def test_new_analysis_cannot_reuse_old_frames_after_failed_sampling(monkeypatch, tmp_path):
+    monkeypatch.setattr(analysis_web, 'CACHE', tmp_path)
+    digest = 'b' * 64
+    old = analysis_web.replay_path(tmp_path, digest)
+    old.write_bytes(b'previous generation')
+    (tmp_path / f'replay-v1-{digest}.zip').touch()
+    monkeypatch.setattr(analysis_web, 'parse_demo', lambda path: {'parser_version': 'test'})
+    monkeypatch.setattr(analysis_web, 'build_replay', lambda *args: None)
+    match, cached = analysis_web.analyze(tmp_path / 'example.dem', digest)
+    assert not cached and analysis_web.load_match(digest) == match
+    assert not analysis_web.readable_replay_path(tmp_path, digest).exists()
 
 
 @pytest.mark.parametrize('payload', [b'not a demo', b'PBDEMS2\0', b'PBDEMS2\0' + b'\xff' * 20])
@@ -106,6 +163,33 @@ def test_upload_rejects_invalid_demo_without_cache(monkeypatch, tmp_path, payloa
                                headers={'Content-Type': 'application/octet-stream'})
         assert response.status_code == 422
     assert list(tmp_path.iterdir()) == []
+
+
+def test_content_type_parameters_reach_the_parser_instead_of_415(monkeypatch, tmp_path):
+    monkeypatch.setattr(analysis_web, 'CACHE', tmp_path)
+    with TestClient(analysis_web.app, base_url='http://localhost') as client:
+        assert client.post('/api/analysis', content=b'nope',
+                           headers={'Content-Type': 'text/plain'}).status_code == 415
+        # Same media type with parameters must pass the guard and be parsed (and fail as a demo).
+        assert client.post('/api/analysis', content=b'nope',
+                           headers={'Content-Type': 'application/octet-stream; charset=binary'}
+                           ).status_code == 422
+        digest = 'd' * 64
+        assert client.put(f'/api/analysis/{digest}/roles/76561198265366770',
+                          headers={'Content-Type': 'application/json; charset=utf-8'},
+                          json={'side': 'T', 'role': None}).status_code == 404
+
+
+def test_upload_filename_can_be_corrected(monkeypatch, tmp_path):
+    monkeypatch.setattr(analysis_web, 'CACHE', tmp_path)
+    key = 'c' * 64
+    analysis_web.remember_filename(key, quote('第一次.dem'))
+    assert analysis_web.imported_name(key) == '第一次.dem'
+    # Re-importing the same bytes under another name must win, and keep no path parts.
+    analysis_web.remember_filename(key, quote('..\\..\\第二次.dem'))
+    assert analysis_web.imported_name(key) == '第二次.dem'
+    analysis_web.remember_filename(key, quote('not-a-demo.txt'))
+    assert analysis_web.imported_name(key) == '第二次.dem'
 
 
 @pytest.mark.skipif(not MIRAGE.is_file(), reason='local Mirage demo unavailable')
@@ -144,7 +228,8 @@ def test_real_mirage_upload_and_cache(monkeypatch, tmp_path):
         base = f'/api/analysis/{result["id"]}'
         quality = client.get(f'{base}/quality').json()
         assert quality['parser_status'] == 'current'
-        assert quality['schema_version'] == 4 and quality['objective_and_economy_available']
+        assert quality['schema_version'] == 5 and quality['objective_and_economy_available']
+        assert quality['footstep_events'] > 0
         assert quality['replay_rounds'] == list(range(1, 10))
         assert quality['fields']['kills.assister_id']['total'] == 62
         match = client.get(f'{base}/events').json()
@@ -160,6 +245,15 @@ def test_real_mirage_upload_and_cache(monkeypatch, tmp_path):
         assert match['purchases'] and all(isinstance(event['actor_id'], str) for event in match['purchases'])
         objectives = client.get(f'{base}/timeline', params={'focus': 'c4'}).json()['rounds']
         assert sum(len(rnd['events']) for rnd in objectives) == len(match['c4'])
+        key_rounds = client.get(f'{base}/timeline', params={'focus': 'key'}).json()['rounds']
+        for rnd in key_rounds:
+            expected = {(e['tick'], e['id'], 'c4') for e in match['c4']
+                        if e['round'] == rnd['number'] and e['action'] in
+                        ('bomb_planted', 'bomb_defused', 'bomb_exploded')}
+            expected.update((e['tick'], e['id'], 'kills') for e in match['kills']
+                            if e['round'] == rnd['number'] and e['id'] == rnd['opening_kill'])
+            assert [(e['tick'], e['id'], e['kind']) for e in rnd['events']] == sorted(
+                expected, key=lambda item: (item[0], item[2] == 'c4', item[1]))
         history = client.get('/api/player-history', params=[
             ('player', '76561198265366770'), ('match_id', result['id']), ('match_id', result['id'])
         ]).json()
@@ -172,7 +266,8 @@ def test_real_mirage_upload_and_cache(monkeypatch, tmp_path):
         timeline = client.get(f'{base}/timeline', params={'round_number': 1}).json()['rounds']
         assert len(timeline) == 1
         events = timeline[0]['events']
-        assert {e['kind'] for e in events} == {'shots', 'damage', 'kills', 'utility'}
+        assert {'shots', 'damage', 'kills', 'utility'} <= {e['kind'] for e in events}
+        assert [e for e in events if e['kind'] == 'c4'] == objectives[0]['events']
         assert [e['tick'] for e in events] == sorted(e['tick'] for e in events)
         opening = next(e for e in events if e['opening'])
         exact_tick = client.get(f'{base}/timeline', params={'round_number': 1,
@@ -299,7 +394,37 @@ def test_real_inferno_rounds_and_metrics(monkeypatch, tmp_path):
     with TestClient(analysis_web.app, base_url='http://localhost') as client:
         overview = client.get(f'{base}/overview').json()
         assert overview['replay_rounds'] == [rnd['number'] for rnd in match['rounds']]
-        assert len(match['rounds']) == 23 and match['schema_version'] == 4
+        assert len(match['rounds']) == 23 and match['schema_version'] == 5
+        aim = client.get(f'{base}/aim', params={'shot_speed': '100_plus', 'shot_limit': 5}).json()
+        assert aim['first_shots'] and len(aim['first_shots']) <= 5
+        assert all(row['shot']['speed'] >= 100 for row in aim['first_shots'])
+        response = client.get(f'{base}/combat', params={'context': 'true'})
+        assert response.status_code == 200, response.text
+        combat = response.json()
+        assert (combat['trade_seconds'], combat['tick_rate']) == (5, 64)
+        openings = {item['kill']['round']: item for item in combat['evidence'] if item['opening_death_in_scope']}
+        expected_openings = {rnd['number']: rnd['opening_kill'] for rnd in match['rounds']
+                             if rnd['opening_kill'] is not None}
+        assert expected_openings
+        assert {number: item['kill']['id'] for number, item in openings.items()} == expected_openings
+        raw_kills = {event['id']: event for event in match['kills']}
+        rounds = {rnd['number']: rnd for rnd in match['rounds']}
+        for number, item in openings.items():
+            rnd = rounds[number]
+            death = raw_kills[expected_openings[number]]
+            assert item['kill']['tick'] == death['tick']
+            assert item['review_tick'] == max(rnd['live_tick'], death['tick'] - 320)
+            known = bool(death['actor_id'] and death['victim_id'])
+            assert item['trade_observable'] is (known and rnd['end_tick'] - death['tick'] >= 320)
+            candidates = [event for event in match['kills'] if known and event['enemy'] and
+                          event['round'] == number and 0 < event['tick'] - death['tick'] <= 320 and
+                          event['victim_id'] == death['actor_id'] and event['side'] == death['victim_side'] and
+                          event['actor_id'] and event['actor_id'] != death['victim_id']]
+            expected_trade = min(candidates, key=lambda event: (event['tick'], event['id']), default=None)
+            assert item['trade'] == ({**expected_trade, 'kind': 'kills'} if expected_trade else None)
+        information = [item['death_context']['information'] for item in combat['evidence']]
+        assert any(info['footsteps']['closest'] for info in information)
+        assert any(info['population'] for info in information)
         assert any(event['action'] == 'bomb_planted' for event in match['c4'])
         throws = client.get(f'{base}/utility/throws', params={'limit': 100}).json()['rows']
         eligible = [entry['throw'] for entry in throws if entry['trajectory_samples']]

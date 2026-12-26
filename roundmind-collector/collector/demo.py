@@ -7,7 +7,7 @@ from demoparser2 import DemoParser
 
 from .utility import UTILITY_EVENTS, UTILITY_WEAPONS, link_projectiles, read_projectiles
 
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 C4_EVENTS = ('bomb_pickup', 'bomb_dropped', 'bomb_planted', 'bomb_defused', 'bomb_exploded')
 SIDES = {2: 'T', 3: 'CT'}
 GUNS = set('ak47 aug awp bizon cz75a deagle elite famas fiveseven g3sg1 galilar glock '
@@ -25,6 +25,9 @@ def parser_version():
 
 def weapon_id(value):
     weapon = value.removeprefix('weapon_') if isinstance(value, str) else ''
+    # Some recordings append a recording-only suffix (for example `mp9_vip`);
+    # it is the same gun, so drop it before the alias lookup.
+    weapon = weapon.lower().removesuffix('_vip')
     return ALIASES.get(weapon, weapon) or 'unknown'
 
 
@@ -38,7 +41,7 @@ def _number(value):
 
 
 def _position(row, prefix=None):
-    keys = [f'{prefix}_{axis}' for axis in 'XYZ'] if prefix else 'xyz'
+    keys = [f'{prefix}_{axis}' for axis in 'XYZ'] if prefix else ['x', 'y', 'z']
     xyz = [_number(row.get(key)) for key in keys]
     return xyz if all(value is not None for value in xyz) else None
 
@@ -105,9 +108,9 @@ def parse_demo(path):
     parser = DemoParser(str(path))
     header = parser.parse_header()
     event_names = ['round_start', 'round_freeze_end', 'round_end', 'player_death', 'player_hurt',
-                   'weapon_fire', 'item_purchase', *C4_EVENTS, *UTILITY_EVENTS]
+                   'weapon_fire', 'item_purchase', 'player_footstep', *C4_EVENTS, *UTILITY_EVENTS]
     tables = {name: frame.to_dict('records') for name, frame in parser.parse_events(
-        event_names, player=['team_num', 'X', 'Y', 'Z', 'velocity_X', 'velocity_Y'],
+        event_names, player=['team_num', 'X', 'Y', 'Z', 'velocity_X', 'velocity_Y', 'is_walking'],
         other=['is_warmup_period', 'total_rounds_played'])}
     starts = sorted(row['tick'] for row in tables.get('round_start', []) if not row['is_warmup_period'])
     freezes = sorted((row['tick'], row['total_rounds_played'])
@@ -236,11 +239,23 @@ def parse_demo(path):
                           'actor_id': player_id(str(pid)) if isinstance(pid, (int, str)) else None,
                           'side': SIDES.get(row.get('user_team_num')), 'item': row.get('item_name') or row.get('name'),
                           'cost': _number(row.get('cost')), 'was_sold': sold if isinstance(sold, bool) else None})
+    footsteps = []
+    for row in sorted(tables.get('player_footstep', []), key=lambda row: row['tick']):
+        rnd = round_at(row['tick'])
+        actor = player_id(row.get('user_steamid'))
+        side = SIDES.get(row.get('user_team_num'))
+        if rnd is None or row.get('is_warmup_period') or not actor or not side:
+            continue
+        walking = row.get('user_is_walking')
+        footsteps.append({'id': len(footsteps) + 1, 'kind': 'footstep', 'round': rnd['number'],
+                          'tick': row['tick'], 'actor_id': actor, 'side': side,
+                          'position': _position(row, 'user'),
+                          'walking': walking if isinstance(walking, bool) else None})
     return {'schema_version': SCHEMA_VERSION, 'parser_version': parser_version(),
             'source': 'demo', 'map': header.get('map_name'),
             'header': header, 'players': list(players.values()), 'rounds': rounds,
             'utility': utility, 'trajectories': trajectories, 'c4': c4, 'purchases': purchases,
-            'economy': economy, **events}
+            'economy': economy, 'footsteps': footsteps, **events}
 
 
 def summarize(match, player=None, weapon=None, side=None, round_number=None):

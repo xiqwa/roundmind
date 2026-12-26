@@ -90,6 +90,73 @@ class CombatReport {
 
   render() {
     const data = this.data;
+    const contacts = data.first_contacts;
+    const player = this.el('combat-player').value;
+    const groups = {near: '500 单位内有队友', far: '最近队友超过 500 单位', alone: '仅自己存活', unknown: '位置未知'};
+    const comparisons = ['near', 'far'].map(key => {
+      const known = contacts.filter(s => s.support === key && s.outcome !== 'unknown');
+      return groups[key] + '时，5 秒内阵亡 ' + this.rate(known.filter(s => s.outcome === 'died').length, known.length);
+    });
+    this.el('contact-conclusion').textContent = !player ? '选择一名玩家查看个人接敌记录。' :
+      !contacts.length ? '当前筛选内没有可识别的首次枪伤接敌。' :
+      `${contacts.length} 个接敌回合。${comparisons.join('；')}。仅自己存活和位置未知的回合单列。` +
+      (contacts.some(s => s.support === 'far' && s.outcome === 'died') ?
+        '复查远距离阵亡回合：当时是否需要队友同步接敌？若需要，下场可尝试等队友到位，再比较同类回合。' : '');
+    const openings = data.evidence.filter(row => row.opening_death_in_scope);
+    const traded = openings.filter(row => row.trade).length;
+    const observed = openings.filter(row => row.trade || row.trade_observable).length;
+    const openingRows = this.el('opening-review-rows');
+    openingRows.replaceChildren();
+    this.el('opening-review-summary').textContent = openings.length
+      ? `当前筛选有 ${openings.length} 次首死（每回合首次敌方击杀的阵亡者，不计自杀或队杀）。` +
+        `可判定记录中，${data.trade_seconds} 秒内补枪 ${this.rate(traded, observed)}；未知 ${openings.length - observed} 次。`
+      : '当前筛选没有首死记录。';
+    for (const {kill, trade, trade_observable, review_tick} of openings) {
+      const line = document.createElement('p');
+      const outcome = trade ? `${this.name(trade.actor_id)} 在 ${((trade.tick - kill.tick) / data.tick_rate).toFixed(2)} 秒后击杀同一对手` :
+        trade_observable ? `${data.trade_seconds} 秒内未记录到补枪` : '补枪未知（身份缺失或回合提前结束）';
+      line.textContent = `第 ${kill.round} 回合 · ${kill.victim_side} · tick ${kill.tick} · ${this.name(kill.victim_id)} 被 ${this.name(kill.actor_id)} 击杀 · ${outcome}`;
+      if (this.replay?.available(kill.round)) {
+        const jump = document.createElement('button');
+        jump.type = 'button';
+        jump.dataset.openingAction = 'before';
+        jump.textContent = '从阵亡前回看';
+        jump.onclick = () => this.replay.open(kill.round, {
+          tick: review_tick, kind: 'context', label: '阵亡前回看起点'
+        }, true, null, kill.victim_id);
+        const exact = document.createElement('button');
+        exact.type = 'button';
+        exact.dataset.openingAction = 'death';
+        exact.textContent = '定位首死';
+        exact.onclick = () => this.replay.open(kill.round, kill, true, null, kill.victim_id);
+        line.append(' ', jump, ' ', exact);
+        if (trade && this.replay.available(trade.round)) {
+          const follow = document.createElement('button');
+          follow.type = 'button';
+          follow.dataset.openingAction = 'trade';
+          follow.textContent = `看补枪 · tick ${trade.tick}`;
+          follow.onclick = () => this.replay.open(trade.round, trade, true, null, trade.actor_id);
+          line.append(' ', follow);
+        }
+      } else line.append(' · 无位置回放');
+      openingRows.append(line);
+    }
+    const list = this.el('contact-rounds');
+    list.replaceChildren();
+    for (const sample of contacts) {
+      const event = sample.event;
+      const line = document.createElement('p');
+      line.textContent = `第 ${event.round} 回合 · tick ${event.tick} · ${groups[sample.support]}` +
+        (sample.distance == null ? '' : `（${Math.round(sample.distance)} 单位，采样 tick ${sample.position_tick}）`) +
+        ' · ' + ({survived:'5 秒内存活', died:'5 秒内阵亡', unknown:'回合提前结束'})[sample.outcome];
+      if (this.replay?.available(event.round)) {
+        const jump = document.createElement('button');
+        jump.textContent = '查看接敌';
+        jump.onclick = () => this.replay.open(event.round, event, true, null, player);
+        line.append(' ', jump);
+      }
+      list.append(line);
+    }
     const context = this.el('combat-context');
     context.replaceChildren();
     const add = (entry, label, summary, player = null) => {
@@ -191,7 +258,7 @@ class CombatReport {
     const predicates = {
       opening: row => row.opening,
       trade: row => row.trade,
-      'no-trade': row => row.kill.actor_id && row.kill.victim_id && !row.trade,
+      'no-trade': row => row.trade_observable && !row.trade,
       position: row => row.position.status === 'sampled',
       flash: row => row.flash,
       'flash-assist': row => row.kill.flash_assist && row.kill.assister_id
@@ -215,7 +282,8 @@ class CombatReport {
         nearby.textContent = position.status === 'none_alive' ? '已采样队友均阵亡' : '缺少位置采样';
       }
       tr.insertCell().textContent = trade
-        ? `${this.name(trade.actor_id)} · +${trade.tick - kill.tick} tick` : '—';
+        ? `${this.name(trade.actor_id)} · +${trade.tick - kill.tick} tick`
+        : item.trade_observable ? `${this.data.trade_seconds} 秒内未记录到补枪` : '补枪未知（观察条件不足）';
       const flashes = [];
       if (flash) flashes.push(`${this.name(flash.actor_id)} · 窗口重叠`);
       if (kill.flash_assist && kill.assister_id) flashes.push(`${this.name(kill.assister_id)} · 游戏助攻`);
@@ -242,15 +310,16 @@ class CombatReport {
           (lastShot ? `此前三秒内最后开枪 tick ${lastShot.tick}，速度 ${lastShot.speed == null ? '缺失' : Math.round(lastShot.speed) + ' 单位/秒'}`
             : '此前三秒内未记录到该选手开枪');
         review.append(title, view);
+        if (item.death_context.information) this.renderDeathInformation(review, kill, item.death_context.information);
       }
       const questions = document.createElement('ul');
       const prompts = [];
       if (item.opening) {
         prompts.push('这是本回合首个敌方击杀。回看接触前五秒，确认双方拿到的信息、道具和撤退路线。');
       }
-      if (!trade && position.status === 'sampled') {
-        prompts.push('阵亡后五秒内没有记录到队友回击。检查最近队友的视线、持枪和移动路线，再判断是否存在补枪机会。');
-        prompts.push('双人训练时复现这次接触位置，练习第一人接触与第二人出枪的时机，记录能否共同看到目标。');
+      if (!trade && item.trade_observable && position.status === 'sampled') {
+        prompts.push(`阵亡后 ${this.data.trade_seconds} 秒内，未记录到队友击杀同一对手。这不代表队友没有开枪。`);
+        prompts.push('回看最近队友当时的位置、视线和持枪状态；只有确认存在补枪机会，再考虑练习两人接触与出枪的时机。');
       }
       if (position.status === 'none_alive') {
         prompts.push('采样中其他队友均已阵亡。回看残局人数、剩余时间和目标位置，检查这次接触的必要性。');
@@ -297,13 +366,22 @@ class CombatReport {
       save.type = 'button';
       save.textContent = '保存笔记和状态';
       note.disabled = stage.disabled = save.disabled = true;
-      fetch(reviewUrl).then(this.readJSON).then(record => {
-        restore(record || JSON.parse(localStorage.getItem(storageKey) || 'null'));
-        saved.textContent = '笔记保存在本机。训练状态由你记录。';
-      }).catch(() => {
-        saved.textContent = '已有笔记暂时无法读取。';
-      }).finally(() => {
-        note.disabled = stage.disabled = save.disabled = false;
+      let loading = false;
+      let loaded = false;
+      review.addEventListener('toggle', async () => {
+        if (!review.open || loading || loaded) return;
+        loading = true;
+        try {
+          const record = await this.readJSON(await fetch(reviewUrl));
+          restore(record || JSON.parse(localStorage.getItem(storageKey) || 'null'));
+          loaded = true;
+          saved.textContent = '笔记保存在本机。训练状态由你记录。';
+          note.disabled = stage.disabled = save.disabled = false;
+        } catch {
+          saved.textContent = '笔记读取失败，收起后重新展开可重试。';
+        } finally {
+          loading = false;
+        }
       });
       save.onclick = async () => {
         note.disabled = stage.disabled = save.disabled = true;
@@ -325,6 +403,59 @@ class CombatReport {
       stage.onchange = changed;
       review.append(noteLabel, stageLabel, save, saved);
       actions.append(review);
+    }
+  }
+
+  renderDeathInformation(review, kill, information) {
+    const {population, footsteps} = information;
+    const description = document.createElement('p');
+    const seconds = ((kill.tick - information.window_start_tick) / this.data.tick_rate).toFixed(1);
+    const count = population
+      ? `双方存活 ${population.allies} 对 ${population.opponents}（tick ${population.tick}）`
+      : '缺少阵亡前完整人数采样';
+    description.textContent = `阵亡前 ${seconds} 秒的 Demo 记录 · ${count}。双方人数供赛后复盘。`;
+    review.append(description);
+    const points = document.createElement('ul');
+    for (const [label, event] of [
+      ['首次对敌伤害', information.first_damage_dealt],
+      ['首次受到敌方伤害', information.first_damage_received],
+      ...(information.active_flashes?.length ? information.active_flashes.map(event => [
+        '阵亡时仍在受闪窗口 · ' + ({enemy: '敌方', team: '队友', self: '自己'}[event.relationship] || '来源关系未知'), event
+      ]) : [['阵亡时仍在受闪窗口', information.active_enemy_flash]])
+    ]) {
+      const point = document.createElement('li');
+      point.textContent = event ? `${label} · tick ${event.tick}` : `${label} · 窗口内无对应记录`;
+      if (event && this.replay?.available(event.round)) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = '跳到事件';
+        button.onclick = () => this.replay.open(event.round, event, true, null, kill.victim_id);
+        point.append(' ', button);
+      }
+      points.append(point);
+    }
+    review.append(points);
+    const sound = document.createElement('p');
+    if (!footsteps) {
+      sound.textContent = '此缓存没有脚步字段，重新导入原 Demo 后可检查脚步记录。';
+    } else if (!footsteps.recorded) {
+      sound.textContent = '这段时间没有录到敌方脚步事件。';
+    } else {
+      sound.textContent = `敌方脚步记录 ${footsteps.recorded} 条，有同 tick 距离 ${footsteps.with_distance} 条。以下为最近的最多三条。距离为三维直线距离，实际传播和听见情况未知。`;
+    }
+    review.append(sound);
+    for (const event of footsteps?.closest ?? []) {
+      const line = document.createElement('p');
+      const walking = event.walking == null ? '步行状态缺失' : event.walking ? '步行标记开启' : '步行标记关闭';
+      line.textContent = `${this.name(event.actor_id)} · tick ${event.tick} · ${Math.round(event.distance)} 单位 · ${walking} `;
+      if (this.replay?.available(event.round)) {
+        const jump = document.createElement('button');
+        jump.type = 'button';
+        jump.textContent = '跳到脚步';
+        jump.onclick = () => this.replay.open(event.round, event, true, null, kill.victim_id);
+        line.append(jump);
+      }
+      review.append(line);
     }
   }
 }

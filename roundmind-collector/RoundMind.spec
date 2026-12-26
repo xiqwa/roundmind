@@ -5,6 +5,8 @@ os.environ.setdefault('PROCESSOR_ARCHITECTURE', 'AMD64')
 
 datas = [
     ('collector/analysis.html', 'collector'),
+    ('collector/workspace.css', 'collector'),
+    ('collector/agent.js', 'collector'),
     ('collector/aim.js', 'collector'),
     ('collector/combat.js', 'collector'),
     ('collector/coordination.js', 'collector'),

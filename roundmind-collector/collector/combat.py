@@ -5,9 +5,10 @@ from collections import defaultdict
 from statistics import median
 
 from .demo import GUNS
-from .replay import TICK_RATE, read_frames
+from .replay import SAMPLE_STEP, TICK_RATE, read_frames
 
 TRADE_SECONDS = 5
+DEATH_REVIEW_SECONDS = 5
 TEAM_SIDES = ('T', 'CT')
 
 
@@ -91,24 +92,76 @@ def round_context(rnd, snapshots, team_by_side, side=None, team=None, player=Non
 
 def _kill_evidence(kill, enemy_kills, blinds, states, rnd):
     trade = None
-    if kill['actor_id'] and kill['victim_id']:
-        end = kill['tick'] + TRADE_SECONDS * TICK_RATE
+    end = kill['tick'] + TRADE_SECONDS * TICK_RATE
+    identities_known = bool(kill['actor_id'] and kill['victim_id'])
+    if identities_known:
         trade = next((event for event in enemy_kills if kill['tick'] < event['tick'] <= end
                       and event['victim_id'] == kill['actor_id'] and event['side'] == kill['victim_side']
                       and event['actor_id'] and event['actor_id'] != kill['victim_id']), None)
     flash = None
     if kill['weapon'] in GUNS and kill['actor_id'] and kill['victim_id']:
         flash = next((event for event in reversed(blinds.get(kill['victim_id'], []))
-                      if event['actor_id'] and event['actor_id'] != kill['actor_id']
+                      if event['relationship'] == 'enemy' and event['actor_id'] and event['actor_id'] != kill['actor_id']
                       and event['side'] == kill['side'] and event['blind_seconds'] is not None
                       and 0 <= (kill['tick'] - event['tick']) / TICK_RATE < event['blind_seconds']), None)
     return {
         'kill': {**kill, 'kind': 'kills'},
         'opening': kill['id'] == rnd['opening_kill'],
         'trade': {**trade, 'kind': 'kills'} if trade else None,
+        'trade_observable': identities_known and end <= rnd['end_tick'],
         'flash': {**flash, 'kind': 'utility'} if flash else None,
         'position': _position_evidence(kill, states, rnd['players']),
     }
+
+
+def _death_information(kill, rnd, snapshots, damage, blinds):
+    """Collect pre-death observations, independent of what the player perceived."""
+    tick = kill['tick']
+    start = max(rnd['live_tick'], tick - DEATH_REVIEW_SECONDS * TICK_RATE)
+    victim = kill['victim_id']
+    side = kill['victim_side']
+    contacts = [event for event in damage if start <= event['tick'] < tick]
+    dealt = next((event for event in contacts if event['actor_id'] == victim), None)
+    received = next((event for event in contacts if event['victim_id'] == victim), None)
+    active_flashes = [{**event, 'kind': 'utility'} for event in blinds
+                      if event['tick'] < tick and event['blind_seconds'] is not None
+                      and (tick - event['tick']) / TICK_RATE < event['blind_seconds']]
+
+    population = None
+    roster = rnd['players']
+    if victim in roster and sum(value == 'T' for value in roster.values()) == 5 and len(roster) == 10:
+        for prior_tick in range(tick - 1, max(rnd['live_tick'], tick - SAMPLE_STEP) - 1, -1):
+            states = snapshots.get(prior_tick, [])
+            if len(states) != len(roster) or {state[0]: state[1] for state in states} != roster:
+                continue
+            alive = {state[0] for state in states if state[2] is True}
+            if victim in alive and all(type(state[2]) is bool for state in states):
+                allies = sum(roster[pid] == side for pid in alive)
+                population = {'tick': prior_tick, 'allies': allies, 'opponents': len(alive) - allies}
+                break
+
+    return {'window_start_tick': start, 'population': population,
+            'first_damage_dealt': {**dealt, 'kind': 'damage'} if dealt else None,
+            'first_damage_received': {**received, 'kind': 'damage'} if received else None,
+            'active_flashes': active_flashes,
+            'active_enemy_flash': next((event for event in reversed(active_flashes)
+                                       if event['relationship'] == 'enemy'), None)}
+
+
+def _nearby_footsteps(kill, start, snapshots, footsteps):
+    candidates = sorted((event for event in footsteps
+                         if start <= event['tick'] < kill['tick'] and event['side'] != kill['victim_side']),
+                        key=lambda event: (event['tick'], event['id']))
+    measured = []
+    for event in candidates:
+        if event['position'] is None:
+            continue
+        listener = next((state for state in snapshots.get(event['tick'], [])
+                         if state[0] == kill['victim_id'] and state[2] and None not in state[3:6]), None)
+        if listener is not None:
+            measured.append({**event, 'distance': math.dist(listener[3:6], event['position'])})
+    measured.sort(key=lambda event: (event['distance'], event['tick'], event['id']))
+    return {'recorded': len(candidates), 'with_distance': len(measured), 'closest': measured[:3]}
 
 
 def _row(pid, name):
@@ -135,6 +188,37 @@ def _finish(row, assists_available, flash_assists_available, utility_available):
     return row
 
 
+def _first_contact_sample(player, rnd, hits, snapshots, deaths):
+    hit = next((event for event in hits if event['weapon'] in GUNS), None)
+    if hit is None:
+        return None
+    tick = hit['tick']
+    sample = {'event': {**hit, 'kind': 'damage'}, 'position_tick': None, 'distance': None,
+              'support': 'unknown', 'outcome': 'unknown'}
+    end = tick + 5 * TICK_RATE
+    if any(tick <= death['tick'] <= end and death['victim_id'] == player for death in deaths):
+        sample['outcome'] = 'died'
+    elif end <= rnd['end_tick']:
+        sample['outcome'] = 'survived'
+    allies = {pid for pid, faction in rnd['players'].items() if faction == rnd['players'][player]}
+    if len(allies) != 5:
+        return sample
+    for prior in range(tick - 1, max(rnd['live_tick'], tick - SAMPLE_STEP) - 1, -1):
+        states = {s[0]: s for s in snapshots.get(prior, []) if s[0] in allies and s[1] == rnd['players'][player]}
+        if states.keys() != allies or not states[player][2]:
+            continue
+        living = [s for s in states.values() if s[2]]
+        if any(type(s[2]) is not bool for s in states.values()) or any(None in s[3:6] for s in living):
+            continue
+        sample['position_tick'] = prior
+        distances = [math.dist(states[player][3:6], s[3:6]) for s in living if s[0] != player]
+        sample['distance'] = min(distances, default=None)
+        sample['support'] = ('alone' if not distances else
+                             'near' if sample['distance'] <= 500 else 'far')
+        break
+    return sample
+
+
 def combat_report(match, archive, *, player=None, team=None, side=None, round_number=None, context=False):
     anchor, lineups, identities = identify_teams(match['rounds'])
     rounds = [rnd for rnd in match['rounds'] if round_number is None or rnd['number'] == round_number]
@@ -147,7 +231,7 @@ def combat_report(match, archive, *, player=None, team=None, side=None, round_nu
             enemies[kill['round']].append(kill)
     blinds = defaultdict(lambda: defaultdict(list))
     for event in sorted(match.get('utility', []), key=lambda item: item['tick']):
-        if event['action'] == 'blind' and event['relationship'] == 'enemy':
+        if event['action'] == 'blind':
             blinds[event['round']][event['victim_id']].append(event)
     assists_available = any('assister_id' in kill for kill in match['kills'])
     selected_kills = [kill for rnd in rounds for kill in enemies[rnd['number']]]
@@ -159,12 +243,27 @@ def combat_report(match, archive, *, player=None, team=None, side=None, round_nu
     round_summary = []
     formations, clutches = [], []
     economy_rounds = []
+    contacts = []
+    deaths_by_round = defaultdict(list)
+    if context and player:
+        for death in match['kills']:
+            if death['victim_id'] == player:
+                deaths_by_round[death['round']].append(death)
     shots_by_player = defaultdict(list)
+    damage_by_player = defaultdict(list)
+    footsteps_by_round = defaultdict(list)
     purchases = defaultdict(list)
     objectives = defaultdict(list)
     if context:
+        for event in match.get('footsteps', []):
+            footsteps_by_round[event['round']].append(event)
         for shot in match['shots']:
             shots_by_player[shot['round'], shot['actor_id']].append(shot)
+        for event in sorted(match.get('damage', []), key=lambda hit: (hit['tick'], hit['id'])):
+            if event['enemy'] and (event['hp'] > 0 or event['armor'] > 0):
+                for pid in (event['actor_id'], event['victim_id']):
+                    if pid:
+                        damage_by_player[event['round'], pid].append(event)
         for purchase in match.get('purchases', []):
             purchases[purchase['round']].append(purchase)
         for event in match.get('c4', []):
@@ -205,6 +304,11 @@ def combat_report(match, archive, *, player=None, team=None, side=None, round_nu
                     and (team is None or team_by_side.get(player_side) == team))
 
         player_rows = {}
+        if context and player in rnd['players'] and matches_role(player, rnd['players'][player]):
+            contact = _first_contact_sample(player, rnd, damage_by_player[number, player], snapshots,
+                                            deaths_by_round[number])
+            if contact:
+                contacts.append(contact)
         for pid, player_side in rnd['players'].items():
             if matches_role(pid, player_side):
                 if pid not in participants:
@@ -247,7 +351,7 @@ def combat_report(match, archive, *, player=None, team=None, side=None, round_nu
             for row in rows_for(victim, victim_side):
                 row['enemy_deaths'] += 1
                 row['opening_deaths'] += int(item['opening'])
-                row['eligible_deaths'] += int(bool(killer and victim))
+                row['eligible_deaths'] += int(trade is not None or item['trade_observable'])
                 row['avenged_deaths'] += int(trade is not None)
                 if position['status'] == 'sampled':
                     row['nearby_distances'].append(position['distance'])
@@ -288,6 +392,16 @@ def combat_report(match, archive, *, player=None, team=None, side=None, round_nu
                                              None not in victim_frame[6:8] else None,
                                              'yaw': victim_frame[6] if victim_frame else None,
                                              'pitch': victim_frame[7] if victim_frame else None}
+                    information = _death_information(
+                        kill, rnd, snapshots, damage_by_player[number, victim], blinds[number].get(victim, []))
+                    information['footsteps'] = None if 'footsteps' not in match else _nearby_footsteps(
+                        kill, information['window_start_tick'], snapshots, footsteps_by_round[number])
+                    item['death_context']['information'] = information
+                item['opening_death_in_scope'] = bool(item['opening'] and matches_role(victim, victim_side))
+                if item['opening_death_in_scope']:
+                    item['review_tick'] = max(rnd['live_tick'], kill['tick'] - DEATH_REVIEW_SECONDS * TICK_RATE)
+                    item['trade_observable'] = bool(killer and victim and
+                        kill['tick'] + TRADE_SECONDS * TICK_RATE <= rnd['end_tick'])
                 evidence.append(item)
 
         for pid, row in player_rows.items():
@@ -304,6 +418,7 @@ def combat_report(match, archive, *, player=None, team=None, side=None, round_nu
                               'total_rounds': len(match['rounds']),
                               'lineups': {tid: sorted(ids) for tid, ids in lineups.items()}},
             'players': [finish(row) for row in participants.values()],
-            'rounds': round_summary, 'evidence': evidence, 'trade_seconds': TRADE_SECONDS,
+            'rounds': round_summary, 'evidence': evidence, 'trade_seconds': TRADE_SECONDS, 'tick_rate': TICK_RATE,
             'formations': formations, 'clutches': clutches, 'economy_rounds': economy_rounds,
+            'first_contacts': contacts,
             'replay_rounds': sorted(frames), 'assists_available': assists_available}

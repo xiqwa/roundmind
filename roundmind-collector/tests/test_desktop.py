@@ -1,4 +1,7 @@
+import socket
 from pathlib import Path
+
+import pytest
 
 from collector import desktop
 
@@ -19,6 +22,20 @@ def test_desktop_paths_are_private_and_bundled(monkeypatch, tmp_path):
 def test_desktop_uses_an_ephemeral_loopback_port():
     port = desktop.free_loopback_port()
     assert 0 < port < 65536
+
+
+def test_loopback_listener_already_holds_the_port_it_reports():
+    listener = desktop.loopback_listener()
+    try:
+        port = listener.getsockname()[1]
+        assert 0 < port < 65536
+        # The port must be taken already, so nothing can claim it between picking
+        # and binding, which used to leave the window showing a dead page.
+        with pytest.raises(OSError):
+            with socket.socket() as rival:
+                rival.bind(('127.0.0.1', port))
+    finally:
+        listener.close()
 
 
 def test_packaged_smoke_test_reports_parser_and_replay(monkeypatch, tmp_path):

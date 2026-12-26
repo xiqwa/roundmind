@@ -17,6 +17,23 @@ def hit(event_id, tick, actor='a', victim='b', weapon='ak47', round_number=1):
                 position=[0, 0, 0], victim_position=[3, 4, 12], hp=25, armor=10, hitgroup='chest')
 
 
+def test_first_shot_speed_bands_combine_with_association_and_pagination():
+    speeds = [0, 9.9, 10, 99.9, 100, None]
+    match = {
+        'rounds': [{'number': 1}], 'kills': [],
+        'shots': [{**shot(i, 100 + 20 * i), 'speed': speed} for i, speed in enumerate(speeds, 1)],
+        'damage': [hit(1, 140), hit(2, 200)],
+    }
+    report = aim_report(match, player='a', shot_speed='under_10', shot_status='unlinked')
+    assert report['first_shot_total'] == 1
+    assert report['first_shots'][0]['shot']['speed'] == 0
+    assert [(row['band'], row['shots'], row['linked_shots']) for row in report['first_shot_speed']] == [
+        ('under_10', 2, 1), ('10_to_99', 2, 0), ('100_plus', 1, 1), ('unknown', 1, 0),
+    ]
+    page = aim_report(match, shot_speed='10_to_99', shot_offset=1, shot_limit=1)
+    assert page['first_shot_total'] == 2 and page['first_shots'][0]['shot']['speed'] == 99.9
+
+
 def test_shot_pairing_counts_unique_shots_and_preserves_raw_alias_evidence():
     match = {
         'rounds': [{'number': 1}], 'kills': [],
@@ -63,3 +80,12 @@ def test_exchanges_split_on_inactivity_and_keep_same_tick_and_third_party_result
     assert third['first_hits'] == []
     assert report['players'][0]['exchanges'] == 3
     assert aim_report(match, player='b', weapon='ak47', round_number=1)['exchanges'][0]['start_tick'] == 100
+
+
+def test_weapon_filter_includes_losing_players_observed_fire_only_inside_exchange():
+    match = {'rounds': [{'number': 1}], 'damage': [hit(1, 100)], 'kills': [hit(2, 105)],
+             'shots': [{**shot(1, 105, 'awp'), 'actor_id': 'b', 'side': 'CT'}]}
+    report = aim_report(match, player='b', weapon='awp')
+    assert report['exchanges'][0]['roles'][0]['result'] == 'lost'
+    match['shots'][0]['tick'] = 99
+    assert not aim_report(match, player='b', weapon='awp')['exchanges']

@@ -1,0 +1,2637 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>RoundMind · 战术识别</title>
+<link rel="icon" href="/assets/roundmind-icon.png">
+<style>
+  :root{
+    --bg:#060a10; --panel:#0c121a; --panel2:#101823; --panel3:#141e2a;
+    --line:#1a2430; --line2:#243040; --line3:#2f3d4f;
+    --txt:#e6edf6; --dim:#8896a8; --dimmer:#586675;
+    --teal:#4fd1c5; --teal-dim:rgba(79,209,197,.13); --teal-line:rgba(79,209,197,.34);
+    --amber:#dca75c; --amber-dim:rgba(220,167,92,.13); --amber-line:rgba(220,167,92,.32);
+    --blue:#6aa9e9; --blue-dim:rgba(106,169,233,.12); --blue-line:rgba(106,169,233,.30);
+    --bad:#e0708a; --bad-dim:rgba(224,112,138,.12); --bad-line:rgba(224,112,138,.34);
+    --mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Liberation Mono",monospace;
+    --sans:system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei","Hiragino Sans GB",sans-serif;
+    --radius:12px;
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none !important}
+  html{height:100%}
+  body{
+    margin:0;height:100%;overflow:hidden;color:var(--txt);
+    background:
+      radial-gradient(1100px 520px at 8% -12%,#0d2230 0%,transparent 58%),
+      radial-gradient(900px 480px at 102% -4%,#161229 0%,transparent 52%),
+      var(--bg);
+    font:13px/1.55 var(--sans);
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:var(--txt)}
+  .app{height:100%;display:flex;flex-direction:column;min-height:0}
+
+  /* ── top bar ─────────────────────────────────────────────── */
+  .top{height:54px;flex:none;display:flex;align-items:center;gap:11px;padding:0 16px;
+    border-bottom:1px solid var(--line);background:rgba(6,10,16,.78);backdrop-filter:blur(14px);z-index:5}
+  .mark{width:24px;height:24px;border-radius:7px;background:linear-gradient(135deg,var(--teal),var(--blue));
+    display:grid;place-items:center;color:#04121a;font:800 12px/1 var(--sans);flex:none}
+  .brand{font:650 13.5px/1.2 var(--sans);letter-spacing:.2px;white-space:nowrap}
+  .brand span{color:var(--dimmer);font-weight:500;margin-left:7px}
+  .spacer{flex:1}
+  .chip{border:1px solid var(--line2);background:var(--panel);color:var(--dim);
+    padding:4px 10px;border-radius:999px;font:11.5px/1.4 var(--sans);white-space:nowrap;
+    max-width:32ch;overflow:hidden;text-overflow:ellipsis}
+  .chip.mono{font-family:var(--mono);font-size:11px}
+  .chip.view{color:var(--blue);border-color:var(--blue-line);background:var(--blue-dim)}
+  .navlink{color:var(--dim);text-decoration:none;font-size:11.5px;border:1px solid var(--line2);
+    padding:5px 10px;border-radius:7px;white-space:nowrap}
+  .navlink:hover{color:var(--txt);border-color:var(--line3)}
+  .btn{background:var(--panel2);border:1px solid var(--line2);border-radius:7px;color:var(--dim);
+    font:11.5px/1.4 var(--sans);padding:5px 10px;cursor:pointer;white-space:nowrap;transition:.14s}
+  .btn:hover:not(:disabled){color:var(--txt);border-color:var(--line3);background:var(--panel3)}
+  .btn:disabled{opacity:.38;cursor:not-allowed}
+  .btn.accent{border-color:var(--teal-line);color:var(--teal);background:var(--teal-dim);text-decoration:none;
+    display:inline-flex;align-items:center}
+  .btn.accent:hover{background:rgba(79,209,197,.2);color:var(--teal)}
+  .btn.ghost{background:transparent}
+
+  .main{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
+
+  /* ── landing ─────────────────────────────────────────────── */
+  .landing{flex:1;min-height:0;overflow:auto;padding:30px 20px 40px;
+    display:flex;flex-direction:column;align-items:center}
+  .hero{max-width:660px;text-align:center;margin-bottom:19px}
+  .hero h1{margin:0 0 8px;font:650 22px/1.3 var(--sans);letter-spacing:.01em}
+  .hero p{margin:0;color:var(--dim);font-size:12.5px;line-height:1.8}
+  .heronote{margin-top:10px;border:1px solid var(--amber-line);background:var(--amber-dim);
+    color:var(--amber);border-radius:8px;padding:7px 11px;font-size:12px}
+  .lgrid{width:100%;max-width:900px;display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1fr);gap:13px}
+  .lpanel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    padding:13px 13px 11px;display:flex;flex-direction:column;min-width:0}
+  .lzhead{display:flex;align-items:center;gap:7px;font:600 10.5px/1 system-ui;
+    letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin-bottom:10px}
+  .lzhead .n{margin-left:auto;font:10.5px/1 var(--mono);color:var(--dimmer);letter-spacing:0;text-transform:none}
+  .lzfoot{margin-top:9px;font-size:10.5px;color:var(--dimmer);line-height:1.6}
+  .lzfoot a{color:var(--dim);text-decoration:none;border-bottom:1px dotted var(--line3)}
+  .lzfoot a:hover{color:var(--teal)}
+  .lsearch{margin-bottom:7px}
+  .lsearch input,.search input{width:100%;background:#080e16;border:1px solid var(--line2);border-radius:7px;
+    color:var(--txt);padding:6px 9px;font:11.5px/1.5 var(--sans)}
+  .search input:focus,.lsearch input:focus,.idin:focus,.sel:focus{outline:none;border-color:var(--teal-line);
+    box-shadow:0 0 0 3px rgba(79,209,197,.07)}
+  .rlist{max-height:308px;overflow:auto;margin:0 -3px}
+  .rlist::-webkit-scrollbar,.list::-webkit-scrollbar,.stage::-webkit-scrollbar{width:7px}
+  .rlist::-webkit-scrollbar-thumb,.list::-webkit-scrollbar-thumb,.stage::-webkit-scrollbar-thumb{
+    background:#19222e;border-radius:6px}
+  .rrow2{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:9px;align-items:center;
+    padding:7px 8px;border-radius:8px;text-decoration:none;border:1px solid transparent}
+  .rrow2:hover{background:var(--panel2);border-color:var(--line)}
+  .mapbadge{font:600 9.5px/1 var(--mono);letter-spacing:.06em;padding:4px 6px;border-radius:5px;
+    border:1px solid var(--line2);color:var(--dim);background:#080e16;text-transform:uppercase;white-space:nowrap}
+  .rmid{min-width:0}
+  .rname{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rmeta{font:10px/1.5 var(--mono);color:var(--dimmer);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rgo{font:10.5px/1 var(--sans);color:var(--dimmer);white-space:nowrap}
+  .rrow2:hover .rgo{color:var(--teal)}
+
+  /* ── drop zone ───────────────────────────────────────────── */
+  .drop{border:1px dashed var(--line2);border-radius:10px;padding:13px 12px;transition:.15s;background:#080e16}
+  .drop.over{border-color:var(--teal);background:var(--teal-dim)}
+  .dzone{cursor:pointer;text-align:center;border-radius:8px;padding:8px 6px}
+  .dzone:focus-visible{outline:1px solid var(--teal-line);outline-offset:2px}
+  .drop b{display:block;font:600 12.5px/1.4 var(--sans);margin-bottom:3px}
+  .drop i{font-style:normal;font-size:10.5px;color:var(--dimmer);line-height:1.6;word-break:break-all}
+  .dstate{margin-top:9px;padding-top:9px;border-top:1px solid var(--line)}
+  .progress{height:4px;background:#060b12;border:1px solid var(--line);border-radius:4px;overflow:hidden;margin-bottom:6px}
+  .pfill{height:100%;width:0;background:linear-gradient(90deg,var(--teal),var(--blue));transition:width .12s linear}
+  .progress.indet .pfill{width:34%;animation:slide 1.15s ease-in-out infinite;transition:none}
+  @keyframes slide{0%{transform:translateX(-110%)}100%{transform:translateX(330%)}}
+  .pmeta{display:flex;align-items:center;gap:6px;font:10.5px/1.5 var(--mono);color:var(--dim)}
+  .err{color:var(--bad);font-size:11.5px;line-height:1.65;word-break:break-word}
+  .btnrow{display:flex;gap:7px;margin-top:8px;flex-wrap:wrap}
+  .spin{width:12px;height:12px;border:2px solid rgba(79,209,197,.22);border-top-color:var(--teal);
+    border-radius:50%;animation:spin .8s linear infinite;display:inline-block;flex:none}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .loading{flex:1;display:grid;place-items:center;color:var(--dim);font-size:12.5px}
+  .loading .spin{width:15px;height:15px;vertical-align:-3px;margin-right:9px}
+
+  /* ── notice ──────────────────────────────────────────────── */
+  .noticewrap{flex:1;min-height:0;overflow:auto;display:flex;justify-content:center;padding:26px 18px 40px}
+  .notice{width:100%;max-width:640px;background:var(--panel);border:1px solid var(--line);
+    border-radius:var(--radius);padding:17px 17px 15px;align-self:flex-start}
+  .notice.warn{border-color:var(--amber-line);
+    background:linear-gradient(180deg,rgba(220,167,92,.055),transparent 42%),var(--panel)}
+  .notice.bad{border-color:var(--bad-line);
+    background:linear-gradient(180deg,rgba(224,112,138,.055),transparent 42%),var(--panel)}
+  .notice h2{margin:0 0 8px;font:600 14.5px/1.4 var(--sans)}
+  .notice p{margin:0 0 7px;font-size:12px;color:var(--dim);line-height:1.75}
+  .notice .fine{font-size:10.5px;color:var(--dimmer);line-height:1.7}
+  .recovery{margin-top:13px;border-top:1px solid var(--line);padding-top:12px;
+    display:flex;flex-direction:column;gap:8px}
+  .rec-h{font:600 10px/1 system-ui;letter-spacing:.1em;text-transform:uppercase;color:var(--dimmer)}
+  .idrow{display:flex;gap:7px}
+  .idin{flex:1;min-width:0;background:#080e16;border:1px solid var(--line2);border-radius:7px;
+    color:var(--txt);padding:6px 9px;font:11px/1.5 var(--mono)}
+  .sel{width:100%;background:#080e16;border:1px solid var(--line2);border-radius:7px;color:var(--dim);
+    padding:6px 9px;font:11.5px/1.5 var(--sans)}
+  .sel:disabled{opacity:.5}
+
+  /* ── report ──────────────────────────────────────────────── */
+  .report{flex:1;min-height:0;display:flex;flex-direction:column}
+  .strip{flex:none;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px;padding:11px 14px 0}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px;
+    display:flex;flex-direction:column;justify-content:flex-start;gap:1px;min-height:54px;min-width:0}
+  .stat .lab{font:500 9.5px/1.3 system-ui;letter-spacing:.08em;text-transform:uppercase;color:var(--dimmer)}
+  .stat .val{font:600 16px/1.25 var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis}
+  .stat .val.text{font:600 13px/1.5 var(--sans);letter-spacing:.01em}
+  .stat .sub{font:10px/1.4 var(--mono);color:var(--dimmer);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stat .chips{display:flex;flex-wrap:wrap;gap:3px;margin-top:3px;overflow:hidden;max-height:32px}
+  .chip2{font:9px/1.3 var(--mono);padding:1px 4px;border:1px solid var(--line2);border-radius:4px;color:var(--dim)}
+
+  .grid{flex:1;min-height:0;display:grid;grid-template-columns:262px minmax(0,1fr) 316px;
+    gap:12px;padding:11px 14px 14px}
+  .col{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden}
+  .col-head{flex:none;display:flex;align-items:center;gap:8px;padding:9px 12px 8px;border-bottom:1px solid var(--line)}
+  .col-head h2{margin:0;font:600 10px/1 system-ui;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+  .col-head .n{margin-left:auto;font:10.5px/1 var(--mono);color:var(--dimmer)}
+  .list{flex:1;min-height:0;overflow:auto;padding:5px}
+  .search{flex:none;padding:8px 9px 5px}
+
+  .rrow{display:grid;grid-template-columns:27px minmax(0,1fr) auto;gap:8px;align-items:center;width:100%;
+    text-align:left;background:transparent;border:1px solid transparent;border-radius:8px;
+    padding:6px 7px;cursor:pointer;color:var(--txt);font:inherit;transition:.12s}
+  .rrow:hover{background:var(--panel2)}
+  .rrow.on{background:linear-gradient(180deg,rgba(79,209,197,.10),rgba(79,209,197,.03));
+    border-color:var(--teal-line)}
+  .rnum{font:600 10.5px/1 var(--mono);text-align:center;background:#080e16;border:1px solid var(--line);
+    border-radius:5px;padding:5px 0;color:var(--dim);font-variant-numeric:tabular-nums}
+  .rrow.on .rnum{color:var(--teal);border-color:var(--teal-line)}
+  .rmain{display:flex;flex-direction:column;gap:1px;min-width:0}
+  .rlabel{font-size:11.5px;font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rsub{font:9.5px/1.45 var(--mono);color:var(--dimmer);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rmarks{display:flex;gap:3px}
+  .mk{font:9px/1 var(--mono);padding:2px 4px;border-radius:3px;border:1px solid var(--line2);color:var(--dimmer)}
+  .mk.split{color:var(--amber);border-color:var(--amber-line);background:var(--amber-dim)}
+  .mk.rot{color:var(--blue);border-color:var(--blue-line);background:var(--blue-dim)}
+  .legend{flex:none;border-top:1px solid var(--line);padding:8px 11px;display:flex;flex-wrap:wrap;
+    gap:4px 10px;font:10px/1.6 var(--sans);color:var(--dimmer)}
+  .legend .lg{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+
+  .stage{overflow:auto;padding:14px 16px 22px;border:1px solid var(--line);border-radius:var(--radius);
+    background:var(--panel);min-height:0}
+  .rhead{display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap}
+  .rhead h1{margin:0;display:flex;align-items:baseline;gap:6px;font:650 16px/1.4 var(--sans)}
+  .rhead h1 .rn{font:600 19px/1 var(--mono);color:var(--teal);font-variant-numeric:tabular-nums}
+  .rhead .rnav{margin-left:auto;display:flex;gap:6px;align-items:center}
+  .chiprow{display:flex;flex-wrap:wrap;gap:5px}
+  .chiprow.tiny{margin-top:6px}
+  .chiprow.tiny .pill{font-size:9.5px;padding:2px 5px}
+  .pill{display:inline-flex;align-items:center;font:10px/1.3 var(--mono);padding:3px 6px;border-radius:5px;
+    border:1px solid var(--line2);color:var(--dim);background:#080e16;white-space:nowrap}
+  .pill.t{color:var(--teal);border-color:var(--teal-line);background:var(--teal-dim)}
+  .pill.m{color:var(--amber);border-color:var(--amber-line);background:var(--amber-dim)}
+  .pill.b{color:var(--blue);border-color:var(--blue-line);background:var(--blue-dim)}
+  .csub{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:7px 0 14px;
+    font:11px/1.6 var(--mono);color:var(--dimmer)}
+
+  .tick{display:inline-flex;align-items:center;justify-content:center;min-width:44px;padding:2px 6px;
+    border:1px solid var(--line2);border-radius:5px;background:#080e16;color:var(--txt);
+    font:500 10.5px/1.5 var(--mono);text-decoration:none;font-variant-numeric:tabular-nums}
+  a.tick:hover{border-color:var(--teal-line);color:var(--teal);background:var(--teal-dim)}
+  .tick.off{color:var(--dimmer);border-style:dashed;cursor:default}
+  .tickgrp{display:inline-flex;align-items:center;gap:4px}
+  .tick3d{font:9.5px/1 var(--mono);padding:3px 5px;border-radius:5px;border:1px solid var(--blue-line);
+    color:var(--blue);text-decoration:none;background:var(--blue-dim)}
+  .tick3d:hover{background:rgba(106,169,233,.22)}
+
+  .pcards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 17px}
+  .pcard{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px 11px;
+    display:flex;flex-direction:column;gap:5px;min-height:104px;min-width:0}
+  .pk{display:flex;align-items:center;gap:6px;font:600 9.5px/1 system-ui;letter-spacing:.1em;
+    text-transform:uppercase;color:var(--dimmer)}
+  .pdot{width:5px;height:5px;border-radius:50%;background:var(--teal);flex:none}
+  .pcard.mid .pdot{background:var(--amber)}
+  .pcard.ex .pdot{background:var(--blue)}
+  .pt{font:600 13px/1.4 var(--sans);word-break:break-word}
+  .pm{display:flex;flex-wrap:wrap;align-items:center;gap:3px 6px;font-size:10.5px;color:var(--dim);line-height:1.6}
+  .zn{font:9.5px/1.5 var(--mono);padding:1px 5px;border:1px solid var(--line2);border-radius:4px;color:var(--dim)}
+
+  .sec{margin:0 0 16px}
+  .sec:last-child{margin-bottom:0}
+  .h3{font:600 10px/1 system-ui;letter-spacing:.1em;text-transform:uppercase;color:var(--dimmer);margin:0 0 8px}
+  .sechead{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+  .sechead .h3{margin:0}
+  .hint{font:9.5px/1.4 var(--mono);color:var(--dimmer)}
+  .note{background:#080e16;border:1px solid var(--line);border-radius:8px;padding:9px 11px;
+    font-size:11.5px;color:var(--dim);line-height:1.7}
+  .tl{position:relative;padding-left:18px}
+  .tl::before{content:'';position:absolute;left:0;top:8px;bottom:8px;width:1px;background:var(--line2)}
+  .trow{position:relative;display:grid;grid-template-columns:104px minmax(0,1fr);gap:10px;padding:8px 0}
+  .trow + .trow{border-top:1px solid #101822}
+  .trow::before{content:'';position:absolute;left:-22px;top:13px;width:9px;height:9px;border-radius:50%;
+    background:var(--teal);box-shadow:0 0 0 3px rgba(79,209,197,.10)}
+  .tleft{display:flex;flex-direction:column;gap:3px;align-items:flex-start}
+  .trel{font:9.5px/1 var(--mono);color:var(--dimmer)}
+  .tmain{min-width:0}
+  .thead2{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .thead2 b{font:600 12px/1.4 var(--sans)}
+  .kchip{font:9.5px/1.3 var(--mono);padding:2px 5px;border-radius:4px;border:1px solid var(--line2);color:var(--dim)}
+  .kchip.t{color:var(--teal);border-color:var(--teal-line);background:var(--teal-dim)}
+  .kchip.m{color:var(--amber);border-color:var(--amber-line);background:var(--amber-dim)}
+  .kchip.b{color:var(--blue);border-color:var(--blue-line);background:var(--blue-dim)}
+  .tev{margin-top:3px;font-size:11px;color:var(--dim);line-height:1.65;word-break:break-word}
+
+  table{width:100%;border-collapse:collapse;font-size:11.5px}
+  thead th{text-align:left;font:500 9.5px/1.4 system-ui;letter-spacing:.08em;text-transform:uppercase;
+    color:var(--dimmer);padding:0 7px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+  tbody td{padding:6px 7px;border-bottom:1px solid #101822;vertical-align:middle}
+  tbody tr:last-child td{border-bottom:none}
+  tbody tr:hover td{background:#0b131c}
+  .mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+  .callout{border-left:2px solid var(--teal);border-radius:0 8px 8px 0;padding:9px 12px;
+    background:linear-gradient(90deg,var(--teal-dim),transparent 62%)}
+  .callout .ck{font:600 9.5px/1 system-ui;letter-spacing:.1em;text-transform:uppercase;color:var(--teal);
+    margin-bottom:5px}
+  .callout p{margin:0;font-size:12px;line-height:1.75;color:var(--txt);word-break:break-word}
+  .noteswrap{margin-top:11px}
+  .notes{margin:0;padding-left:17px;font-size:11.5px;color:var(--dim);line-height:1.8}
+  .source{margin-top:14px;padding-top:10px;border-top:1px solid var(--line);
+    font-size:10px;color:var(--dimmer);line-height:1.7}
+
+  /* ── tactic book ─────────────────────────────────────────── */
+  .bookgroups{display:grid;grid-template-columns:repeat(auto-fit,minmax(186px,1fr));gap:8px}
+  .bgroup{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:7px 9px;min-width:0}
+  .bfam{display:flex;align-items:center;gap:6px;margin-bottom:6px;
+    font:600 9.5px/1 system-ui;letter-spacing:.1em;text-transform:uppercase;color:var(--dimmer)}
+  .bcount{margin-left:auto;font:9px/1 var(--mono);color:var(--dimmer);letter-spacing:0}
+  .bchips{display:flex;flex-wrap:wrap;gap:5px}
+  .bp{display:inline-flex;align-items:stretch;max-width:100%;border:1px solid var(--line2);
+    border-radius:6px;overflow:hidden;background:#080e16}
+  .bp .bpmain{border:0;background:transparent;color:var(--txt);font:550 11px/1.45 var(--sans);
+    padding:3px 7px;cursor:pointer;text-align:left;max-width:16ch;overflow:hidden;text-overflow:ellipsis;
+    white-space:nowrap}
+  .bp .bpmain:hover{background:var(--panel3)}
+  .bp .bpmain:focus-visible{outline:1px solid var(--teal-line);outline-offset:-1px}
+  .bp .bpl{display:block}
+  .bp .tick{border:0;border-left:1px solid var(--line2);border-radius:0;background:#0a1119;min-width:38px}
+  .bp.primary{border-color:var(--teal-line);background:var(--teal-dim)}
+  .bp.primary .bpmain{color:var(--teal);font-weight:650}
+  .bp.baseline{opacity:.66}
+  .bp.baseline .bpmain{color:var(--dim);font-weight:500}
+  .bp[data-open="true"]{border-color:var(--teal-line)}
+  .bp[data-open="true"] .bpmain{background:var(--panel3)}
+  .bdetail{margin-top:9px;border:1px solid var(--line);border-radius:9px;background:#080e16;padding:9px 11px}
+  .bdhead{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px}
+  .bdhead b{font:600 12.5px/1.35 var(--sans)}
+  .bdk{display:block;margin:7px 0 2px;font:600 9px/1 system-ui;letter-spacing:.09em;
+    text-transform:uppercase;color:var(--dimmer)}
+  .bdetail p{margin:0;font-size:11.5px;line-height:1.75;color:var(--dim);word-break:break-word}
+  .bdetail .chiprow{margin-top:5px}
+  .unclaimed{margin-top:9px;padding:8px 10px;border:1px dashed var(--amber-line);
+    border-radius:8px;background:rgba(220,167,92,.05)}
+  .uline{font-size:11px;line-height:1.75;color:var(--dim)}
+  .uline + .uline{margin-top:4px}
+  .ulk{color:var(--dimmer)}
+  .uline b{color:var(--amber);font-weight:600}
+
+  /* expandable pattern distribution under the strip */
+  .stripmore{flex:none;margin:8px 14px 0;padding:9px 11px;border:1px solid var(--line);
+    border-radius:10px;background:var(--panel)}
+  .sdhead{display:flex;align-items:center;gap:8px;margin-bottom:7px;
+    font:600 10px/1 system-ui;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+  .sdtotal{margin-left:auto;font:9.5px/1 var(--mono);color:var(--dimmer);letter-spacing:0}
+  .sdlist{display:flex;flex-wrap:wrap;gap:5px}
+  .sditem{display:inline-flex;align-items:center;gap:5px;background:#080e16;color:var(--dim);
+    border:1px solid var(--line2);border-radius:5px;padding:3px 7px;font:10.5px/1.4 var(--mono);
+    cursor:pointer;max-width:100%}
+  .sditem:hover{border-color:var(--teal-line);color:var(--teal)}
+  .sditem b{color:var(--txt);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sditem:hover b{color:var(--teal)}
+  .sditem span{color:var(--dimmer);white-space:nowrap}
+  .stat.clickable{cursor:pointer;text-align:left;font:inherit;position:relative;color:var(--txt)}
+  .stat.clickable:hover{border-color:var(--line3);background:var(--panel2)}
+  .stat.clickable:focus-visible{outline:1px solid var(--teal-line);outline-offset:1px}
+  .stat.open{border-color:var(--teal-line);background:var(--teal-dim)}
+  .sdcaret{position:absolute;right:8px;top:6px;font:9px/1 var(--mono);color:var(--dimmer)}
+  .stat.open .sdcaret{color:var(--teal)}
+
+  /* ── economy ─────────────────────────────────────────────── */
+  .econrow{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 13px}
+  .econ{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line2);border-radius:6px;
+    background:#080e16;padding:2px 8px 2px 2px;font:11px/1.5 var(--sans);max-width:100%}
+  .econ .eside{font:600 9px/1 var(--mono);padding:3px 5px;border-radius:4px;
+    background:var(--panel3);color:var(--dim);flex:none}
+  .econ .ekind{font-weight:600;color:var(--txt);white-space:nowrap}
+  .econ .eavg{font:9.5px/1 var(--mono);color:var(--dimmer);white-space:nowrap}
+  .econ.full{border-color:var(--blue-line);background:var(--blue-dim)}
+  .econ.full .ekind{color:var(--blue)}
+  .econ.force{border-color:var(--amber-line);background:var(--amber-dim)}
+  .econ.force .ekind{color:var(--amber)}
+  .econ.pistol{border-color:var(--teal-line);background:var(--teal-dim)}
+  .econ.pistol .ekind{color:var(--teal)}
+  .econ.eco .ekind{color:var(--dim)}
+  .econ.unknown{border-style:dashed}
+  .econ.unknown .ekind{color:var(--dimmer)}
+  .econnote{display:flex;align-items:flex-start;gap:8px;margin:0 0 16px;padding:8px 10px;
+    border:1px solid var(--line);border-radius:8px;background:#080e16}
+  .econnote .enk{flex:none;font:600 9px/1.7 system-ui;letter-spacing:.08em;
+    text-transform:uppercase;color:var(--dimmer);white-space:nowrap}
+  .econnote .ent{font-size:11px;line-height:1.7;color:var(--dim);word-break:break-word}
+  .ecolist{display:flex;flex-direction:column;gap:6px}
+  .ecorow{display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap}
+  .ecolabel{flex:none;min-width:76px;font:600 10.5px/1.9 var(--sans);color:var(--dim)}
+  .ecolabel b{font:500 9.5px/1 var(--mono);color:var(--dimmer);margin-left:5px}
+  .ecotactics{display:flex;flex-wrap:wrap;gap:5px;min-width:0}
+  /* out-of-book signals: same chip idiom, clearly not part of the tactic book */
+  .sigblock{margin-top:10px;border-top:1px dashed var(--line2);padding-top:9px}
+  .sighead{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap;margin-bottom:6px}
+  .sigk{font:600 9.5px/1 system-ui;letter-spacing:.1em;text-transform:uppercase;color:var(--dimmer)}
+  .sighint{font-size:10px;color:var(--dimmer);line-height:1.6}
+  .sigchips{display:flex;flex-wrap:wrap;gap:5px}
+  .sig{display:inline-flex;align-items:stretch;max-width:100%;border:1px dashed var(--line3);
+    border-radius:6px;background:transparent}
+  .sig .sigmain{border:0;background:transparent;color:var(--dim);font:500 11px/1.45 var(--sans);
+    padding:3px 7px;cursor:pointer;text-align:left;white-space:nowrap;max-width:16ch;
+    overflow:hidden;text-overflow:ellipsis}
+  .sig .sigmain:hover{background:rgba(230,237,246,.04);color:var(--txt)}
+  .sig .sigmain:focus-visible{outline:1px solid var(--line3);outline-offset:-1px}
+  .sig[data-open="true"]{border-color:var(--line3);background:rgba(230,237,246,.04)}
+  .sig .tick{border:0;border-left:1px dashed var(--line3);border-radius:0;background:transparent;
+    min-width:38px;color:var(--dim)}
+  .sigdetail{margin-top:8px;border:1px dashed var(--line2);border-radius:8px;padding:8px 10px}
+  .sdsigrow{display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap;margin-top:8px;
+    border-top:1px dashed var(--line2);padding-top:7px}
+  .sdsigk{flex:none;min-width:76px;font:600 10.5px/1.9 var(--sans);color:var(--dim)}
+  .sdsigk b{font:500 9.5px/1 var(--mono);color:var(--dimmer);margin-left:5px}
+  .sditem.sigitem{border-style:dashed}
+  .sditem.sigitem b{color:var(--dim)}
+
+  .plcard{border:1px solid var(--line);border-radius:9px;background:var(--panel2);padding:8px 9px;margin:6px}
+  .plhead{display:flex;align-items:center;gap:6px;margin-bottom:5px}
+  .plname{flex:1;min-width:0;font:600 12px/1.3 var(--sans);white-space:nowrap;overflow:hidden;
+    text-overflow:ellipsis}
+  .plbar{height:3px;background:#060b12;border-radius:3px;overflow:hidden;margin-bottom:6px}
+  .plfill{height:100%;background:linear-gradient(90deg,var(--teal),var(--blue))}
+  .plmeta{display:flex;flex-wrap:wrap;gap:2px 8px;font:9.5px/1.6 var(--mono);color:var(--dim)}
+  .plmeta span{white-space:nowrap}
+  .pllanes{display:flex;flex-wrap:wrap;gap:3px;margin-top:5px}
+  .sites{display:flex;align-items:center;gap:6px;margin-top:6px;font:9px/1 var(--mono);color:var(--dimmer)}
+  .sbar{flex:1;height:4px;background:#060b12;border-radius:3px;overflow:hidden;display:flex}
+  .sbar div{height:100%}
+  .sbar .a{background:var(--amber)}
+  .sbar .b{background:var(--blue)}
+  .plev{margin-top:7px;padding-top:6px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:5px}
+  .evrow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px;align-items:start}
+  .evtitle{font:550 11px/1.45 var(--sans);word-break:break-word}
+  .evev{font-size:10.5px;color:var(--dim);line-height:1.55;word-break:break-word}
+
+  .empty{padding:24px 14px;text-align:center;color:var(--dimmer);font-size:11.5px;line-height:1.9}
+  .empty b{display:block;color:var(--dim);font-size:12.5px;margin-bottom:4px}
+  .empty.small{padding:14px 10px;font-size:11px}
+
+  /* ── drop overlay ────────────────────────────────────────── */
+  .overlay{position:fixed;inset:0;z-index:20;display:grid;place-items:center;
+    background:rgba(4,7,11,.72);backdrop-filter:blur(3px);padding:18px}
+  .overlay-card{width:100%;max-width:420px;background:var(--panel);border:1px solid var(--line2);
+    border-radius:var(--radius);padding:13px}
+  .overlay-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+  .overlay-head b{font:600 12.5px/1.3 var(--sans);flex:1}
+
+  /* ── responsive ──────────────────────────────────────────── */
+  .strip.seven{grid-template-columns:repeat(7,minmax(0,1fr))}
+  .strip.eight{grid-template-columns:repeat(8,minmax(0,1fr))}
+  .strip.nine{grid-template-columns:repeat(9,minmax(0,1fr))}
+  @media (max-width:1240px){
+    .strip,.strip.seven,.strip.eight,.strip.nine{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .grid{grid-template-columns:236px minmax(0,1fr) 286px}
+  }
+  @media (max-width:1060px){
+    body{height:auto;overflow:auto}
+    .app{height:auto;min-height:100vh}
+    .main{overflow:visible}
+    .grid{grid-template-columns:224px minmax(0,1fr);
+      grid-template-areas:"rounds stage" "players players";align-items:start}
+    .col-rounds{grid-area:rounds;max-height:calc(100vh - 200px)}
+    .stage{grid-area:stage;max-height:none}
+    .col-players{grid-area:players}
+    .col-players .list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  }
+  @media (max-width:820px){
+    .grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"rounds" "stage" "players";padding:10px}
+    .col-rounds{max-height:none}
+    .col-rounds .list{max-height:236px}
+    .col-players .list{grid-template-columns:minmax(0,1fr)}
+    .pcards{grid-template-columns:minmax(0,1fr)}
+    .pcard{min-height:0}
+    .lgrid{grid-template-columns:minmax(0,1fr)}
+    .landing{padding:22px 14px 32px}
+    .strip,.strip.seven,.strip.eight,.strip.nine{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .trow{grid-template-columns:88px minmax(0,1fr)}
+  }
+  @media (max-width:560px){
+    .top{flex-wrap:wrap;height:auto;min-height:46px;padding:6px 10px;gap:6px}
+    .top .spacer{display:none}
+    .brand{flex:1 1 auto;min-width:0}
+    .brand span{display:none}
+    .chip{font-size:10.5px;padding:3px 8px;max-width:20ch}
+    #viewchip,#navAwareness{display:none !important}
+    .strip{padding:9px 9px 0;gap:7px}
+    .stat{min-height:48px;padding:6px 8px}
+    .stat .val{font-size:14px}
+    .stage{padding:11px 11px 18px}
+    .rhead h1{font-size:15px}
+    .rhead h1 .rn{font-size:17px}
+    thead th,tbody td{padding-left:4px;padding-right:4px}
+    .hide-xs{display:none}
+    .trow{grid-template-columns:78px minmax(0,1fr)}
+    .noticewrap{padding:16px 11px 28px}
+    .stripmore{margin:7px 9px 0;padding:8px 9px}
+    .hero h1{font-size:19px}
+    .landing{padding:18px 11px 28px}
+    .btn{padding:4px 8px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation-duration:.001s !important;transition:none !important}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="mark">R</div>
+    <div class="brand">RoundMind <span>战术识别</span></div>
+    <div class="spacer"></div>
+    <span class="chip mono" id="mapchip" hidden>—</span>
+    <span class="chip mono" id="filechip" hidden>—</span>
+    <span class="chip" id="cachechip" hidden>—</span>
+    <span class="chip view" id="viewchip" hidden>—</span>
+    <a class="navlink" id="navAwareness" href="/awareness" hidden>意识回放</a>
+    <button class="btn ghost" id="reimport" type="button" hidden>重新导入</button>
+    <a class="navlink" href="/practice">训练提示</a>
+    <a class="navlink" href="/">比赛中心</a>
+  </header>
+
+  <div class="main" id="main">
+    <section class="landing" id="landing" hidden>
+      <div class="hero">
+        <h1>战术识别</h1>
+        <p>拖入一份 CS2 Demo，逐回合看到开局展开、中段换点、最终执行，以及每名选手在什么时候从哪条路线进点。报告只描述录像里记录的位置与进点 tick，不推断语音沟通或意图。</p>
+        <div class="heronote" id="landingNote" hidden></div>
+      </div>
+      <div class="lgrid">
+        <div class="lpanel">
+          <div class="lzhead">导入 Demo<span class="n">.dem</span></div>
+          <div id="landingDrop"></div>
+          <div class="lzfoot">单个文件上限 1 GiB；只在本机解析，不上传外部服务。导入一次即可同时得到比赛缓存、逐回合回放和战术分期。</div>
+        </div>
+        <div class="lpanel">
+          <div class="lzhead">最近的比赛<span class="n" id="recentCount">—</span></div>
+          <div class="lsearch"><input id="recentSearch" type="search" placeholder="搜索文件名或地图" autocomplete="off" aria-label="搜索近期比赛"></div>
+          <div class="rlist" id="recentList"><div class="empty small">正在读取缓存列表…</div></div>
+          <div class="lzfoot" id="recentFoot"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="loading" id="loading" hidden><div><span class="spin"></span>正在读取战术报告…</div></div>
+
+    <div class="noticewrap" id="noticewrap" hidden><div class="notice" id="notice"></div></div>
+
+    <div class="report" id="report" hidden>
+      <section class="strip" id="strip"></section>
+      <div class="stripmore" id="stripmore" hidden></div>
+      <div class="grid">
+        <aside class="col col-rounds">
+          <div class="col-head"><h2>回合</h2><span class="n" id="roundcount">—</span></div>
+          <div class="search"><input id="roundsearch" type="search" placeholder="搜索回合号或标签" autocomplete="off" aria-label="搜索回合"></div>
+          <div class="list" id="roundlist"></div>
+          <div class="legend">
+            <span class="lg"><span class="mk split">分</span>两路进场</span>
+            <span class="lg"><span class="mk rot">转</span>中途换点</span>
+            <span class="lg">tick 可点，回到回放同一刻</span>
+          </div>
+        </aside>
+        <section class="col stage" id="stage"></section>
+        <aside class="col col-players">
+          <div class="col-head"><h2>选手记录</h2><span class="n" id="playercount">—</span></div>
+          <div class="list" id="playerlist"></div>
+        </aside>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="overlay" hidden>
+  <div class="overlay-card">
+    <div class="overlay-head"><b id="ovTitle">导入新的 Demo</b>
+      <button class="btn" id="ovClose" type="button" aria-label="关闭">×</button></div>
+    <div id="ovDrop"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ── constants ─────────────────────────────────────────────────────────── */
+const $ = function(id){ return document.getElementById(id); };
+const HEX = /^[a-f0-9]{64}$/;
+const MAX_BYTES = 1024 * 1024 * 1024;            /* 1 GiB, same cap as the server */
+
+const MAP_KEY = {de_inferno:'inferno', de_mirage:'mirage', de_dust2:'dust2'};
+const MAP_CN = {de_inferno:'Inferno', de_mirage:'Mirage', de_dust2:'Dust2', de_nuke:'Nuke',
+  de_overpass:'Overpass', de_ancient:'Ancient', de_vertigo:'Vertigo', de_anubis:'Anubis',
+  de_train:'Train', de_cache:'Cache', de_tuscan:'Tuscan'};
+const OPENING_CN = {fast:'快攻', default:'默认展开', stack:'单路堆点', mixed:'混合',
+  no_site:'未进点', contact:'零星接触'};
+const ZONE_CN = {BombsiteA:'A 点', BombsiteB:'B 点', Middle:'中路', TopofMid:'中路上段',
+  LowerMid:'中路下段', SecondMid:'侧道', Banana:'香蕉道', Arch:'拱门', Apartments:'公寓',
+  Balcony:'阳台', Pit:'大坑', Ruins:'遗迹', Library:'书房', Underpass:'下水道',
+  BackAlley:'后巷', Jungle:'丛林', Stairs:'楼梯', Connector:'连接', Truck:'货车',
+  Catwalk:'B 小道', PalaceInterior:'宫殿', PalaceAlley:'宫殿小巷', Scaffolding:'脚手架',
+  TRamp:'T 坡', TSpawn:'T 出生区', CTSpawn:'CT 出生区', LongDoors:'A 门',
+  LongCorridor:'长道', Short:'小道', TunnelEntrance:'B 通道', UpperTunnels:'上层通道',
+  BWindow:'B 窗', Window:'窗户', Doors:'门口', House:'房屋', Shop:'商店', SideAlley:'侧巷',
+  SnipersNest:'中窗', Ladder:'梯子间', Outside:'外场', Rafters:'横梁', Control:'控制室',
+  Decon:'消毒间', LockerRoom:'更衣室', Vents:'通风管', Vent:'通风管', Crane:'吊车',
+  Heaven:'高台', Tunnels:'通道', Admin:'办公室', Roof:'屋顶', HutRoof:'小屋顶', Hut:'小屋',
+  Garage:'车库', Observation:'观察室', Trophy:'奖杯室', Vending:'售货机', Silo:'筒仓',
+  Lobby:'大厅', Squeaky:'铁门', Ramp:'斜坡', Mini:'正门', Hell:'高台下', Secret:'外场楼梯',
+  Long:'A 长道', ShortA:'A 小道', Mid:'中路', BackPlat:'后平台', Danger:'危险区',
+  Trophies:'奖杯室', Radio:'电台室', Kitchen:'厨房', Bathroom:'浴室'};
+const KIND_CN = {opening:'开局', contact:'首次接触', default:'中段控图', mid:'中段',
+  rotate:'换点', rotation:'换点', transition:'换点', execute:'最终执行', entry:'进点',
+  split:'分路', postplant:'包后', end:'回合结束', lurk:'游走', retake:'回防'};
+const KIND_TONE = {opening:'t', contact:'t', execute:'b', entry:'b', rotate:'m',
+  rotation:'m', transition:'m', mid:'m', default:'m'};
+
+/* ── state ─────────────────────────────────────────────────────────────── */
+const ST = {
+  id:'', report:null, sel:0, filter:'', names:new Map(),
+  env:{viewer_available:false, viewer_exact:false, replay_rounds:[], cached:false, filename:''},
+  fromUpload:false, wantRound:null, keepRound:false,
+  pending:null, busy:false, uploadToken:0,
+  patternStats:null, economyStats:null, signalStats:null, stripMore:null,
+  recent:null, drop:null, overlayDrop:null, landingDrop:null
+};
+
+/* ── DOM helpers (text-only: this page never assigns innerHTML) ─────────── */
+function append(node, kids){
+  const list = Array.isArray(kids) ? kids : [kids];
+  for (let i = 0; i < list.length; i++){
+    const kid = list[i];
+    if (kid == null || kid === false) continue;
+    node.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+}
+function el(tag, props, kids){
+  const node = document.createElement(tag);
+  if (props){
+    const keys = Object.keys(props);
+    for (let i = 0; i < keys.length; i++){
+      const key = keys[i], value = props[key];
+      if (value == null || value === false) continue;
+      if (key === 'text') node.textContent = String(value);
+      else if (key === 'class') node.className = String(value);
+      else if (key === 'kids') append(node, value);
+      else if (key.slice(0,2) === 'on' && typeof value === 'function'){
+        node.addEventListener(key.slice(2).toLowerCase(), value);
+      } else node.setAttribute(key, value === true ? '' : String(value));
+    }
+  }
+  if (kids) append(node, kids);
+  return node;
+}
+
+/* ── formatting ────────────────────────────────────────────────────────── */
+function num(value){
+  const n = Number(value);
+  if (!Number.isFinite(n)) return '—';
+  return Number.isInteger(n) ? String(n) : String(Math.round(n * 10) / 10);
+}
+function fmtSec(ticks){
+  const n = Number(ticks);
+  if (!Number.isFinite(n)) return '—';
+  return num(n / 64);
+}
+function fmtBytes(bytes){
+  const n = Number(bytes) || 0;
+  if (n >= 1024 * 1024 * 1024) return (n / (1024 * 1024 * 1024)).toFixed(2) + ' GB';
+  if (n >= 1024 * 1024) return (n / (1024 * 1024)).toFixed(1) + ' MB';
+  if (n >= 1024) return (n / 1024).toFixed(0) + ' KB';
+  return n + ' B';
+}
+function pct(part, whole){
+  const a = Number(part), b = Number(whole);
+  if (!Number.isFinite(a) || !Number.isFinite(b) || b <= 0) return null;
+  return Math.round(a / b * 100);
+}
+function mapPretty(map){
+  if (!map) return '未知地图';
+  const known = MAP_CN[String(map)];
+  if (known) return known;
+  const short = String(map).replace(/^de_/, '');
+  return short ? short.charAt(0).toUpperCase() + short.slice(1) : '未知地图';
+}
+function dateOf(iso){
+  const text = String(iso || '');
+  if (text.length < 16) return text || '—';
+  return text.slice(0, 10) + ' ' + text.slice(11, 16);
+}
+function cnOpening(value){
+  if (!value) return '未判定';
+  return OPENING_CN[value] || String(value);
+}
+function cnZone(zone){
+  if (!zone) return '';
+  return ZONE_CN[zone] || String(zone);
+}
+function kindCn(kind){
+  if (!kind) return '记录';
+  return KIND_CN[kind] || String(kind);
+}
+function sideCn(side){
+  if (!side) return '';
+  return side === 'T' ? 'T 方' : (side === 'CT' ? 'CT 方' : String(side));
+}
+function nameOf(pid){
+  if (pid == null || pid === '') return '未知选手';
+  const key = String(pid);
+  return ST.names.get(key) || key;
+}
+function errorText(detail){
+  if (detail == null) return '导入失败';
+  if (typeof detail === 'string') return detail;
+  if (Array.isArray(detail)){
+    return detail.map(function(item){
+      if (item && typeof item === 'object') return item.msg ? String(item.msg) : JSON.stringify(item);
+      return String(item);
+    }).join('；');
+  }
+  try { return JSON.stringify(detail); } catch (_e){ return String(detail); }
+}
+
+/* ── report reading helpers ────────────────────────────────────────────── */
+function roundOf(index){
+  const rounds = ST.report && ST.report.rounds ? ST.report.rounds : [];
+  return rounds[index] || null;
+}
+function zonesOf(round){
+  const cn = Array.isArray(round.opening_zones_cn) ? round.opening_zones_cn : [];
+  const cleaned = cn.filter(function(z){ return typeof z === 'string' && z.trim(); });
+  if (cleaned.length) return cleaned;
+  const raw = Array.isArray(round.opening_zones) ? round.opening_zones : [];
+  return raw.map(cnZone).filter(Boolean);
+}
+function shortLabel(round){
+  if (typeof round.opening_label === 'string' && round.opening_label.trim()) return round.opening_label;
+  const opening = cnOpening(round.opening);
+  const site = round.execute && round.execute.site;
+  return site ? opening + ' → ' + site + ' 点' : opening;
+}
+/* The round list names the round by its primary tactic when the engine picked
+   one; opening_label alone is the same (common) opening shape for many rounds. */
+function listLabel(round){
+  if (typeof round.primary === 'string' && round.primary.trim()) return round.primary;
+  return shortLabel(round);
+}
+function roundSub(round){
+  const bits = [];
+  if (round.execute) bits.push('打 ' + round.execute.site + ' 点 · ' + num(round.execute.count) + ' 人');
+  else bits.push('未形成进点');
+  if (round.entry_seconds != null) bits.push(num(round.entry_seconds) + 's 进点');
+  if (round.transition) bits.push('转 ' + round.transition.to);
+  return bits.join(' · ');
+}
+function laneText(execute){
+  if (!execute || !execute.lanes || typeof execute.lanes !== 'object') return '';
+  return Object.keys(execute.lanes)
+    .filter(function(lane){ return lane && lane !== '?'; })
+    .map(cnZone).join(' ＋ ');
+}
+
+/* ── deep links: one round, tick clamped into that round's bounds ──────── */
+function clampTick(round, value){
+  const tick = Number(value);
+  if (!Number.isFinite(tick)) return null;
+  let out = Math.round(tick);
+  const live = Number(round && round.live_tick);
+  const end = Number(round && round.end_tick);
+  if (Number.isFinite(live) && Number.isFinite(end) && end >= live){
+    out = Math.min(Math.max(out, Math.round(live)), Math.round(end));
+  } else if (Number.isFinite(live)){
+    out = Math.max(out, Math.round(live));
+  } else if (Number.isFinite(end)){
+    out = Math.min(out, Math.round(end));
+  }
+  return out;
+}
+function roundNumber(round){
+  const n = Number(round && round.number);
+  return Number.isFinite(n) ? n : null;
+}
+function awarenessHref(round, tick, pid){
+  const n = roundNumber(round), t = clampTick(round, tick);
+  if (!ST.id || n == null || t == null) return null;
+  const params = new URLSearchParams();
+  params.set('match', ST.id);
+  params.set('round', String(n));
+  params.set('tick', String(t));
+  if (pid != null && pid !== '') params.set('steamid', String(pid));
+  return '/awareness?' + params.toString();
+}
+function viewerKey(){
+  const map = ST.report && ST.report.map;
+  const key = map ? MAP_KEY[String(map)] : null;
+  return ST.env.viewer_available && key ? key : null;
+}
+function viewerHref(round, tick, pid){
+  const key = viewerKey();
+  const n = roundNumber(round), t = clampTick(round, tick);
+  if (!key || !ST.id || n == null || t == null) return null;
+  const params = new URLSearchParams();
+  params.set('official', '1');
+  params.set('map', key);
+  params.set('analysis', '1');
+  params.set('match', ST.id);
+  params.set('round', String(n));
+  params.set('tick', String(t));
+  if (pid != null && pid !== '') params.set('steamid', String(pid));
+  return '/viewer/Inferno.html?' + params.toString();
+}
+function tickNode(round, tick, pid, opts){
+  const value = clampTick(round, tick);
+  if (value == null) return el('span', {class:'tick off', text:'—'});
+  const href = awarenessHref(round, value, pid);
+  const node = el(href ? 'a' : 'span', {
+    class: 'tick' + (href ? '' : ' off'),
+    text: String(value),
+    href: href,
+    title: href
+      ? ('在第 ' + roundNumber(round) + ' 回合的 tick ' + value + ' 打开意识回放')
+      : '这份报告没有关联缓存，无法跳到回放'
+  });
+  if (!opts || !opts.with3d) return node;
+  const deep = viewerHref(round, value, pid);
+  if (!deep) return node;
+  return el('span', {class:'tickgrp'}, [
+    node,
+    el('a', {class:'tick3d', href: deep, title:'在 3D 回放打开同一定位', text:'3D'})
+  ]);
+}
+
+/* ── views ─────────────────────────────────────────────────────────────── */
+function view(name){
+  $('landing').hidden = name !== 'landing';
+  $('loading').hidden = name !== 'loading';
+  $('noticewrap').hidden = name !== 'notice';
+  $('report').hidden = name !== 'report';
+  $('reimport').hidden = name !== 'report';
+}
+function showNotice(spec){
+  view('notice');
+  const box = $('notice');
+  box.className = 'notice ' + (spec.tone || '');
+  box.replaceChildren();
+  box.append(el('h2', {text: spec.title || '提示'}));
+  (spec.lines || []).forEach(function(line){ box.append(el('p', {text: String(line)})); });
+  if (spec.extra) box.append(spec.extra);
+  if (spec.actions && spec.actions.length) box.append(el('div', {class:'btnrow'}, spec.actions));
+}
+function retryButton(label, action){
+  const button = el('button', {type:'button', class:'btn', text: label});
+  button.addEventListener('click', action);
+  return button;
+}
+
+/* ── upload ────────────────────────────────────────────────────────────── */
+function dropzone(){
+  const root = el('div', {class:'drop'});
+  const input = el('input', {type:'file', accept:'.dem', hidden:true});
+  const title = el('b', {text:'拖入 CS2 Demo'});
+  const hint = el('i', {text:'或点击选择 .dem 文件，解析完成后直接给出逐回合战术'});
+  const zone = el('div', {class:'dzone', role:'button', tabindex:'0'}, [title, hint]);
+  const state = el('div', {class:'dstate', role:'status', hidden:true});
+  root.append(input, zone, state);
+  const api = {el: root, busy:false, setState: paint};
+
+  function pick(){
+    if (api.busy) return;
+    input.value = '';
+    input.click();
+  }
+  zone.addEventListener('click', pick);
+  zone.addEventListener('keydown', function(ev){
+    if (ev.key === 'Enter' || ev.key === ' '){ ev.preventDefault(); pick(); }
+  });
+  input.addEventListener('change', function(){
+    const file = input.files && input.files[0];
+    if (file) startUpload(file, api);
+  });
+  ['dragenter','dragover'].forEach(function(type){
+    root.addEventListener(type, function(ev){
+      ev.preventDefault(); ev.stopPropagation();
+      if (!api.busy) root.classList.add('over');
+    });
+  });
+  ['dragleave','dragend'].forEach(function(type){
+    root.addEventListener(type, function(ev){
+      ev.preventDefault(); root.classList.remove('over');
+    });
+  });
+  root.addEventListener('drop', function(ev){
+    ev.preventDefault(); ev.stopPropagation();
+    root.classList.remove('over');
+    const files = ev.dataTransfer && ev.dataTransfer.files;
+    const file = files && files[0];
+    if (file) startUpload(file, api);
+  });
+
+  function paint(kind, data){
+    const info = data || {};
+    state.replaceChildren();
+    state.hidden = false;
+    if (kind === 'idle'){
+      state.hidden = true;
+      title.textContent = '拖入 CS2 Demo';
+      hint.textContent = '或点击选择 .dem 文件，解析完成后直接给出逐回合战术';
+      return;
+    }
+    if (kind === 'uploading'){
+      const total = Math.max(Number(info.total) || 0, 1);
+      const loaded = Math.min(Number(info.loaded) || 0, total);
+      const percent = Math.min(100, Math.round(loaded / total * 100));
+      title.textContent = '正在上传';
+      hint.textContent = String(info.name || '');
+      state.append(
+        el('div', {class:'progress'}, [el('div', {class:'pfill', style:'width:' + percent + '%'})]),
+        el('div', {class:'pmeta'}, [
+          el('span', {text: percent + '%'}),
+          el('span', {text: fmtBytes(loaded) + ' / ' + fmtBytes(total)})
+        ])
+      );
+      return;
+    }
+    if (kind === 'parsing'){
+      title.textContent = '解析中';
+      hint.textContent = String(info.name || '');
+      state.append(
+        el('div', {class:'progress indet'}, [el('div', {class:'pfill'})]),
+        el('div', {class:'pmeta'}, [el('span', {class:'spin'}),
+          el('span', {text:'读取回合边界与站点位置流，请保持页面打开…'})])
+      );
+      return;
+    }
+    if (kind === 'error'){
+      state.append(el('div', {class:'err', text: info.message || '导入失败'}));
+      const row = el('div', {class:'btnrow'});
+      if (ST.pending) row.append(retryButton('重试这次导入', function(){ startUpload(ST.pending, api); }));
+      row.append(retryButton('换一个文件', pick));
+      state.append(row);
+      return;
+    }
+    if (kind === 'done'){
+      state.append(el('div', {class:'pmeta'}, [el('span', {text:'解析完成，正在打开报告…'})]));
+    }
+  }
+
+  return api;
+}
+
+function startUpload(file, dz){
+  if (ST.busy) return;
+  const zone = dz || ST.drop || ST.landingDrop;
+  if (!zone) return;
+  if (!file || !file.name){
+    zone.setState('error', {message:'没有读到文件。'});
+    return;
+  }
+  if (!/\.dem$/i.test(file.name)){
+    ST.pending = null;
+    zone.setState('error', {message:'请选择 .dem 文件（这次选的是 ' + file.name + '）。'});
+    return;
+  }
+  if (file.size > MAX_BYTES){
+    ST.pending = null;
+    zone.setState('error', {message:'文件 ' + fmtBytes(file.size) + ' 超过 1 GiB 上限，无法导入。'});
+    return;
+  }
+  if (!file.size){
+    ST.pending = null;
+    zone.setState('error', {message:'这个文件是空的（0 字节）。'});
+    return;
+  }
+
+  ST.busy = true;
+  ST.pending = file;
+  ST.drop = zone;
+  zone.busy = true;
+  const token = ++ST.uploadToken;
+  zone.setState('uploading', {name: file.name, loaded: 0, total: file.size});
+
+  const xhr = new XMLHttpRequest();
+
+  function settle(kind, data){
+    if (token !== ST.uploadToken) return;
+    ST.busy = false;
+    zone.busy = false;
+    zone.setState(kind, data);
+  }
+
+  xhr.open('POST', '/api/tactics', true);
+  xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+  xhr.setRequestHeader('X-RoundMind-Filename', encodeURIComponent(file.name));
+  xhr.upload.onprogress = function(ev){
+    if (token !== ST.uploadToken) return;
+    if (ev.lengthComputable){
+      zone.setState('uploading', {name: file.name, loaded: ev.loaded, total: ev.total});
+    }
+  };
+  xhr.upload.onload = function(){
+    if (token !== ST.uploadToken) return;
+    zone.setState('parsing', {name: file.name});
+  };
+  xhr.onload = function(){
+    if (token !== ST.uploadToken) return;
+    let payload = null;
+    try { payload = JSON.parse(xhr.responseText || ''); } catch (_e){ payload = null; }
+    if (xhr.status >= 200 && xhr.status < 300 && payload && typeof payload === 'object'){
+      ST.busy = false;
+      zone.busy = false;
+      zone.setState('done', {});
+      $('overlay').hidden = true;
+      adopt(payload, true);
+      return;
+    }
+    const detail = payload && payload.detail != null
+      ? errorText(payload.detail)
+      : (String(xhr.responseText || '').trim() || ('HTTP ' + xhr.status));
+    settle('error', {message: detail});
+  };
+  xhr.onerror = function(){
+    settle('error', {message:'上传中断：本地分析服务可能已停止，或连接被重置。'});
+  };
+  xhr.onabort = function(){
+    settle('error', {message:'上传被取消。'});
+  };
+  xhr.send(file);
+}
+
+/* ── report loading ────────────────────────────────────────────────────── */
+async function loadReport(){
+  const id = ST.id;
+  if (!HEX.test(id)){
+    showLanding('URL 里的 match 参数不是有效的 64 位缓存 ID，已回到导入页。');
+    return;
+  }
+  view('loading');
+  try {
+    const res = await fetch('/api/analysis/' + id + '/tactics', {headers: {Accept:'application/json'}});
+    if (res.status === 409){
+      let body = null;
+      try { body = await res.json(); } catch (_e){ body = null; }
+      const detail = body && body.detail != null ? errorText(body.detail) : '';
+      showNotice({
+        tone: 'warn',
+        title: '这份缓存里还没有战术数据',
+        lines: [
+          '这场比赛的旧缓存里没有战术字段，现在无法显示逐回合战术。',
+          '请重新拖入同一份 Demo（同一个 .dem 文件）重新计算；完成后会写入带战术字段的新缓存并自动打开报告。',
+          '文件名不影响识别：内容相同就会命中同一份录像。'
+        ],
+        extra: recoveryBlock('reimport', detail)
+      });
+      return;
+    }
+    if (res.status === 404){
+      let body = null;
+      try { body = await res.json(); } catch (_e){ body = null; }
+      const detail = body && body.detail != null ? errorText(body.detail) : '';
+      const missingRoute = detail === 'Not Found';
+      showNotice({
+        tone: 'warn',
+        title: missingRoute ? '当前服务没有提供战术报告接口' : '没有找到这场比赛',
+        lines: missingRoute
+          ? ['这个本地服务版本只有导入接口，没有读取缓存战术报告的接口。重新导入 Demo 会直接解析并给出战术结果。']
+          : ['缓存里没有这个比赛 ID，或者对应缓存已被清理。'],
+        extra: recoveryBlock('missing', detail)
+      });
+      return;
+    }
+    if (!res.ok){
+      let body = null;
+      try { body = await res.json(); } catch (_e){ body = null; }
+      const detail = body && body.detail != null ? errorText(body.detail) : ('HTTP ' + res.status);
+      showNotice({
+        tone: 'bad',
+        title: '读取战术报告失败',
+        lines: ['服务端返回：' + detail],
+        actions: [
+          retryButton('重新读取', function(){ loadReport(); }),
+          retryButton('返回比赛中心', function(){ location.href = '/'; })
+        ]
+      });
+      return;
+    }
+    adopt(await res.json(), false);
+  } catch (err){
+    showNotice({
+      tone: 'bad',
+      title: '无法读取战术报告',
+      lines: ['本地分析服务可能没有运行，或页面与服务的连接被中断。',
+              '错误信息：' + String(err && err.message || err)],
+      actions: [retryButton('重新读取', function(){ loadReport(); })]
+    });
+  }
+}
+
+function normalize(payload){
+  const p = payload && typeof payload === 'object' ? payload : {};
+  const rounds = Array.isArray(p.rounds)
+    ? p.rounds.filter(function(item){ return item && typeof item === 'object'; }) : [];
+  const players = Array.isArray(p.players)
+    ? p.players.filter(function(item){ return item && typeof item === 'object'; }) : [];
+  return {
+    id: typeof p.id === 'string' ? p.id.toLowerCase() : '',
+    filename: typeof p.filename === 'string' ? p.filename : '',
+    cached: p.cached === true,
+    map: typeof p.map === 'string' ? p.map : '',
+    rounds: rounds,
+    players: players,
+    summary: p.summary && typeof p.summary === 'object' ? p.summary : null,
+    replay_rounds: Array.isArray(p.replay_rounds)
+      ? p.replay_rounds.map(Number).filter(Number.isFinite) : [],
+    viewer_available: p.viewer_available === true,
+    viewer_exact: p.viewer_exact === true,
+    version: Number.isFinite(Number(p.version)) ? Number(p.version) : null,
+    book: Array.isArray(p.book)
+      ? p.book.filter(function(row){
+          return row && typeof row === 'object' && typeof row.label === 'string';
+        }) : [],
+    unclaimed: Array.isArray(p.unclaimed)
+      ? p.unclaimed.filter(function(row){
+          return row && typeof row === 'object' && typeof row.label === 'string';
+        }) : []
+  };
+}
+
+function adopt(payload, fromUpload){
+  const report = normalize(payload);
+  if (!report.rounds.length){
+    ST.busy = false;
+    showNotice({
+      tone: 'warn',
+      title: '这份录像没有可用的战术回合',
+      lines: ['录像里没有同时记录冻结结束与胜负的回合，无法给出逐回合战术。'],
+      extra: recoveryBlock('empty', '')
+    });
+    return;
+  }
+  ST.report = report;
+  ST.fromUpload = fromUpload === true;
+  if (report.id && HEX.test(report.id)) ST.id = report.id;
+  ST.names = new Map();
+  report.players.forEach(function(player){
+    if (player && player.id != null){
+      ST.names.set(String(player.id), String(player.name || player.id));
+    }
+  });
+  ST.env = {
+    viewer_available: report.viewer_available,
+    viewer_exact: report.viewer_exact,
+    replay_rounds: report.replay_rounds.slice(),
+    cached: report.cached,
+    filename: report.filename
+  };
+  ST.keepRound = fromUpload ? false : Boolean(ST.wantRound);
+  ST.patternStats = patternStats(report);
+  ST.stripMore = null;
+  if (ST.id) syncUrl();
+
+  view('report');
+  renderTop();
+  renderStrip();
+  renderRounds();
+
+  let target = 0;
+  if (ST.wantRound){
+    report.rounds.forEach(function(round, index){
+      if (Number(round.number) === Number(ST.wantRound)) target = index;
+    });
+  }
+  ST.wantRound = null;
+  selectRound(target, {silent:true});
+  if (fromUpload && ST.id) syncUrl();
+}
+
+/* ── header + summary strip ────────────────────────────────────────────── */
+function renderTop(){
+  const report = ST.report;
+  if (!report) return;
+  const mapChip = $('mapchip'), fileChip = $('filechip');
+  const cacheChip = $('cachechip'), viewChip = $('viewchip');
+  mapChip.hidden = false;
+  mapChip.textContent = mapPretty(report.map);
+  mapChip.title = report.map || '未知地图';
+  fileChip.hidden = false;
+  fileChip.textContent = ST.env.filename || report.filename
+    || (ST.id ? ST.id.slice(0, 10) + '…' : '未关联缓存');
+  fileChip.title = ST.env.filename || report.filename
+    || (ST.id || '这份报告来自本次上传，没有关联到缓存');
+  cacheChip.hidden = false;
+  cacheChip.textContent = !ST.fromUpload ? '缓存读取'
+    : (ST.env.cached ? '命中已有缓存' : '本次导入生成');
+  viewChip.hidden = !viewerKey();
+  if (!viewChip.hidden){
+    viewChip.textContent = ST.env.viewer_exact ? '3D 定位可用' : '3D 定位可用（近似场景）';
+  }
+  const nav = $('navAwareness');
+  if (ST.id){
+    nav.hidden = false;
+    nav.href = '/awareness?match=' + ST.id;
+  } else {
+    nav.hidden = true;
+  }
+}
+
+function statsFor(report){
+  const rounds = report.rounds;
+  const summary = report.summary || {};
+  const executed = rounds.filter(function(round){ return round.execute; });
+  const splits = rounds.filter(function(round){ return round.split_gap != null; });
+
+  function median(values){
+    const clean = values.map(Number).filter(Number.isFinite)
+      .sort(function(a, b){ return a - b; });
+    if (!clean.length) return null;
+    return clean[Math.floor(clean.length / 2)];
+  }
+
+  const openingCounts = new Map();
+  const summaryOpening = summary.opening && typeof summary.opening === 'object' ? summary.opening : null;
+  if (summaryOpening){
+    Object.keys(summaryOpening).forEach(function(key){
+      const count = Number(summaryOpening[key]);
+      if (Number.isFinite(count) && count > 0) openingCounts.set(key, count);
+    });
+  } else {
+    rounds.forEach(function(round){
+      const key = cnOpening(round.opening);
+      openingCounts.set(key, (openingCounts.get(key) || 0) + 1);
+    });
+  }
+
+  let siteA = 0, siteB = 0;
+  if (summary.site_mix && typeof summary.site_mix === 'object'){
+    siteA = Number(summary.site_mix.A) || 0;
+    siteB = Number(summary.site_mix.B) || 0;
+  } else {
+    executed.forEach(function(round){
+      if (round.execute.site === 'A') siteA++;
+      else if (round.execute.site === 'B') siteB++;
+    });
+  }
+
+  const entryMedian = Number.isFinite(Number(summary.entry_seconds_median))
+    ? Number(summary.entry_seconds_median)
+    : median(executed.map(function(round){ return round.entry_seconds; }));
+  const splitMedian = Number.isFinite(Number(summary.split_gap_median))
+    ? Number(summary.split_gap_median)
+    : median(splits.map(function(round){ return round.split_gap; }));
+
+  return {
+    rounds: Number.isFinite(Number(summary.rounds)) ? Number(summary.rounds) : rounds.length,
+    executed: Number.isFinite(Number(summary.executed_rounds))
+      ? Number(summary.executed_rounds) : executed.length,
+    splits: Number.isFinite(Number(summary.split_rounds))
+      ? Number(summary.split_rounds) : splits.length,
+    entryMedian: Number.isFinite(entryMedian) ? entryMedian : null,
+    splitMedian: Number.isFinite(splitMedian) ? splitMedian : null,
+    siteA: siteA,
+    siteB: siteB,
+    opening: Array.from(openingCounts.entries())
+      .sort(function(a, b){ return b[1] - a[1]; })
+  };
+}
+
+function renderStrip(){
+  const root = $('strip');
+  root.replaceChildren();
+  const report = ST.report;
+  if (!report) return;
+  const stats = statsFor(report);
+  const execPercent = pct(stats.executed, stats.rounds);
+
+  function stat(label, value, sub, extra, valueClass){
+    const card = el('div', {class:'stat'});
+    card.append(el('div', {class:'lab', text: label}));
+    card.append(el('div', {class:'val' + (valueClass ? ' ' + valueClass : ''), text: value}));
+    if (sub) card.append(el('div', {class:'sub', text: sub}));
+    if (extra) card.append(extra);
+    return card;
+  }
+
+  root.append(stat('回合', num(stats.rounds), '可阅读回合'));
+  root.append(stat('打出执行', num(stats.executed),
+    execPercent == null ? '进点 ≥3 人' : execPercent + '% · 进点 ≥3 人'));
+  root.append(stat('两路夹击', num(stats.splits),
+    stats.splitMedian == null ? '未记录进场相差' : '进场相差中位 ' + num(stats.splitMedian) + ' 秒'));
+  root.append(stat('进点中位', stats.entryMedian == null ? '—' : num(stats.entryMedian) + 's',
+    '首人进点（记录值）'));
+  root.append(stat('A / B', stats.siteA + ' / ' + stats.siteB, '执行落点分布'));
+
+  const chips = el('div', {class:'chips'});
+  if (!stats.opening.length){
+    chips.append(el('span', {class:'chip2', text:'未记录'}));
+  } else {
+    stats.opening.slice(0, 3).forEach(function(pair){
+      chips.append(el('span', {class:'chip2', text: pair[0] + ' ' + pair[1]}));
+    });
+    if (stats.opening.length > 3){
+      chips.append(el('span', {class:'chip2', text:'+' + (stats.opening.length - 3)}));
+    }
+  }
+  root.append(stat('开局分布',
+    stats.opening.length ? stats.opening[0][0] : '—',
+    stats.opening.length > 1 ? '共 ' + stats.opening.length + ' 种，最多的一种' : '按录像判定',
+    chips, 'text'));
+
+  /* Tactic-book coverage tiles: only when the payload carries the catalogue. */
+  const bookStats = ST.patternStats;
+  const econStats = economyStats(report);
+  ST.economyStats = econStats;
+  ST.signalStats = signalStatsOf(report);
+  const tileCount = (bookStats ? 2 : 0) + (econStats ? 1 : 0);
+  const stripTotal = 6 + tileCount;
+  root.classList.toggle('seven', stripTotal === 7);
+  root.classList.toggle('eight', stripTotal === 8);
+  root.classList.toggle('nine', stripTotal === 9);
+  if (bookStats){
+    root.append(tile('战术库命中', String(bookStats.distinct.length),
+      bookStats.distinct.length ? '非背景标签 · 点开看分布' : '本场没有区分度高的标签', 'distinct'));
+    root.append(tile('背景特征', String(bookStats.baseline.length),
+      '本场多数回合都成立 · 点开看分布', 'baseline'));
+  }
+  if (econStats){
+    root.append(tile('经济分布',
+      econStats.counts.length ? econStats.counts[0][0] : '—',
+      econStats.total + ' 回合 · 点开看经济×战术', 'economy', 'text'));
+  }
+  renderStripMore();
+
+  function tile(label, value, sub, kind, valueClass){
+    const card = el('button', {type:'button', class:'stat clickable',
+      'aria-expanded': ST.stripMore === kind ? 'true' : 'false',
+      title: label + '：' + sub});
+    card.append(el('span', {class:'sdcaret', text: ST.stripMore === kind ? '▴' : '▾'}));
+    card.append(el('div', {class:'lab', text: label}));
+    card.append(el('div', {class:'val' + (valueClass ? ' ' + valueClass : ''), text: value}));
+    card.append(el('div', {class:'sub', text: sub}));
+    if (ST.stripMore === kind) card.classList.add('open');
+    card.addEventListener('click', function(){
+      ST.stripMore = ST.stripMore === kind ? null : kind;
+      renderStrip();
+    });
+    return card;
+  }
+}
+
+/* ── round list ────────────────────────────────────────────────────────── */
+function renderRounds(){
+  const root = $('roundlist');
+  const report = ST.report;
+  if (!root || !report) return;
+  root.replaceChildren();
+  const query = String(ST.filter || '').trim().toLowerCase();
+  let shown = 0;
+  report.rounds.forEach(function(round, index){
+    const sub = roundSub(round);
+    const haystack = (String(round.number) + ' ' + listLabel(round) + ' '
+      + shortLabel(round) + ' ' + sub).toLowerCase();
+    if (query && haystack.indexOf(query) === -1) return;
+    shown++;
+    root.append(roundRow(round, index));
+  });
+  if (!shown) root.append(el('div', {class:'empty small', text:'没有匹配的回合，试试回合号。'}));
+  $('roundcount').textContent = query
+    ? shown + '/' + report.rounds.length
+    : report.rounds.length + ' 回合';
+}
+
+function roundRow(round, index){
+  const marks = [];
+  if (round.split_gap != null){
+    marks.push(el('span', {class:'mk split', text:'分',
+      title:'两路进场相差 ' + num(round.split_gap) + ' 秒'}));
+  }
+  if (round.transition){
+    marks.push(el('span', {class:'mk rot', text:'转',
+      title:'中途转向 ' + round.transition.to + ' 点'}));
+  }
+  const button = el('button', {
+    type:'button',
+    class:'rrow' + (index === ST.sel ? ' on' : ''),
+    'aria-selected': index === ST.sel ? 'true' : 'false'
+  }, [
+    el('span', {class:'rnum', text:String(round.number)}),
+    el('span', {class:'rmain'}, [
+      el('span', {class:'rlabel', text:listLabel(round)}),
+      el('span', {class:'rsub', text:roundSub(round)})
+    ]),
+    el('span', {class:'rmarks'}, marks)
+  ]);
+  button.dataset.i = String(index);
+  button.addEventListener('click', function(){ selectRound(index); });
+  return button;
+}
+
+function selectRound(index, opts){
+  const report = ST.report;
+  if (!report || !report.rounds.length) return;
+  const max = report.rounds.length - 1;
+  ST.sel = Math.max(0, Math.min(Number(index) || 0, max));
+  const nodes = document.querySelectorAll('#roundlist .rrow');
+  for (let i = 0; i < nodes.length; i++){
+    const node = nodes[i];
+    const on = Number(node.dataset.i) === ST.sel;
+    node.classList.toggle('on', on);
+    node.setAttribute('aria-selected', on ? 'true' : 'false');
+    if (on && !(opts && opts.silent) && node.scrollIntoView){
+      try { node.scrollIntoView({block:'nearest'}); } catch (_e){ /* ignore options */ }
+    }
+  }
+  renderRound();
+  renderPlayers();
+  if (!(opts && opts.silent)){
+    ST.keepRound = true;
+    syncUrl();
+  }
+}
+
+function syncUrl(){
+  if (!ST.id) return;
+  const params = new URLSearchParams();
+  params.set('match', ST.id);
+  if (ST.keepRound){
+    const round = roundOf(ST.sel);
+    if (round && round.number != null) params.set('round', String(round.number));
+  }
+  history.replaceState(null, '', location.pathname + '?' + params.toString());
+}
+
+/* ── round detail ──────────────────────────────────────────────────────── */
+function renderRound(){
+  const root = $('stage');
+  const round = roundOf(ST.sel);
+  root.scrollTop = 0;
+  root.replaceChildren();
+  if (!round){
+    root.append(el('div', {class:'empty'}, [
+      el('b', {text:'没有回合数据'}),
+      '这份报告没有可显示的回合。'
+    ]));
+    return;
+  }
+  root.append(roundHead(round));
+  root.append(phaseCards(round));
+  const econNote = economyNoteBlock(round);
+  if (econNote) root.append(econNote);
+  const book = bookSection(round);
+  if (book) root.append(book);
+  root.append(timelineBlock(round));
+  root.append(entryBlock(round));
+  root.append(reviewBlock(round));
+  root.append(el('div', {class:'source',
+    text:'以上内容来自录像记录的站点位置流与进点 tick，只描述可观测的事实；不含语音沟通、意图或对错判断。'}));
+}
+
+function roundHead(round){
+  const wrap = el('div', {class:'rhead'});
+  wrap.append(el('h1', {}, [
+    el('span', {text:'第'}),
+    el('span', {class:'rn', text:String(round.number)}),
+    el('span', {text:'回合'})
+  ]));
+
+  const chips = el('div', {class:'chiprow'});
+  chips.append(el('span', {class:'pill t', text:shortLabel(round)}));
+  if (round.winner_side){
+    chips.append(el('span', {class:'pill', text:'胜方 ' + sideCn(round.winner_side)}));
+  }
+  if (ST.env.replay_rounds.length){
+    const sampled = ST.env.replay_rounds.indexOf(Number(round.number)) !== -1;
+    chips.append(el('span', {class:'pill ' + (sampled ? 'b' : ''),
+      text: sampled ? '回放已采样' : '回放未采样'}));
+  }
+  wrap.append(chips);
+
+  const nav = el('div', {class:'rnav'});
+  const prev = el('button', {type:'button', class:'btn', text:'←', title:'上一回合',
+    disabled: ST.sel <= 0});
+  prev.addEventListener('click', function(){ selectRound(ST.sel - 1); });
+  const next = el('button', {type:'button', class:'btn', text:'→', title:'下一回合',
+    disabled: ST.sel >= ST.report.rounds.length - 1});
+  next.addEventListener('click', function(){ selectRound(ST.sel + 1); });
+  nav.append(prev, next);
+  const anchorTick = round.execute && round.execute.tick != null ? round.execute.tick : round.live_tick;
+  const deep = viewerHref(round, anchorTick, null);
+  if (deep){
+    nav.append(el('a', {class:'btn accent', href:deep, text:'3D 看本回合',
+      title: ST.env.viewer_exact ? '在 3D 回放查看本回合' : '在 3D 回放查看本回合（近似场景）'}));
+  }
+  wrap.append(nav);
+
+  const meta = el('div', {class:'csub'});
+  meta.append(el('span', {text:'录像 tick'}));
+  meta.append(tickNode(round, round.live_tick));
+  meta.append(el('span', {text:'–'}));
+  meta.append(tickNode(round, round.end_tick));
+  if (round.live_tick != null && round.end_tick != null){
+    meta.append(el('span', {text:'· 时长 ' + fmtSec(round.end_tick - round.live_tick) + ' 秒'}));
+  }
+  if (round.transition && round.transition.tick != null){
+    meta.append(el('span', {text:'· 换点 tick'}));
+    meta.append(tickNode(round, round.transition.tick));
+  }
+  wrap.append(meta);
+  const econChips = economyRow(round);
+  if (econChips) wrap.append(econChips);
+  return wrap;
+}
+
+function phaseCards(round){
+  const grid = el('div', {class:'pcards'});
+  const ex = round.execute;
+  const tr = round.transition;
+
+  const opening = el('div', {class:'pcard op'});
+  opening.append(phaseHead('开局'));
+  opening.append(el('div', {class:'pt', text:shortLabel(round)}));
+  const zones = zonesOf(round);
+  const zoneRow = el('div', {class:'pm'});
+  if (zones.length){
+    zoneRow.append(el('span', {text:'控图'}));
+    zones.slice(0, 4).forEach(function(zone){
+      zoneRow.append(el('span', {class:'zn', text:zone}));
+    });
+  } else {
+    zoneRow.append(el('span', {text:'未记录控图位置'}));
+  }
+  opening.append(zoneRow);
+  if (round.entry_seconds != null){
+    opening.append(el('div', {class:'pm'}, [
+      el('span', {text:'首次进点 ' + num(round.entry_seconds) + ' 秒'})
+    ]));
+  }
+  grid.append(opening);
+
+  const mid = el('div', {class:'pcard mid'});
+  mid.append(phaseHead('中段'));
+  mid.append(el('div', {class:'pt', text: tr ? ('转 ' + tr.to + ' 点') : '未记录换点'}));
+  const midRow = el('div', {class:'pm'});
+  if (tr){
+    if (round.live_tick != null && tr.tick != null){
+      midRow.append(el('span', {text:'第 ' + fmtSec(tr.tick - round.live_tick) + ' 秒'}));
+    }
+    midRow.append(tickNode(round, tr.tick));
+    midRow.append(el('span', {text:num(Array.isArray(tr.players) ? tr.players.length : 0) + ' 人参与'}));
+    if (tr.shared) midRow.append(el('span', {text:'其中 ' + num(tr.shared) + ' 人此前到过另一点'}));
+  } else {
+    midRow.append(el('span', {text:'整队没有换点记录'}));
+  }
+  mid.append(midRow);
+  if (round.split_gap != null){
+    mid.append(el('div', {class:'pm'}, [
+      el('span', {text:'两路进场相差 ' + num(round.split_gap) + ' 秒（记录值）'})
+    ]));
+  }
+  grid.append(mid);
+
+  const exec = el('div', {class:'pcard ex'});
+  exec.append(phaseHead('最终执行'));
+  exec.append(el('div', {class:'pt', text: ex ? ('打 ' + ex.site + ' 点') : '未形成进点执行'}));
+  const execRow = el('div', {class:'pm'});
+  if (ex){
+    execRow.append(el('span', {text:num(ex.count) + ' 人进点'}));
+    if (round.entry_seconds != null){
+      execRow.append(el('span', {text:'进场 ' + num(round.entry_seconds) + ' 秒'}));
+    }
+    const lanes = laneText(ex);
+    if (lanes) execRow.append(el('span', {text:'路线 ' + lanes}));
+  } else {
+    execRow.append(el('span', {text:'进入包点的人数不足 3 人（记录）'}));
+  }
+  exec.append(execRow);
+  if (ex && ex.tick != null){
+    exec.append(el('div', {class:'pm'}, [
+      el('span', {text:'进点 tick'}),
+      tickNode(round, ex.tick)
+    ]));
+  }
+  grid.append(exec);
+
+  function phaseHead(label){
+    return el('div', {class:'pk'}, [el('i', {class:'pdot'}), el('span', {text:label})]);
+  }
+  return grid;
+}
+
+function phasesOf(round){
+  const provided = Array.isArray(round.phases)
+    ? round.phases.filter(function(item){ return item && typeof item === 'object'; }) : [];
+  if (provided.length){
+    return provided.slice().sort(function(a, b){
+      return (Number(a.tick) || 0) - (Number(b.tick) || 0);
+    });
+  }
+  const out = [];
+  const zones = zonesOf(round);
+  out.push({
+    kind: 'opening',
+    tick: round.live_tick,
+    title: shortLabel(round),
+    evidence: zones.length ? ('控图 ' + zones.join(' · ')) : '录像未记录控图位置',
+    players: []
+  });
+  if (round.transition){
+    const tr = round.transition;
+    out.push({
+      kind: 'rotate',
+      tick: tr.tick,
+      title: '转向 ' + tr.to + ' 点',
+      evidence: num(Array.isArray(tr.players) ? tr.players.length : 0) + ' 人参与'
+        + (tr.shared ? '，其中 ' + num(tr.shared) + ' 人此前到过另一点' : ''),
+      players: Array.isArray(tr.players) ? tr.players : []
+    });
+  }
+  if (round.execute){
+    const ex = round.execute;
+    const lanes = laneText(ex);
+    out.push({
+      kind: 'execute',
+      tick: ex.tick,
+      title: '进入 ' + ex.site + ' 点',
+      evidence: num(ex.count) + ' 人进点' + (lanes ? '，路线 ' + lanes : ''),
+      players: Array.isArray(ex.players) ? ex.players : []
+    });
+  }
+  return out.filter(function(item){ return item.tick != null; })
+    .sort(function(a, b){ return Number(a.tick) - Number(b.tick); });
+}
+
+function playersRow(pids){
+  if (!Array.isArray(pids) || !pids.length) return null;
+  const seen = new Set();
+  const names = [];
+  pids.forEach(function(pid){
+    const key = String(pid);
+    if (seen.has(key)) return;
+    seen.add(key);
+    names.push(nameOf(pid));
+  });
+  const row = el('div', {class:'chiprow tiny'});
+  names.slice(0, 8).forEach(function(name){ row.append(el('span', {class:'pill', text:name})); });
+  if (names.length > 8) row.append(el('span', {class:'pill', text:'+' + (names.length - 8)}));
+  return row;
+}
+
+function timelineBlock(round){
+  const section = el('section', {class:'sec'});
+  section.append(el('div', {class:'sechead'}, [
+    el('h3', {class:'h3', text:'分期时间线'}),
+    el('span', {class:'hint', text:'tick 可点击，回到意识回放的同一时刻'})
+  ]));
+  const phases = phasesOf(round);
+  if (!phases.length){
+    section.append(el('div', {class:'note', text:'本回合没有可用的分期记录。'}));
+    return section;
+  }
+  const list = el('div', {class:'tl'});
+  phases.forEach(function(phase){
+    const tick = Number(phase.tick);
+    const left = el('div', {class:'tleft'});
+    left.append(Number.isFinite(tick)
+      ? tickNode(round, tick, null, {with3d:true})
+      : el('span', {class:'tick off', text:'—'}));
+    if (round.live_tick != null && Number.isFinite(tick)){
+      left.append(el('span', {class:'trel', text:'+' + fmtSec(tick - round.live_tick) + 's'}));
+    }
+    const main = el('div', {class:'tmain'});
+    main.append(el('div', {class:'thead2'}, [
+      el('span', {class:'kchip ' + (KIND_TONE[phase.kind] || ''), text:kindCn(phase.kind)}),
+      el('b', {text: phase.title ? String(phase.title) : '记录'})
+    ]));
+    if (phase.evidence) main.append(el('div', {class:'tev', text:String(phase.evidence)}));
+    const row = playersRow(phase.players);
+    if (row) main.append(row);
+    list.append(el('div', {class:'trow'}, [left, main]));
+  });
+  section.append(list);
+  return section;
+}
+
+function entryBlock(round){
+  const section = el('section', {class:'sec'});
+  const ex = round.execute;
+  const lanes = ex ? laneText(ex) : '';
+  section.append(el('div', {class:'sechead'}, [
+    el('h3', {class:'h3', text:'进点顺序'}),
+    el('span', {class:'hint', text: lanes ? ('路线 ' + lanes) : '路线未记录'})
+  ]));
+
+  if (!ex){
+    section.append(el('div', {class:'note',
+      text:'录像里进入包点的人数不足 3 人，没有形成多人进点执行。上面的时间线仍记录了这个回合的其他节点。'}));
+    return section;
+  }
+
+  const entries = Array.isArray(ex.entries)
+    ? ex.entries.filter(function(item){ return item && item.pid != null; })
+        .slice().sort(function(a, b){ return (Number(a.tick) || 0) - (Number(b.tick) || 0); })
+    : [];
+
+  if (!entries.length){
+    const note = el('div', {class:'note'});
+    note.append(el('div', {text:'录像记录到 ' + num(ex.count) + ' 人进入 ' + ex.site + ' 点，但没有逐人进场 tick。'}));
+    const row = playersRow(ex.players);
+    if (row) note.append(row);
+    section.append(note);
+    return section;
+  }
+
+  const withViewer = Boolean(viewerKey());
+  const headCells = [el('th', {text:'序'}), el('th', {text:'选手'}), el('th', {text:'路线'}),
+    el('th', {text:'相对首人'}), el('th', {text:'tick'})];
+  if (withViewer) headCells.push(el('th', {class:'hide-xs', text:'3D'}));
+  const body = el('tbody');
+  entries.forEach(function(item, index){
+    const cells = [
+      el('td', {class:'mono', text:String(index + 1)}),
+      el('td', {text:nameOf(item.pid)}),
+      el('td', {text: item.lane ? cnZone(item.lane) : '未记录'}),
+      el('td', {}, [delayNode(item.delay)]),
+      el('td', {}, [tickNode(round, item.tick, item.pid)])
+    ];
+    if (withViewer){
+      const deep = viewerHref(round, item.tick, item.pid);
+      cells.push(el('td', {class:'hide-xs'}, [deep
+        ? el('a', {class:'tick3d', href:deep, text:'3D', title:'在 3D 回放打开这名选手的进场时刻'})
+        : el('span', {class:'tick off', text:'—'})]));
+    }
+    body.append(el('tr', {}, cells));
+  });
+  section.append(el('table', {}, [el('thead', {}, [el('tr', {}, headCells)]), body]));
+  section.append(el('div', {class:'source',
+    text:'相对首人按录像记录的首位进点 tick 计算；同秒进场并列显示为 +0s。'}));
+  return section;
+
+  function delayNode(delay){
+    const value = Number(delay);
+    if (!Number.isFinite(value)) return el('span', {class:'mono', text:'—'});
+    if (value <= 0.05) return el('span', {class:'pill t', text:'首发'});
+    return el('span', {class:'mono', text:'+' + num(value) + 's'});
+  }
+}
+
+function reviewBlock(round){
+  const section = el('section', {class:'sec'});
+  const review = typeof round.review === 'string' ? round.review.trim() : '';
+  if (review){
+    section.append(el('div', {class:'callout'}, [
+      el('div', {class:'ck', text:'回合判读'}),
+      el('p', {text:review})
+    ]));
+  }
+  /* The economy note is shown once, next to the phase cards; the engine also
+     appends it to notes, so drop that duplicate here. */
+  const econ = economyOf(round);
+  const econNote = econ ? econ.note : '';
+  const notes = Array.isArray(round.notes)
+    ? round.notes.filter(function(note){
+        if (typeof note !== 'string' || !note.trim()) return false;
+        return !econNote || note.trim() !== econNote;
+      }) : [];
+  if (notes.length){
+    const list = el('ul', {class:'notes'});
+    notes.forEach(function(note){ list.append(el('li', {text:note})); });
+    const wrap = el('div', {class:'noteswrap'});
+    wrap.append(el('div', {class:'ck', text:'判读依据'}));
+    wrap.append(list);
+    section.append(wrap);
+  }
+  if (!section.childNodes.length){
+    section.append(el('div', {class:'note', text:'本回合没有额外的结构特征记录。'}));
+  }
+  return section;
+}
+
+/* ── tactic book: per-round catalogue matches ──────────────────────────── */
+function patternsOf(round){
+  if (!round || !Array.isArray(round.patterns)) return [];
+  return round.patterns.filter(function(item){
+    return item && typeof item === 'object' && typeof item.label === 'string';
+  });
+}
+function bookOf(label){
+  const book = ST.report && Array.isArray(ST.report.book) ? ST.report.book : [];
+  for (let i = 0; i < book.length; i++){
+    if (book[i] && book[i].label === label) return book[i];
+  }
+  return null;
+}
+function patternFamily(pattern){
+  if (pattern && typeof pattern.family === 'string' && pattern.family) return pattern.family;
+  const entry = bookOf(pattern && pattern.label);
+  return entry && entry.family ? entry.family : '未分类';
+}
+function patternStats(report){
+  if (!report) return null;
+  const summary = report.summary || {};
+  const rounds = report.rounds || [];
+  const counts = summary.patterns && typeof summary.patterns === 'object'
+    ? summary.patterns : null;
+  const baselineList = Array.isArray(summary.baseline_patterns)
+    ? summary.baseline_patterns.filter(function(label){ return typeof label === 'string'; }) : null;
+  const distinctiveMap = summary.distinctive_patterns && typeof summary.distinctive_patterns === 'object'
+    ? summary.distinctive_patterns : null;
+  if (!counts && !baselineList && !distinctiveMap) return null;
+
+  let tally = counts;
+  if (!tally){
+    tally = {};
+    rounds.forEach(function(round){
+      patternsOf(round).forEach(function(pattern){
+        tally[pattern.label] = (tally[pattern.label] || 0) + 1;
+      });
+    });
+  }
+  let baseline = baselineList;
+  if (!baseline){
+    const flags = new Set();
+    rounds.forEach(function(round){
+      patternsOf(round).forEach(function(pattern){
+        if (pattern.baseline) flags.add(pattern.label);
+      });
+    });
+    baseline = Array.from(flags);
+  }
+  const distinctEntries = distinctiveMap
+    ? Object.keys(distinctiveMap).map(function(label){ return [label, Number(distinctiveMap[label]) || 0]; })
+    : Object.keys(tally).filter(function(label){ return baseline.indexOf(label) === -1; })
+        .map(function(label){ return [label, tally[label]]; });
+  const baselineEntries = baseline.map(function(label){
+    return [label, Number(tally[label]) || 0];
+  });
+  const book = report.book || [];
+  const order = new Map();
+  book.forEach(function(row, index){ if (row && row.label) order.set(row.label, index); });
+  function byCount(a, b){
+    if (b[1] !== a[1]) return b[1] - a[1];
+    const left = order.has(a[0]) ? order.get(a[0]) : 999;
+    const right = order.has(b[0]) ? order.get(b[0]) : 999;
+    if (left !== right) return left - right;
+    return a[0].localeCompare(b[0], 'zh');
+  }
+  distinctEntries.sort(byCount);
+  baselineEntries.sort(byCount);
+  return {
+    distinct: distinctEntries.filter(function(pair){ return pair[1] > 0; }),
+    baseline: baselineEntries,
+    rounds: rounds.length
+  };
+}
+
+function renderStripMore(){
+  const box = $('stripmore');
+  if (!box) return;
+  const kind = ST.stripMore;
+  if (!kind){
+    box.hidden = true;
+    box.replaceChildren();
+    return;
+  }
+  if (kind === 'economy'){
+    renderEconomyMore(box);
+    return;
+  }
+  const stats = ST.patternStats;
+  if (!stats){
+    box.hidden = true;
+    box.replaceChildren();
+    return;
+  }
+  const items = kind === 'distinct' ? stats.distinct : stats.baseline;
+  box.replaceChildren();
+  box.hidden = false;
+  box.append(el('div', {class:'sdhead'}, [
+    el('span', {text: kind === 'distinct' ? '战术库命中 · 非背景标签' : '背景特征 · 本场多数回合都成立'}),
+    el('span', {class:'sdtotal', text: items.length + ' 条 · 点标签跳到首个命中回合'})
+  ]));
+  const list = el('div', {class:'sdlist'});
+  items.forEach(function(pair){
+    const label = pair[0];
+    const button = el('button', {type:'button', class:'sditem',
+      title:'跳到第一个命中「' + label + '」的回合'});
+    button.append(el('b', {text: label}));
+    button.append(el('span', {text:'×' + pair[1]}));
+    button.addEventListener('click', function(){ jumpToPattern(label); });
+    list.append(button);
+  });
+  if (!items.length) list.append(el('span', {class:'hint', text:'本场没有这一类的条目。'}));
+  box.append(list);
+  appendSignalsRow(box);
+}
+
+function renderEconomyMore(box){
+  const stats = ST.economyStats;
+  box.replaceChildren();
+  if (!stats || !stats.cross.length){
+    box.hidden = true;
+    return;
+  }
+  box.hidden = false;
+  const counts = stats.counts.map(function(pair){ return pair[0] + ' ' + pair[1]; }).join(' · ');
+  box.append(el('div', {class:'sdhead'}, [
+    el('span', {text:'经济 × 战术交叉'}),
+    el('span', {class:'sdtotal', text: counts || '按回合记录'}),
+    el('span', {class:'hint', text:'点战术跳到首个命中回合'})
+  ]));
+  const list = el('div', {class:'ecolist'});
+  stats.cross.forEach(function(group){
+    const row = el('div', {class:'ecorow'});
+    const label = el('span', {class:'ecolabel'});
+    label.append(el('span', {text: group.label}));
+    label.append(el('b', {text: String(group.total)}));
+    row.append(label);
+    const chips = el('div', {class:'ecotactics'});
+    group.tactics.forEach(function(pair){
+      const button = el('button', {type:'button', class:'sditem',
+        title:'跳到第一个「' + group.label + ' + ' + pair[0] + '」的回合'});
+      button.append(el('b', {text: pair[0]}));
+      button.append(el('span', {text:'×' + pair[1]}));
+      button.addEventListener('click', function(){
+        jumpToEconomyPattern(group.label, pair[0]);
+      });
+      chips.append(button);
+    });
+    if (!group.tactics.length){
+      chips.append(el('span', {class:'hint', text:'本场没有可归类的战术'}));
+    }
+    row.append(chips);
+    list.append(row);
+  });
+  box.append(list);
+  appendSignalsRow(box);
+}
+
+function jumpToPattern(label){
+  const rounds = ST.report && ST.report.rounds ? ST.report.rounds : [];
+  for (let i = 0; i < rounds.length; i++){
+    const hit = patternsOf(rounds[i]).some(function(pattern){ return pattern.label === label; });
+    if (hit){ selectRound(i); return; }
+  }
+}
+
+/* ── economy: what a round could afford, from recorded equipment ───────── */
+const ECON_KIND_CN = {pistol:'手枪局', eco:'经济局', force:'强起', full:'满装', unknown:'经济未知'};
+const ECON_ORDER = ['手枪局', '经济局', '强起', '满装', '经济未知'];
+
+function money(value){
+  /* null/undefined/'' must never become $0: a missing value is unknown, not free. */
+  if (value == null || value === '') return null;
+  const n = Number(value);
+  if (!Number.isFinite(n)) return null;
+  return '$' + String(Math.round(n));
+}
+function economyOf(round){
+  const econ = round && round.economy && typeof round.economy === 'object' ? round.economy : null;
+  if (!econ) return null;
+  const out = {T:null, CT:null, note:''};
+  ['T', 'CT'].forEach(function(side){
+    const data = econ[side];
+    if (data && typeof data === 'object') out[side] = data;
+  });
+  if (!out.T && !out.CT) return null;
+  if (typeof econ.note === 'string') out.note = econ.note.trim();
+  return out;
+}
+function economyKindOf(round){
+  const econ = round && round.economy && typeof round.economy === 'object' ? round.economy : null;
+  if (!econ) return null;
+  const side = econ.T && typeof econ.T === 'object' ? econ.T
+    : (econ.CT && typeof econ.CT === 'object' ? econ.CT : null);
+  if (!side) return null;
+  if (typeof side.label === 'string' && side.label.trim()) return side.label.trim();
+  return ECON_KIND_CN[side.kind] || null;
+}
+function economyChip(side, data){
+  if (!data || typeof data !== 'object') return null;
+  const kind = typeof data.kind === 'string' && data.kind ? data.kind : 'unknown';
+  const label = typeof data.label === 'string' && data.label.trim()
+    ? data.label.trim() : (ECON_KIND_CN[kind] || '经济未知');
+  const chip = el('span', {class:'econ ' + (ECON_KIND_CN[kind] ? kind : 'unknown')});
+  chip.append(el('span', {class:'eside', text: side}));
+  chip.append(el('span', {class:'ekind', text: label}));
+  const average = money(data.equipment_average);
+  chip.append(el('span', {class:'eavg', text: average ? ('人均 ' + average) : '装备未记录'}));
+  const details = [];
+  if (data.equipment_total != null) details.push('全队装备 ' + money(data.equipment_total));
+  if (data.balance_average != null) details.push('人均余额 ' + money(data.balance_average));
+  if (data.spend != null) details.push('本回合购买 ' + money(data.spend));
+  if (data.players != null) details.push(String(data.players) + ' 人');
+  if (data.sampled != null && data.players != null){
+    details.push('采样 ' + String(data.sampled) + '/' + String(data.players));
+  }
+  chip.title = side + ' ' + label + (details.length ? ('\n' + details.join(' · ')) : '');
+  return chip;
+}
+function economyRow(round){
+  const econ = economyOf(round);
+  if (!econ) return null;
+  const chips = [economyChip('T', econ.T), economyChip('CT', econ.CT)]
+    .filter(Boolean);
+  if (!chips.length) return null;
+  return el('div', {class:'econrow', id:'econrow'}, chips);
+}
+function economyNoteBlock(round){
+  const econ = economyOf(round);
+  if (!econ || !econ.note) return null;
+  const block = el('div', {class:'econnote', id:'econnote'});
+  block.append(el('span', {class:'enk', text:'本回合经济'}));
+  block.append(el('span', {class:'ent', text: econ.note}));
+  return block;
+}
+function economyStats(report){
+  if (!report) return null;
+  const summary = report.summary || {};
+  const counts = summary.economy && typeof summary.economy === 'object' ? summary.economy : null;
+  const byPattern = summary.economy_by_pattern && typeof summary.economy_by_pattern === 'object'
+    ? summary.economy_by_pattern : null;
+  const rounds = report.rounds || [];
+  const anyRound = rounds.some(function(round){ return Boolean(economyKindOf(round)); });
+  if (!counts && !byPattern && !anyRound) return null;
+
+  let tally = counts ? Object.keys(counts).map(function(label){
+    return [label, Number(counts[label]) || 0];
+  }) : null;
+  let cross = byPattern ? Object.keys(byPattern).map(function(label){
+    const group = byPattern[label] && typeof byPattern[label] === 'object' ? byPattern[label] : {};
+    return {
+      label: label,
+      total: 0,
+      tactics: Object.keys(group).map(function(tactic){
+        return [tactic, Number(group[tactic]) || 0];
+      })
+    };
+  }) : null;
+
+  if (!tally || !cross){
+    const derived = new Map();
+    rounds.forEach(function(round){
+      const label = economyKindOf(round);
+      if (!label) return;
+      const primary = typeof round.primary === 'string' && round.primary.trim()
+        ? round.primary.trim() : (patternsOf(round)[0] || {}).label || '未判定';
+      if (!derived.has(label)) derived.set(label, new Map());
+      const bucket = derived.get(label);
+      bucket.set(primary, (bucket.get(primary) || 0) + 1);
+    });
+    if (!tally){
+      tally = Array.from(derived.entries()).map(function(entry){
+        let total = 0;
+        entry[1].forEach(function(value){ total += value; });
+        return [entry[0], total];
+      });
+    }
+    if (!cross){
+      cross = Array.from(derived.entries()).map(function(entry){
+        return {label: entry[0], total: 0, tactics: Array.from(entry[1].entries())};
+      });
+    }
+  }
+
+  cross.forEach(function(group){
+    group.tactics = group.tactics.filter(function(pair){ return pair[1] > 0; });
+    group.tactics.sort(function(a, b){ return (b[1] - a[1]) || a[0].localeCompare(b[0], 'zh'); });
+    group.total = group.tactics.reduce(function(sum, pair){ return sum + pair[1]; }, 0);
+  });
+  cross = cross.filter(function(group){ return group.total > 0; });
+  function byEconomyOrder(a, b){
+    if (b[1] !== a[1]) return b[1] - a[1];
+    const left = ECON_ORDER.indexOf(a[0]);
+    const right = ECON_ORDER.indexOf(b[0]);
+    return (left < 0 ? 99 : left) - (right < 0 ? 99 : right);
+  }
+  cross.sort(function(a, b){ return byEconomyOrder([a.label, a.total], [b.label, b.total]); });
+  if (tally) tally.sort(byEconomyOrder);
+  return {
+    counts: tally || [],
+    cross: cross,
+    total: cross.reduce(function(sum, group){ return sum + group.total; }, 0)
+  };
+}
+function jumpToEconomyPattern(economyLabel, tacticLabel){
+  const rounds = ST.report && ST.report.rounds ? ST.report.rounds : [];
+  for (let i = 0; i < rounds.length; i++){
+    if (economyKindOf(rounds[i]) !== economyLabel) continue;
+    const round = rounds[i];
+    const primary = typeof round.primary === 'string' ? round.primary.trim() : '';
+    const hit = primary === tacticLabel
+      || patternsOf(round).some(function(pattern){ return pattern.label === tacticLabel; });
+    if (hit){ selectRound(i); return; }
+  }
+}
+
+/* ── out-of-book signals: extra observations, not catalogue entries ────── */
+function signalsOf(round){
+  if (!round || !Array.isArray(round.signals)) return [];
+  return round.signals.filter(function(item){
+    return item && typeof item === 'object'
+      && typeof item.label === 'string' && item.label.trim();
+  }).slice().sort(function(a, b){
+    return (Number(a.tick) || 0) - (Number(b.tick) || 0);
+  });
+}
+function signalStatsOf(report){
+  if (!report) return null;
+  const summary = report.summary || {};
+  const counts = summary.signals && typeof summary.signals === 'object' ? summary.signals : null;
+  const rounds = report.rounds || [];
+  let entries = counts ? Object.keys(counts).map(function(label){
+    return [label, Number(counts[label]) || 0];
+  }) : null;
+  if (!entries){
+    const tally = new Map();
+    let seen = false;
+    rounds.forEach(function(round){
+      signalsOf(round).forEach(function(signal){
+        seen = true;
+        tally.set(signal.label, (tally.get(signal.label) || 0) + 1);
+      });
+    });
+    if (!seen) return null;
+    entries = Array.from(tally.entries());
+  }
+  entries = entries.filter(function(pair){ return pair[1] > 0; });
+  if (!entries.length) return null;
+  entries.sort(function(a, b){ return (b[1] - a[1]) || a[0].localeCompare(b[0], 'zh'); });
+  return entries;
+}
+function signalBlock(round){
+  const signals = signalsOf(round);
+  if (!signals.length) return null;
+  const block = el('div', {class:'sigblock', id:'sigblock'});
+  const head = el('div', {class:'sighead'});
+  head.append(el('span', {class:'sigk', text:'补充信号'}));
+  head.append(el('span', {class:'sighint',
+    text:'不在战术库里 · 录像里的额外观察，可能和某条战术库判定描述同一动作的不同侧面'}));
+  block.append(head);
+
+  const chips = el('div', {class:'sigchips'});
+  const detail = el('div', {class:'sigdetail', hidden:true});
+
+  function closeAll(){
+    const open = block.querySelectorAll('.sig[data-open="true"]');
+    for (let i = 0; i < open.length; i++){
+      open[i].dataset.open = 'false';
+      const main = open[i].querySelector('.sigmain');
+      if (main) main.setAttribute('aria-expanded', 'false');
+    }
+    detail.hidden = true;
+    detail.replaceChildren();
+  }
+
+  function showDetail(signal, chip){
+    detail.replaceChildren();
+    const titleRow = el('div', {class:'bdhead'});
+    titleRow.append(el('b', {text: signal.label}));
+    titleRow.append(el('span', {class:'pill', text:'补充信号 · 不在战术库'}));
+    titleRow.append(tickNode(round, signal.tick, null, {with3d:true}));
+    detail.append(titleRow);
+    detail.append(el('div', {class:'bdk', text:'本回合记录'}));
+    detail.append(el('p', {text: typeof signal.evidence === 'string' && signal.evidence
+      ? signal.evidence : '这条补充信号没有附加说明。'}));
+    const row = playersRow(signal.players);
+    if (row) detail.append(row);
+    detail.hidden = false;
+    chip.dataset.open = 'true';
+    const main = chip.querySelector('.sigmain');
+    if (main) main.setAttribute('aria-expanded', 'true');
+  }
+
+  signals.forEach(function(signal){
+    const chip = el('div', {class:'sig', 'data-open':'false'});
+    const evidence = typeof signal.evidence === 'string' ? signal.evidence : '';
+    const main = el('button', {type:'button', class:'sigmain', 'aria-expanded':'false',
+      title: evidence ? (evidence + '（补充信号，不在战术库）') : '补充信号，不在战术库'});
+    main.append(el('span', {class:'sigl', text: signal.label}));
+    chip.append(main);
+    const tick = tickNode(round, signal.tick, null);
+    if (tick) chip.append(tick);
+    main.addEventListener('click', function(){
+      const isOpen = chip.dataset.open === 'true';
+      closeAll();
+      if (!isOpen) showDetail(signal, chip);
+    });
+    chips.append(chip);
+  });
+
+  block.append(chips);
+  block.append(detail);
+  return block;
+}
+function jumpToSignal(label){
+  const rounds = ST.report && ST.report.rounds ? ST.report.rounds : [];
+  for (let i = 0; i < rounds.length; i++){
+    const hit = signalsOf(rounds[i]).some(function(signal){ return signal.label === label; });
+    if (hit){ selectRound(i); return; }
+  }
+}
+function appendSignalsRow(box){
+  const entries = ST.signalStats;
+  if (!entries || !entries.length) return;
+  const row = el('div', {class:'sdsigrow'});
+  const label = el('span', {class:'sdsigk'});
+  label.append(el('span', {text:'补充信号'}));
+  label.append(el('b', {text:String(entries.length)}));
+  row.append(label);
+  const chips = el('div', {class:'sdlist'});
+  entries.forEach(function(pair){
+    const button = el('button', {type:'button', class:'sditem sigitem',
+      title:'跳到第一个出现「' + pair[0] + '」的回合'});
+    button.append(el('b', {text: pair[0]}));
+    button.append(el('span', {text:'×' + pair[1]}));
+    button.addEventListener('click', function(){ jumpToSignal(pair[0]); });
+    chips.append(button);
+  });
+  row.append(chips);
+  box.append(row);
+}
+
+function bookSection(round){
+  const patterns = patternsOf(round);
+  const book = ST.report && Array.isArray(ST.report.book) ? ST.report.book : [];
+  const unclaimed = ST.report && Array.isArray(ST.report.unclaimed)
+    ? ST.report.unclaimed.filter(function(item){ return item && typeof item.label === 'string'; }) : [];
+  const signalRows = signalsOf(round);
+  if (!book.length && !patterns.length && !unclaimed.length && !signalRows.length) return null;
+
+  const section = el('section', {class:'sec', id:'booksec'});
+  const head = el('div', {class:'sechead'});
+  head.append(el('h3', {class:'h3', text:'战术库判定'}));
+  if (typeof round.primary === 'string' && round.primary){
+    head.append(el('span', {class:'pill t', text:'主判定 ' + round.primary}));
+  }
+  head.append(el('span', {class:'hint', text: patterns.length
+    ? ('命中 ' + patterns.length + ' 条 · 点条目看释义与局限')
+    : '本回合没有命中条目'}));
+  section.append(head);
+
+  const detail = el('div', {class:'bdetail', hidden:true});
+
+  function closeAll(){
+    const open = section.querySelectorAll('.bp[data-open="true"]');
+    for (let i = 0; i < open.length; i++){
+      open[i].dataset.open = 'false';
+      const main = open[i].querySelector('.bpmain');
+      if (main) main.setAttribute('aria-expanded', 'false');
+    }
+    detail.hidden = true;
+    detail.replaceChildren();
+  }
+
+  function showDetail(pattern, chip){
+    const entry = bookOf(pattern.label) || {};
+    detail.replaceChildren();
+    const titleRow = el('div', {class:'bdhead'});
+    titleRow.append(el('b', {text: pattern.label}));
+    const family = patternFamily(pattern);
+    titleRow.append(el('span', {class:'pill', text: family}));
+    if (typeof entry.short === 'string' && entry.short){
+      titleRow.append(el('span', {class:'hint', text: entry.short}));
+    }
+    if (pattern.baseline){
+      titleRow.append(el('span', {class:'pill m', text:'本场多数回合都成立'}));
+    }
+    titleRow.append(tickNode(round, pattern.tick, null, {with3d:true}));
+    detail.append(titleRow);
+
+    detail.append(el('div', {class:'bdk', text:'怎么认'}));
+    detail.append(el('p', {text: typeof entry.meaning === 'string' && entry.meaning
+      ? entry.meaning : '战术库没有记录这一条的判定说明。'}));
+    detail.append(el('div', {class:'bdk', text:'录像局限'}));
+    detail.append(el('p', {text: typeof entry.limit === 'string' && entry.limit
+      ? entry.limit : '战术库没有记录这一条的局限说明。'}));
+    if (typeof pattern.evidence === 'string' && pattern.evidence){
+      detail.append(el('div', {class:'bdk', text:'本回合记录'}));
+      detail.append(el('p', {text: pattern.evidence}));
+    }
+    const row = playersRow(pattern.players);
+    if (row) detail.append(row);
+    detail.hidden = false;
+    if (chip){
+      chip.dataset.open = 'true';
+      const main = chip.querySelector('.bpmain');
+      if (main) main.setAttribute('aria-expanded', 'true');
+    }
+  }
+
+  function chipFor(pattern){
+    const entry = bookOf(pattern.label) || {};
+    const classes = ['bp'];
+    if (pattern.baseline) classes.push('baseline');
+    if (typeof round.primary === 'string' && round.primary === pattern.label) classes.push('primary');
+    const tip = [
+      pattern.baseline ? '本场多数回合都成立（背景特征）' : '',
+      entry.meaning,
+      entry.limit ? ('局限：' + entry.limit) : ''
+    ].filter(Boolean).join('\n') || pattern.label;
+    const chip = el('div', {class: classes.join(' '), 'data-open':'false'});
+    const main = el('button', {type:'button', class:'bpmain', 'aria-expanded':'false', title: tip});
+    main.append(el('span', {class:'bpl', text: pattern.label}));
+    chip.append(main);
+    const tick = tickNode(round, pattern.tick, null);
+    if (tick) chip.append(tick);
+    main.addEventListener('click', function(){
+      const isOpen = chip.dataset.open === 'true';
+      closeAll();
+      if (!isOpen) showDetail(pattern, chip);
+    });
+    return chip;
+  }
+
+  const familyOrder = [];
+  book.forEach(function(row){
+    if (row && typeof row.family === 'string' && familyOrder.indexOf(row.family) === -1){
+      familyOrder.push(row.family);
+    }
+  });
+  ['进攻', '阵型', '转变', '防守'].forEach(function(family){
+    if (familyOrder.indexOf(family) === -1) familyOrder.push(family);
+  });
+
+  const groups = new Map();
+  patterns.forEach(function(pattern){
+    const family = patternFamily(pattern);
+    if (!groups.has(family)) groups.set(family, []);
+    groups.get(family).push(pattern);
+  });
+  const ordered = familyOrder.filter(function(family){ return groups.has(family); })
+    .concat(Array.from(groups.keys()).filter(function(family){
+      return familyOrder.indexOf(family) === -1;
+    }));
+
+  if (ordered.length){
+    const groupsBox = el('div', {class:'bookgroups'});
+    ordered.forEach(function(family){
+      const rows = groups.get(family);
+      const group = el('div', {class:'bgroup'});
+      group.append(el('div', {class:'bfam'}, [
+        el('span', {text: family}),
+        el('span', {class:'bcount', text: String(rows.length)})
+      ]));
+      const chips = el('div', {class:'bchips'});
+      rows.forEach(function(pattern){ chips.append(chipFor(pattern)); });
+      group.append(chips);
+      groupsBox.append(group);
+    });
+    section.append(groupsBox);
+  } else {
+    section.append(el('div', {class:'note',
+      text:'本回合的录像没有命中战术库里的条目（可能是位置记录不足，或只有零星接触）。'}));
+  }
+  section.append(detail);
+
+  const signals = signalBlock(round);
+  if (signals) section.append(signals);
+
+  if (unclaimed.length){
+    const box = el('div', {class:'unclaimed'});
+    unclaimed.forEach(function(item){
+      const line = el('div', {class:'uline'});
+      line.append(el('span', {class:'ulk', text:'本场无法判定：'}));
+      line.append(el('b', {text: item.label}));
+      if (typeof item.reason === 'string' && item.reason){
+        line.append(el('span', {text:' — ' + item.reason}));
+      } else if (typeof item.limit === 'string' && item.limit){
+        line.append(el('span', {text:' — ' + item.limit}));
+      }
+      box.append(line);
+    });
+    section.append(box);
+  }
+  return section;
+}
+
+/* ── player panel ──────────────────────────────────────────────────────── */
+function renderPlayers(){
+  const root = $('playerlist');
+  const report = ST.report;
+  const round = roundOf(ST.sel);
+  root.replaceChildren();
+  const players = report && Array.isArray(report.players) ? report.players : [];
+  $('playercount').textContent = players.length ? players.length + ' 人' : '—';
+  if (!players.length){
+    root.append(el('div', {class:'empty small',
+      text:'这份报告没有选手执行档案（较早的缓存可能缺少该字段）。'}));
+    return;
+  }
+  const evidence = round && Array.isArray(round.player_evidence)
+    ? round.player_evidence.filter(function(item){ return item && item.pid != null; }) : [];
+  const participants = new Set((round && round.execute && Array.isArray(round.execute.players)
+    ? round.execute.players : []).map(String));
+  const maxEntries = players.reduce(function(max, player){
+    return Math.max(max, Number(player.entries) || 0);
+  }, 1);
+
+  players.forEach(function(player){
+    const rows = evidence.filter(function(item){ return String(item.pid) === String(player.id); });
+    root.append(playerCard(player, rows, participants, maxEntries));
+  });
+
+  const known = new Set(players.map(function(player){ return String(player.id); }));
+  evidence.forEach(function(item){
+    if (known.has(String(item.pid))) return;
+    known.add(String(item.pid));
+    root.append(playerCard({id:item.pid, name:nameOf(item.pid)}, [item], participants, 1));
+  });
+}
+
+function playerCard(player, evidenceRows, participants, maxEntries){
+  const card = el('div', {class:'plcard'});
+  const entries = Number(player.entries) || 0;
+  const displayName = player.name || nameOf(player.id);
+  const head = el('div', {class:'plhead'});
+  head.append(el('b', {class:'plname', text:displayName, title:displayName}));
+  if (participants.has(String(player.id))){
+    head.append(el('span', {class:'pill t', text:'本回合进点'}));
+  }
+  card.append(head);
+
+  if (entries > 0){
+    const width = Math.max(4, Math.round(entries / Math.max(maxEntries, 1) * 100));
+    card.append(el('div', {class:'plbar'}, [el('div', {class:'plfill', style:'width:' + width + '%'})]));
+  }
+
+  const facts = [];
+  if (entries) facts.push(entries + ' 次进点');
+  if (player.first_in != null && Number.isFinite(Number(player.first_in))){
+    facts.push('首发 ' + num(player.first_in) + ' 次');
+  }
+  if (player.late != null && Number.isFinite(Number(player.late))){
+    facts.push('晚于 4 秒进场 ' + num(player.late) + ' 次');
+  }
+  if (player.delay_median != null && Number.isFinite(Number(player.delay_median))){
+    facts.push('滞后中位 ' + num(player.delay_median) + ' 秒');
+  }
+  if (facts.length){
+    const meta = el('div', {class:'plmeta', title:'全部为录像记录值，不是评价'});
+    facts.forEach(function(fact){ meta.append(el('span', {text:fact})); });
+    card.append(meta);
+  }
+
+  const lanes = player.lanes && typeof player.lanes === 'object' ? Object.keys(player.lanes) : [];
+  if (lanes.length){
+    const row = el('div', {class:'pllanes'});
+    lanes.slice(0, 3).forEach(function(lane){
+      row.append(el('span', {class:'zn', text:cnZone(lane) + ' ×' + num(player.lanes[lane])}));
+    });
+    card.append(row);
+  }
+
+  const sites = player.sites && typeof player.sites === 'object' ? player.sites : {};
+  const siteA = Number(sites.A) || 0;
+  const siteB = Number(sites.B) || 0;
+  if (siteA + siteB > 0){
+    const bar = el('div', {class:'sbar'});
+    bar.append(el('div', {class:'a', style:'width:' + Math.round(siteA / (siteA + siteB) * 100) + '%'}));
+    bar.append(el('div', {class:'b', style:'width:' + Math.round(siteB / (siteA + siteB) * 100) + '%'}));
+    card.append(el('div', {class:'sites'}, [
+      el('span', {text:'A ' + siteA}), bar, el('span', {text:'B ' + siteB})
+    ]));
+  }
+
+  if (evidenceRows.length){
+    const round = roundOf(ST.sel);
+    const wrap = el('div', {class:'plev'});
+    evidenceRows.slice()
+      .sort(function(a, b){ return (Number(a.tick) || 0) - (Number(b.tick) || 0); })
+      .forEach(function(item){
+        const left = round
+          ? tickNode(round, item.tick, item.pid, {with3d:true})
+          : el('span', {class:'tick off', text:'—'});
+        const main = el('div', {});
+        main.append(el('div', {class:'evtitle', text: item.title ? String(item.title) : '记录'}));
+        if (item.evidence) main.append(el('div', {class:'evev', text:String(item.evidence)}));
+        wrap.append(el('div', {class:'evrow'}, [left, main]));
+      });
+    card.append(wrap);
+  }
+  return card;
+}
+
+/* ── landing: recent matches ───────────────────────────────────────────── */
+async function recentMatches(){
+  if (ST.recent) return ST.recent;
+  ST.recent = {matches: [], unreadable: 0, error: ''};
+  try {
+    const res = await fetch('/api/matches', {headers: {Accept:'application/json'}});
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const body = await res.json();
+    const matches = Array.isArray(body.matches)
+      ? body.matches.filter(function(item){
+          return item && typeof item === 'object' && HEX.test(String(item.id || '').toLowerCase());
+        }) : [];
+    ST.recent = {matches: matches, unreadable: Number(body.unreadable) || 0, error: ''};
+  } catch (err){
+    ST.recent.error = String(err && err.message || err);
+  }
+  return ST.recent;
+}
+
+function renderRecent(){
+  const box = $('recentList');
+  const cached = ST.recent || {matches: [], unreadable: 0, error: ''};
+  const query = String($('recentSearch').value || '').trim().toLowerCase();
+  box.replaceChildren();
+  if (cached.error){
+    box.append(el('div', {class:'empty small', text:'读取比赛列表失败：' + cached.error}));
+  } else if (!cached.matches.length){
+    box.append(el('div', {class:'empty small', text:'本机还没有已缓存的比赛。拖入一份 Demo 开始第一次分析。'}));
+  } else {
+    const rows = cached.matches.filter(function(item){
+      if (!query) return true;
+      const hay = ((item.filename || '') + ' ' + (item.map || '') + ' ' + mapPretty(item.map)).toLowerCase();
+      return hay.indexOf(query) !== -1;
+    }).slice(0, 40);
+    if (!rows.length) box.append(el('div', {class:'empty small', text:'没有匹配的比赛。'}));
+    rows.forEach(function(item){ box.append(recentRow(item)); });
+  }
+  $('recentCount').textContent = cached.matches.length ? cached.matches.length + ' 场' : '—';
+  const foot = $('recentFoot');
+  foot.replaceChildren();
+  if (cached.unreadable){
+    foot.append(el('span', {text:'另有 ' + cached.unreadable + ' 个缓存无法读取。'}));
+  } else {
+    foot.append(el('a', {href:'/', text:'打开比赛中心'}));
+    foot.append(el('span', {text:' · 从缓存直接打开战术报告'}));
+  }
+}
+
+function recentRow(match){
+  const id = String(match.id).toLowerCase();
+  const row = el('a', {class:'rrow2', href:'/tactics?match=' + id, title: match.filename || id});
+  row.append(el('span', {class:'mapbadge', text:mapPretty(match.map)}));
+  const middle = el('div', {class:'rmid'});
+  middle.append(el('div', {class:'rname', text: match.filename || (mapPretty(match.map) + ' 录像')}));
+  middle.append(el('div', {class:'rmeta',
+    text:(Number(match.round_count) || 0) + ' 回合 · ' + dateOf(match.cache_date)}));
+  row.append(middle);
+  row.append(el('span', {class:'rgo', text:'战术报告 →'}));
+  return row;
+}
+
+/* ── recovery block for 409 / 404 / empty reports ──────────────────────── */
+function recoveryBlock(reason, detail){
+  const wrap = el('div', {class:'recovery'});
+  wrap.append(el('div', {class:'rec-h', text:'用同一份 Demo 重新导入'}));
+  const zone = dropzone();
+  ST.drop = zone;
+  wrap.append(zone.el);
+  wrap.append(el('div', {class:'fine',
+    text:'拖入与缓存相同的 .dem 文件。解析后会写入带战术字段的新缓存，并自动打开报告。'}));
+  if (detail){
+    wrap.append(el('div', {class:'fine', text:'服务端说明：' + detail}));
+  }
+
+  wrap.append(el('div', {class:'rec-h', text:'或者打开另一场已缓存的比赛'}));
+  const input = el('input', {type:'text', class:'idin', placeholder:'粘贴 64 位比赛 ID',
+    spellcheck:'false', autocomplete:'off', 'aria-label':'比赛 ID'});
+  const message = el('div', {class:'err', hidden:true});
+  const open = el('button', {type:'button', class:'btn', text:'打开'});
+  open.addEventListener('click', function(){
+    const value = String(input.value || '').trim().toLowerCase();
+    if (!HEX.test(value)){
+      message.textContent = '需要 64 位十六进制比赛 ID（可以从比赛中心复制）。';
+      message.hidden = false;
+      return;
+    }
+    location.href = '/tactics?match=' + value;
+  });
+  input.addEventListener('keydown', function(ev){
+    if (ev.key === 'Enter'){ ev.preventDefault(); open.click(); }
+  });
+  wrap.append(el('div', {class:'idrow'}, [input, open]));
+  wrap.append(message);
+
+  const select = el('select', {class:'sel'}, [
+    el('option', {value:'', text:'选择一场近期比赛…'})
+  ]);
+  select.disabled = true;
+  wrap.append(select);
+  recentMatches().then(function(cached){
+    if (!cached.matches.length) return;
+    cached.matches.slice(0, 30).forEach(function(match){
+      select.append(el('option', {
+        value: String(match.id).toLowerCase(),
+        text: mapPretty(match.map) + ' · ' + (match.filename || String(match.id).slice(0, 8))
+          + ' · ' + (Number(match.round_count) || 0) + ' 回合'
+      }));
+    });
+    select.disabled = false;
+    select.addEventListener('change', function(){
+      if (select.value) location.href = '/tactics?match=' + select.value;
+    });
+  });
+  if (reason === 'missing'){
+    wrap.append(el('div', {class:'fine',
+      text:'旧缓存无法补算战术，只能重新导入原 Demo；比赛中心里其他缓存可以直接打开。'}));
+  }
+  return wrap;
+}
+
+function showLanding(note){
+  view('landing');
+  const noteBox = $('landingNote');
+  if (note){ noteBox.textContent = note; noteBox.hidden = false; }
+  else { noteBox.hidden = true; noteBox.textContent = ''; }
+  ST.drop = ST.landingDrop;
+  renderRecent();
+  recentMatches().then(renderRecent);
+}
+
+/* ── overlay import while a report is open ─────────────────────────────── */
+function openOverlay(){
+  if (ST.busy) return;
+  $('overlay').hidden = false;
+  if (!ST.overlayDrop){
+    ST.overlayDrop = dropzone();
+    $('ovDrop').append(ST.overlayDrop.el);
+  }
+  ST.drop = ST.overlayDrop;
+}
+function closeOverlay(){
+  if (ST.busy) return;
+  $('overlay').hidden = true;
+}
+
+/* ── boot ──────────────────────────────────────────────────────────────── */
+function boot(){
+  ST.landingDrop = dropzone();
+  $('landingDrop').append(ST.landingDrop.el);
+
+  $('recentSearch').addEventListener('input', renderRecent);
+  $('roundsearch').addEventListener('input', function(ev){
+    ST.filter = String(ev.target.value || '');
+    renderRounds();
+  });
+  $('reimport').addEventListener('click', openOverlay);
+  $('ovClose').addEventListener('click', closeOverlay);
+  $('overlay').addEventListener('click', function(ev){
+    if (ev.target === $('overlay')) closeOverlay();
+  });
+  document.addEventListener('keydown', function(ev){
+    if (ev.key !== 'Escape') return;
+    if (!$('overlay').hidden){ closeOverlay(); return; }
+  });
+
+  /* A file dropped outside a drop zone must not make the browser navigate away. */
+  window.addEventListener('dragover', function(ev){
+    const types = ev.dataTransfer && ev.dataTransfer.types ? ev.dataTransfer.types : [];
+    for (let i = 0; i < types.length; i++){
+      if (types[i] === 'Files'){ ev.preventDefault(); return; }
+    }
+  });
+  window.addEventListener('drop', function(ev){
+    if (!ev.dataTransfer || !ev.dataTransfer.files || !ev.dataTransfer.files.length) return;
+    if ($('report').hidden) return;            /* the landing drop zone handles that case */
+    ev.preventDefault();
+    openOverlay();
+    startUpload(ev.dataTransfer.files[0], ST.overlayDrop);
+  });
+
+  const params = new URLSearchParams(location.search);
+  const raw = String(params.get('match') || '').trim().toLowerCase();
+  const roundParam = Number(params.get('round'));
+  if (Number.isFinite(roundParam) && roundParam > 0) ST.wantRound = roundParam;
+
+  if (HEX.test(raw)){
+    ST.id = raw;
+    loadReport();
+    return;
+  }
+  showLanding(raw ? 'URL 里的 match 参数不是有效的 64 位缓存 ID，已回到导入页。' : '');
+}
+
+boot();
+})();
+</script>
+</body>
+</html>
