@@ -652,16 +652,25 @@ def m1_report(match, archive=None, *, player=None, side=None, round_number=None)
                     dt = (k['tick'] - pk['tick']) / TICK_RATE
                     if dt > TRADE_SECONDS:
                         break
-                    if pk.get('victim_side') == kside and pk.get('actor_id') == victim:
+                    # A victim's own posthumous molotov kill is not a teammate trade.
+                    if (pk.get('victim_side') == kside and pk.get('actor_id') == victim
+                            and pk.get('victim_id') != killer):
                         prev_mate_death = (pk, dt)
                         break
                 if killer and in_scope(killer, rnum) and prev_mate_death is not None:
                     pk, dt = prev_mate_death
                     st_prev = r_frames.get(pk['tick'])
-                    ally_d_then, _, _ = _nearest_ally(st_prev, pk['victim_id'], kside, pk.get('victim_position'))
-                    if st_prev is None:
+                    nearest_d, _, _ = _nearest_ally(st_prev, pk['victim_id'], kside, pk.get('victim_position'))
+                    # Quality must use the player who actually got this revenge kill,
+                    # not whichever teammate happened to be nearest the victim.
+                    avenger_state = next((s for s in (st_prev or []) if s[0] == killer), None)
+                    avenger_d = None
+                    if (avenger_state is not None and avenger_state[2]
+                            and None not in avenger_state[3:6] and pk.get('victim_position')):
+                        avenger_d = math.dist(pk['victim_position'], avenger_state[3:6])
+                    if st_prev is None or avenger_state is None or avenger_d is None:
                         t_label = 'unknown'
-                    elif dt <= COORDINATED_TRADE_SEC and (ally_d_then is None or ally_d_then <= COORDINATED_TRADE_DIST):
+                    elif dt <= COORDINATED_TRADE_SEC and avenger_d <= COORDINATED_TRADE_DIST:
                         t_label = 'coordinated_trade'
                     else:
                         t_label = 'late_or_bait_trade'
@@ -670,7 +679,11 @@ def m1_report(match, archive=None, *, player=None, side=None, round_number=None)
                         trade_events.append({'round': rnum, 'tick': k['tick'], 'player_id': killer,
                                              'label': t_label, 'kill_id': k.get('id'),
                                              'delay_sec': round(dt, 2),
-                                             'mate_dist_at_death': round(ally_d_then, 1) if ally_d_then is not None else None})
+                                             'mate_dist_at_death': round(avenger_d, 1) if avenger_d is not None else None,
+                                             'nearest_ally_dist_at_death': round(nearest_d, 1) if nearest_d is not None else None,
+                                             'avenger_facing_deg': round(_facing_error_deg(avenger_state, pk.get('position')), 1)
+                                             if avenger_state is not None and _facing_error_deg(avenger_state, pk.get('position')) is not None else None,
+                                             'avenger_hp_at_death': avenger_state[8] if avenger_state is not None and len(avenger_state) > 8 else None})
                 elif killer and in_scope(killer, rnum) and alive_counts[kside] == 1 and alive_counts[vside] >= 3:
                     # Lone survivor vs 3+: an information/exit frag.  Outcome is NOT used.
                     trade_counts[killer]['isolated_info_frag'] += 1
