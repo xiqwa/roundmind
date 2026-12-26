@@ -4,6 +4,7 @@ from __future__ import annotations
 import copy
 import gzip
 import json
+from collections import Counter
 from pathlib import Path
 
 from fastapi.testclient import TestClient
@@ -94,11 +95,13 @@ def _synthetic_match():
              'blind_seconds': 2.1, 'position': [120.0, 180.0, 0.0]},
             # Active fire + reactive smoke extinguish in round 2
             {'id': 3, 'round': 2, 'tick': 4200, 'actor_id': '10001', 'side': 'T', 'type': 'fire',
-             'weapon': 'fire', 'action': 'start', 'entity_id': 77, 'position': [1000.0, 600.0, 0.0]},
+             'weapon': 'fire', 'action': 'start', 'entity_id': 77, 'position': [1000.0, 600.0, 0.0],
+             'duration_ticks': 400},
             {'id': 4, 'round': 2, 'tick': 4260, 'actor_id': '20001', 'side': 'CT', 'type': 'smokegrenade',
              'weapon': 'smokegrenade', 'action': 'throw', 'position': [1150.0, 600.0, 0.0]},
             {'id': 5, 'round': 2, 'tick': 4290, 'actor_id': '20001', 'side': 'CT', 'type': 'smokegrenade',
-             'weapon': 'smokegrenade', 'action': 'start', 'entity_id': 78, 'position': [1020.0, 610.0, 0.0]},
+             'weapon': 'smokegrenade', 'action': 'start', 'entity_id': 78, 'position': [1020.0, 610.0, 0.0],
+             'duration_ticks': 500},
             # Active smoke broken by reactive HE in round 2
             {'id': 6, 'round': 2, 'tick': 4350, 'actor_id': '10003', 'side': 'T', 'type': 'hegrenade',
              'weapon': 'hegrenade', 'action': 'detonate', 'position': [1030.0, 605.0, 0.0]},
@@ -108,10 +111,42 @@ def _synthetic_match():
     }
 
 
-def test_m1_micro_dual_track_and_rating():
+def _synthetic_frames():
+    """Frames at the synthetic kill ticks; enough to exercise nearest-ally context."""
+    def state(pid, side, alive=True, x=0.0, y=0.0, z=0.0, yaw=0.0, hp=100, weapon='ak47'):
+        return [pid, side, alive, x, y, z, yaw, 0.0, hp, weapon]
+
+    return {
+        1: {
+            1200: [
+                state('10001', 'T', True, 100.0, 100.0),
+                state('10002', 'T', True, 180.0, 100.0),
+                state('20001', 'CT', False, 480.0, 100.0),
+                state('20002', 'CT', True, 520.0, 100.0, yaw=180.0),
+            ],
+            1320: [
+                state('20002', 'CT', True, 500.0, 100.0, yaw=180.0),
+                state('10001', 'T', False, 100.0, 100.0),
+                state('20001', 'CT', False, 480.0, 100.0),
+            ],
+        },
+        2: {
+            4500: [
+                state('20001', 'CT', True, 1200.0, 600.0, yaw=180.0),
+                state('10002', 'T', False, 600.0, 600.0),
+                state('10001', 'T', True, 600.0, 600.0),
+            ],
+        },
+    }
+
+
+def test_m1_micro_dual_track_and_rating(monkeypatch):
     match = _synthetic_match()
-    rep = m1_report(match)
+    frames = _synthetic_frames()
+    monkeypatch.setattr('collector.m1_micro.read_frames', lambda archive, wanted: frames)
+    rep = m1_report(match, object())
     assert rep['module'] == 'M1'
+    assert rep['archive_status'] == 'ok'
     assert classify_economy_tier(1, 800) == 'pistol'
     assert classify_economy_tier(2, 22500) == 'full_buy'
     assert classify_economy_tier(2, None) == 'unknown'
@@ -127,11 +162,21 @@ def test_m1_micro_dual_track_and_rating():
     reactive_kinds = {item['kind'] for item in rep['utility_dual_track']['reactive']}
     assert 'smoke_extinguish_fire' in reactive_kinds
     assert 'he_break_smoke' in reactive_kinds
-    # Coordinated trade detected for CT2 trading CT1 within 120 ticks (~1.88s)
+    # Raw smoke starts are observations, not structured utility points.
+    assert 'soft_cover_smoke' not in {x['kind'] for x in rep['utility_dual_track']['structured']}
+    # Coordinated trade detected for CT2 trading CT1 within 120 ticks (~1.88s), using frames.
     assert by_id['20002']['context_counts']['trades'].get('coordinated_trade', 0) == 1
-    # Role rating bounded cleanly
+    assert by_id['20002']['dimensions']['trade'] == 64.0
+    # Role rating, when produced, is bounded cleanly (None means insufficient evidence).
     for p in rep['players']:
-        assert 0.5 <= p['role_rating'] <= 1.7
+        if p['role_rating'] is not None:
+            assert 0.5 <= p['role_rating'] <= 1.7
+    # Evidence is no longer silently truncated and every classification points back to its kill.
+    assert rep['evidence_totals'] == {k: len(v) for k, v in rep['evidence'].items()}
+    assert all(e.get('kill_id') is not None for e in rep['evidence']['entries'])
+    assert all(e.get('kill_id') is not None for e in rep['evidence']['trades'])
+    assert all(e.get('kill_id') is not None for e in rep['evidence']['crossfires'])
+    assert all(e.get('start_kill_id') is not None for e in rep['evidence']['clutches'])
 
 
 def test_m2_strict_fog_of_war_zero_leakage():
@@ -217,9 +262,19 @@ def test_m1_m2_m3_api_endpoints(tmp_path, monkeypatch):
 
     r2 = client.get(f'/api/analysis/{digest}/m2', params={'round_number': 1, 'tick': 1250, 'player': '10001'})
     assert r2.status_code == 200 and r2.json()['observation_only'] is True
+    # No explicit economy tier → derive the listener-side tier from recorded equipment.
+    assert r2.json()['economy_tier'] == 'pistol'
 
     r3 = client.get(f'/api/analysis/{digest}/m3', params={'player': '10001', 'difficulty': 'all'})
     assert r3.status_code == 200 and r3.json()['module'] == 'M3'
+
+    # Invalid player/round must not silently return the first player/round.
+    assert client.get(f'/api/analysis/{digest}/m1', params={'player': 'ghost'}).status_code == 404
+    assert client.get(f'/api/analysis/{digest}/m1', params={'round_number': 999}).status_code == 404
+    assert client.get(f'/api/analysis/{digest}/m1', params={'player': '10001', 'side': 'CT'}).status_code == 404
+    assert client.get(f'/api/analysis/{digest}/m2', params={'player': 'ghost'}).status_code == 404
+    assert client.get(f'/api/analysis/{digest}/m2', params={'round_number': 999}).status_code == 404
+    assert client.get(f'/api/analysis/{digest}/m3', params={'player': 'ghost'}).status_code == 404
 
 
 def test_m1_m3_on_real_inferno_cache_if_present():
@@ -233,3 +288,126 @@ def test_m1_m3_on_real_inferno_cache_if_present():
     assert r1['utility_dual_track']['available'] is True
     r3 = m3_report(match)
     assert r3['jev_manifest']['kept_count'] > 0
+
+
+def test_m1_missing_replay_never_fabricates_context_labels():
+    """No replay → context labels are unknown, dimensions stay None, no ranked rating."""
+    rep = m1_report(_synthetic_match())
+    assert rep['archive_status'] == 'missing'
+    for player in rep['players']:
+        assert set(player['context_counts']['trades']) <= {'unknown'}
+        assert set(player['context_counts']['entries']) <= {'unknown'}
+        assert set(player['context_counts']['crossfire']) <= {'unknown'}
+        assert player['dimensions']['entry'] is None
+        assert player['dimensions']['trade'] is None
+        assert player['dimensions']['synergy'] is None
+        assert player['role_rating'] is None
+    labels = Counter()
+    for player in rep['players']:
+        labels.update(player['context_counts']['entries'])
+        labels.update(player['context_counts']['trades'])
+        labels.update(player['context_counts']['crossfire'])
+    assert labels and set(labels) == {'unknown'}
+    # Counter-strafing still has evidence; only the frame-dependent parts are unknown.
+    by_id = {p['id']: p for p in rep['players']}
+    assert by_id['10001']['dimensions']['aim'] is not None
+
+
+def test_m1_filters_apply_to_every_section(monkeypatch):
+    match = _synthetic_match()
+    frames = _synthetic_frames()
+    monkeypatch.setattr('collector.m1_micro.read_frames', lambda archive, wanted: frames)
+
+    ct = m1_report(match, object(), side='CT')
+    assert {p['id'] for p in ct['players']} == {f'2000{i}' for i in range(1, 6)}
+    assert ct['economy']['rounds'] and all(row['side'] == 'CT' for row in ct['economy']['rounds'])
+    assert all(e['player_id'].startswith('2') for e in ct['evidence']['trades'])
+    assert all(e['player_id'].startswith('2') for e in ct['evidence']['entries'])
+    assert all(e['player_id'].startswith('2') for e in ct['evidence']['crossfires'])
+
+    r1 = m1_report(match, object(), round_number=1)
+    assert len(r1['economy']['rounds']) == 2
+    assert all(row['round'] == 1 for row in r1['economy']['rounds'])
+    for name in ('trades', 'entries', 'crossfires', 'clutches'):
+        assert all(e['round'] == 1 for e in r1['evidence'][name])
+    assert all(e['round'] == 1 for e in r1['utility_dual_track']['structured'])
+    assert all(e['round'] == 1 for e in r1['utility_dual_track']['reactive'])
+
+    one = m1_report(match, object(), player='20002')
+    assert len(one['players']) == 1 and one['players'][0]['id'] == '20002'
+    for name in ('trades', 'entries', 'crossfires', 'clutches'):
+        assert all(e['player_id'] == '20002' for e in one['evidence'][name])
+    assert all(k == '20002' for k in one['utility_dual_track']['by_player'])
+    assert len(one['economy']['rounds']) == 3
+    assert one['players'][0]['context_counts']['trades'].get('coordinated_trade') == 1
+
+
+def test_m1_teamkill_death_is_counted_in_alive_state():
+    match = copy.deepcopy(_synthetic_match())
+
+    def kill(kid, tick, actor, victim, side, victim_side, enemy=True):
+        return {'id': kid, 'round': 1, 'tick': tick, 'actor_id': actor, 'side': side,
+                'weapon': 'ak47', 'position': [0.0, 0.0, 0.0], 'victim_id': victim,
+                'victim_side': victim_side, 'victim_position': [10.0, 0.0, 0.0],
+                'enemy': enemy, 'assister_id': None, 'assister_side': None, 'flash_assist': False}
+
+    match['kills'] = [
+        kill(101, 1000, '20004', '20001', 'CT', 'CT', enemy=False),  # team kill
+        kill(102, 1100, '10001', '20002', 'T', 'CT'),
+        kill(103, 1200, '10003', '20003', 'T', 'CT'),
+        kill(104, 1300, '10004', '20004', 'T', 'CT'),
+        kill(105, 1400, '10005', '20005', 'T', 'CT'),
+    ] + [k for k in match['kills'] if k['round'] != 1]
+    match['rounds'][0]['opening_kill'] = None
+
+    rep = m1_report(match)
+    clutches = rep['evidence']['clutches']
+    assert [c['player_id'] for c in clutches] == ['20005']
+    assert clutches[0]['start_tick'] == 1300 and clutches[0]['opponents'] == 5
+    assert all(c['player_id'] != '20001' for c in clutches)
+
+
+def test_m1_unused_on_death_accepts_display_names_and_skips_sold():
+    match = copy.deepcopy(_synthetic_match())
+    names = {'smokegrenade': 'Smoke Grenade', 'flashbang': 'Flashbang'}
+    for p in match['purchases']:
+        p['item'] = names[p.pop('weapon')]
+    match['purchases'].append({'round': 2, 'actor_id': '20001', 'side': 'CT',
+                               'item': 'Incendiary Grenade', 'cost': 600, 'was_sold': True})
+    match['kills'].append({
+        'id': 99, 'round': 2, 'tick': 5000, 'actor_id': '10003', 'side': 'T',
+        'weapon': 'ak47', 'victim_id': '20001', 'victim_side': 'CT',
+        'victim_position': [0.0, 0.0, 0.0], 'enemy': True,
+        'assister_id': None, 'flash_assist': False,
+    })
+    rep = m1_report(match)
+    unused = rep['utility_dual_track']['unused_on_death']
+    assert unused['available'] is True
+    # bought smoke+flash; threw smoke; sold incendiary is excluded → 1 left on death
+    assert unused['by_player'].get('20001') == 1
+
+
+def test_m1_v4_style_flash_assist_fills_missing_blind_events():
+    match = _synthetic_match()
+    with_blind = m1_report(match)
+    assert not any(e['kind'] == 'flash_assist' for e in with_blind['utility_dual_track']['structured'])
+
+    mutated = copy.deepcopy(match)
+    mutated['utility'] = [u for u in mutated['utility'] if u['action'] != 'blind']
+    rep = m1_report(mutated)
+    fallback = [e for e in rep['utility_dual_track']['structured'] if e['kind'] == 'flash_assist']
+    assert len(fallback) == 1
+    assert fallback[0]['player_id'] == '10002' and fallback[0]['kill_id'] == 1
+
+
+def test_m1_zero_headshot_rate_is_not_replaced_by_a_prior():
+    match = copy.deepcopy(_synthetic_match())
+    for hit in match['damage']:
+        hit['hitgroup'] = 'chest'
+    rep = m1_report(match)
+    by_id = {p['id']: p for p in rep['players']}
+    assert by_id['10001']['mechanics']['head_hit_share'] == 0.0
+    assert by_id['10001']['dimensions']['aim'] == 56.7
+    # no shot/hitgroup sample at all → aim is unknown, not a default score
+    assert by_id['10003']['dimensions']['aim'] is None
+    assert by_id['10003']['mechanics']['counter_strafe_samples'] == 0

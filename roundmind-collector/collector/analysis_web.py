@@ -893,31 +893,59 @@ def coordination(digest: str, player: str | None = None,
     return coordination_report(load_match(digest), player=player, team=team, side=side, round_number=round_number)
 
 
+def _m1_m2_m3_validate_round(match, round_number):
+    if round_number is not None and not any(r['number'] == round_number for r in match.get('rounds', [])):
+        raise HTTPException(404, '没有此回合的记录')
+
+
+def _m1_m2_m3_validate_player(match, player, round_number=None):
+    if player is None:
+        return
+    known = {p['id'] for p in match.get('players', [])}
+    if player not in known:
+        raise HTTPException(404, '没有此玩家的记录')
+    rounds = [r for r in match.get('rounds', [])
+              if round_number is None or r['number'] == round_number]
+    if rounds and not any(player in r.get('players', {}) for r in rounds):
+        raise HTTPException(404, '该玩家没有此回合的记录')
+
+
 @app.get('/api/analysis/{digest}/m1')
 def m1_endpoint(digest: str, player: str | None = None,
                 side: str | None = Query(None, pattern='^(T|CT)$'),
                 round_number: int | None = Query(None, ge=1)):
     match = load_match(digest)
+    _m1_m2_m3_validate_round(match, round_number)
+    _m1_m2_m3_validate_player(match, player, round_number)
     archive = readable_replay_path(CACHE, digest)
-    return m1_report(match, archive if archive.is_file() else None,
-                     player=player, side=side, round_number=round_number)
+    report = m1_report(match, archive if archive.is_file() else None,
+                       player=player, side=side, round_number=round_number)
+    if report.get('status') in ('unknown_round', 'unknown_player', 'no_rounds_for_filter'):
+        raise HTTPException(404, '该筛选条件下没有可用的 M1 记录')
+    return report
 
 
 @app.get('/api/analysis/{digest}/m2')
 def m2_endpoint(digest: str, round_number: int | None = Query(None, ge=1),
                 tick: int | None = Query(None, ge=0),
                 player: str | None = None,
-                economy_tier: str = Query('full_buy', pattern='^(pistol|eco|half_buy|force|full_buy|unknown)$')):
+                economy_tier: str | None = Query(None, pattern='^(pistol|eco|half_buy|force|full_buy|unknown)$')):
     match = load_match(digest)
+    _m1_m2_m3_validate_round(match, round_number)
+    _m1_m2_m3_validate_player(match, player, round_number)
     archive = readable_replay_path(CACHE, digest)
-    return m2_report(match, archive if archive.is_file() else None,
-                     round_number=round_number, tick=tick, player=player, economy_tier=economy_tier)
+    report = m2_report(match, archive if archive.is_file() else None,
+                       round_number=round_number, tick=tick, player=player, economy_tier=economy_tier)
+    if report.get('status') in ('unknown_round', 'unknown_player'):
+        raise HTTPException(404, '该筛选条件下没有可用的 M2 记录')
+    return report
 
 
 @app.get('/api/analysis/{digest}/m3')
 def m3_endpoint(digest: str, player: str | None = None,
                 difficulty: str = Query('all', pattern='^(all|solo_easy|team_medium|pro_hard)$')):
     match = load_match(digest)
+    _m1_m2_m3_validate_player(match, player)
     return m3_report(match, player=player, difficulty=difficulty)
 
 

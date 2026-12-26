@@ -318,18 +318,41 @@ def observe_at_tick(
     }
 
 
+def _infer_economy_tier(match, rnd, player: str | None) -> str:
+    """Derive the listener's team economy tier from recorded equipment, not a default."""
+    if not player or player not in rnd.get('players', {}):
+        return 'unknown'
+    economy = match.get('economy')
+    if not economy:
+        return 'unknown'
+    wallets = economy.get(str(rnd['number']), {})
+    side = rnd['players'][player]
+    roster = [pid for pid, s in rnd['players'].items() if s == side]
+    equips = [wallets.get(pid, {}).get('equipment') for pid in roster]
+    if len(roster) != 5 or any(v is None for v in equips):
+        return 'unknown'
+    from .m1_micro import classify_economy_tier
+    return classify_economy_tier(rnd['number'], sum(equips))
+
+
 def m2_report(match, archive=None, *, round_number: int | None = None, tick: int | None = None,
-              player: str | None = None, economy_tier: str = 'full_buy') -> dict:
+              player: str | None = None, economy_tier: str | None = None) -> dict:
     """Entry point for API and CLI inspection of M2 observations."""
     rounds = match.get('rounds', [])
     if not rounds:
         return {'module': 'M2', 'observation_only': True, 'status': 'no_rounds'}
+    if round_number is not None and not any(r['number'] == round_number for r in rounds):
+        return {'module': 'M2', 'observation_only': True, 'status': 'unknown_round'}
     rnd = next((r for r in rounds if r['number'] == round_number), rounds[0])
     rnum = rnd['number']
     target_tick = tick if tick is not None else (rnd['live_tick'] + 20 * TICK_RATE)
-    target_player = player if player in rnd['players'] else next(iter(rnd['players']), None)
+    if player is not None and player not in rnd['players']:
+        return {'module': 'M2', 'observation_only': True, 'status': 'unknown_player'}
+    target_player = player if player is not None else next(iter(rnd['players']), None)
     if target_player is None:
         return {'module': 'M2', 'observation_only': True, 'status': 'no_player'}
+    if economy_tier is None:
+        economy_tier = _infer_economy_tier(match, rnd, target_player)
     frames_by_round = read_frames(archive, {rnum: None}) if archive is not None else {}
     return observe_at_tick(
         match, frames_by_round.get(rnum, {}), rnum, target_tick, target_player,
