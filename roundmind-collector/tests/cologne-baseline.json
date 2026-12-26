@@ -1,0 +1,33 @@
+{
+  "about": "FURIA vs Falcons, IEM Cologne Major 2026 (HLTV 2395002). Recorded from one real parse; reviewed by hand against COLOGNE-2026.md.",
+  "source": "demos/cologne-major-2026-final",
+  "maps": {
+    "anubis": {
+      "c4": 76,
+      "kills": 137,
+      "rounds": 21,
+      "score": [8, 13],
+      "sha256": "89907025d5d5c3d05ef7859d8437303cc83ff1be0be8bb3c92e14c6a774c5fa8",
+      "throws": 471,
+      "tick": 93414
+    },
+    "inferno": {
+      "c4": 93,
+      "kills": 131,
+      "rounds": 21,
+      "score": [8, 13],
+      "sha256": "374b2f600880e2f8b0437314924b3745c2b0d32e63d53abbedd8bfd52ab8b0b8",
+      "throws": 530,
+      "tick": 102606
+    },
+    "mirage": {
+      "c4": 84,
+      "kills": 133,
+      "rounds": 21,
+      "score": [8, 13],
+      "sha256": "04f26f0f092f24fd13e7939dc56e72a3783a61872500b97b09810ed5a2363697",
+      "throws": 453,
+      "tick": 82583
+    }
+  }
+}

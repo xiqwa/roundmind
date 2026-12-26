@@ -41,9 +41,24 @@ def configure_paths() -> Path:
     return data
 
 
-def free_loopback_port() -> int:
-    with socket.socket() as listener:
+def loopback_listener() -> socket.socket:
+    """Bind the socket we will actually serve on.
+
+    Picking a port and releasing it again before uvicorn binds leaves a window
+    where another process can take it, and the window then shows a dead page.
+    """
+    listener = socket.socket()
+    try:
         listener.bind(('127.0.0.1', 0))
+        listener.listen(128)
+    except OSError:
+        listener.close()
+        raise
+    return listener
+
+
+def free_loopback_port() -> int:
+    with loopback_listener() as listener:
         return listener.getsockname()[1]
 
 
@@ -108,10 +123,12 @@ def main(argv=None) -> int:
     import webview
     from collector.analysis_web import app
 
-    port = free_loopback_port()
+    listener = loopback_listener()
+    port = listener.getsockname()[1]
     config = uvicorn.Config(app, host='127.0.0.1', port=port, log_level='warning', access_log=False)
     server = uvicorn.Server(config)
-    thread = threading.Thread(target=server.run, name='roundmind-local-api', daemon=True)
+    thread = threading.Thread(target=server.run, kwargs={'sockets': [listener]},
+                              name='roundmind-local-api', daemon=True)
     thread.start()
     try:
         wait_until_ready(port)
@@ -124,6 +141,10 @@ def main(argv=None) -> int:
     finally:
         server.should_exit = True
         thread.join(timeout=5)
+        try:
+            listener.close()
+        except OSError:
+            pass
         logging.info('RoundMind desktop stopped')
         log_stream.close()
 
