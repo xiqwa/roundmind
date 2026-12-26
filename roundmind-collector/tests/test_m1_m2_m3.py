@@ -1,0 +1,235 @@
+"""Unit & integration tests for M1 (micro/dual-track/rating), M2 (Fog-of-War info layer), M3 (Jev/tactics)."""
+from __future__ import annotations
+
+import copy
+import gzip
+import json
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+
+from collector import analysis_web
+from collector.m1_micro import classify_economy_tier, m1_report
+from collector.m2_info import observe_at_tick
+from collector.m3_tactics import (
+    conventional_tactical_baseline,
+    jev_screen_rounds,
+    m3_report,
+    personal_form_curve,
+)
+
+
+def _synthetic_match():
+    """Minimal complete 2-round CS2 match covering M1, M2, and M3 paths."""
+    players = [
+        {'id': f'1000{i}', 'name': f'T{i}'} for i in range(1, 6)
+    ] + [
+        {'id': f'2000{i}', 'name': f'CT{i}'} for i in range(1, 6)
+    ]
+    roster = {f'1000{i}': 'T' for i in range(1, 6)} | {f'2000{i}': 'CT' for i in range(1, 6)}
+    return {
+        'schema_version': 4,
+        'map': 'de_inferno',
+        'players': players,
+        'rounds': [
+            {'number': 1, 'game_round': 1, 'start_tick': 0, 'live_tick': 640, 'end_tick': 3200,
+             'winner_side': 'T', 'end_reason': 't_killed', 'players': roster, 'opening_kill': 1},
+            {'number': 2, 'game_round': 2, 'start_tick': 3300, 'live_tick': 3840, 'end_tick': 7000,
+             'winner_side': 'CT', 'end_reason': 'ct_killed', 'players': roster, 'opening_kill': 3},
+            # Garbage short round (should be dropped by Jev default rule)
+            {'number': 3, 'game_round': 3, 'start_tick': 7100, 'live_tick': 7200, 'end_tick': 7500,
+             'winner_side': 'T', 'end_reason': 'surrender', 'players': roster, 'opening_kill': None},
+        ],
+        'economy': {
+            '1': {pid: {'equipment': 800} for pid in roster},
+            '2': {pid: {'equipment': 4500} for pid in roster},
+            '3': {pid: {'equipment': 1000} for pid in roster},
+        },
+        'purchases': [
+            {'round': 2, 'actor_id': '20001', 'side': 'CT', 'weapon': 'smokegrenade'},
+            {'round': 2, 'actor_id': '20001', 'side': 'CT', 'weapon': 'flashbang'},
+        ],
+        'shots': [
+            {'id': 1, 'round': 1, 'tick': 1200, 'actor_id': '10001', 'side': 'T', 'weapon': 'ak47',
+             'speed': 12.0, 'position': [100.0, 100.0, 0.0]},
+            {'id': 2, 'round': 1, 'tick': 1320, 'actor_id': '20002', 'side': 'CT', 'weapon': 'm4a1_silencer',
+             'speed': 180.0, 'position': [500.0, 100.0, 0.0]},
+            # Future shot (> query tick 1250) used for Fog-of-War test
+            {'id': 3, 'round': 1, 'tick': 2000, 'actor_id': '20003', 'side': 'CT', 'weapon': 'awp',
+             'speed': 5.0, 'position': [200.0, 120.0, 0.0]},
+            {'id': 4, 'round': 2, 'tick': 4500, 'actor_id': '20001', 'side': 'CT', 'weapon': 'awp',
+             'speed': 10.0, 'position': [1200.0, 600.0, 0.0]},
+        ],
+        'damage': [
+            {'id': 1, 'round': 1, 'tick': 1200, 'actor_id': '10001', 'side': 'T', 'victim_id': '20001',
+             'victim_side': 'CT', 'weapon': 'ak47', 'hp': 100, 'armor': 0, 'hitgroup': 'head',
+             'enemy': True, 'position': [100.0, 100.0, 0.0], 'victim_position': [480.0, 100.0, 0.0]},
+            {'id': 2, 'round': 1, 'tick': 1320, 'actor_id': '20002', 'side': 'CT', 'victim_id': '10001',
+             'victim_side': 'T', 'weapon': 'm4a1_silencer', 'hp': 100, 'armor': 0, 'hitgroup': 'chest',
+             'enemy': True, 'position': [500.0, 100.0, 0.0], 'victim_position': [100.0, 100.0, 0.0]},
+            {'id': 3, 'round': 2, 'tick': 4500, 'actor_id': '20001', 'side': 'CT', 'victim_id': '10002',
+             'victim_side': 'T', 'weapon': 'awp', 'hp': 100, 'armor': 0, 'hitgroup': 'chest',
+             'enemy': True, 'position': [1200.0, 600.0, 0.0], 'victim_position': [600.0, 600.0, 0.0]},
+        ],
+        'kills': [
+            {'id': 1, 'round': 1, 'tick': 1200, 'actor_id': '10001', 'side': 'T', 'victim_id': '20001',
+             'victim_side': 'CT', 'weapon': 'ak47', 'enemy': True, 'assister_id': '10002',
+             'assister_side': 'T', 'flash_assist': True,
+             'position': [100.0, 100.0, 0.0], 'victim_position': [480.0, 100.0, 0.0]},
+            {'id': 2, 'round': 1, 'tick': 1320, 'actor_id': '20002', 'side': 'CT', 'victim_id': '10001',
+             'victim_side': 'T', 'weapon': 'm4a1_silencer', 'enemy': True, 'assister_id': None,
+             'assister_side': None, 'flash_assist': False,
+             'position': [500.0, 100.0, 0.0], 'victim_position': [100.0, 100.0, 0.0]},
+            {'id': 3, 'round': 2, 'tick': 4500, 'actor_id': '20001', 'side': 'CT', 'victim_id': '10002',
+             'victim_side': 'T', 'weapon': 'awp', 'enemy': True, 'assister_id': None,
+             'assister_side': None, 'flash_assist': False,
+             'position': [1200.0, 600.0, 0.0], 'victim_position': [600.0, 600.0, 0.0]},
+        ],
+        'utility': [
+            # Flash setup right before opening kill
+            {'id': 1, 'round': 1, 'tick': 1120, 'actor_id': '10002', 'side': 'T', 'type': 'flashbang',
+             'weapon': 'flashbang', 'action': 'throw', 'position': [120.0, 180.0, 0.0]},
+            {'id': 2, 'round': 1, 'tick': 1170, 'actor_id': '10002', 'side': 'T', 'type': 'flashbang',
+             'weapon': 'flashbang', 'action': 'blind', 'relationship': 'enemy', 'victim_id': '20001',
+             'blind_seconds': 2.1, 'position': [120.0, 180.0, 0.0]},
+            # Active fire + reactive smoke extinguish in round 2
+            {'id': 3, 'round': 2, 'tick': 4200, 'actor_id': '10001', 'side': 'T', 'type': 'fire',
+             'weapon': 'fire', 'action': 'start', 'entity_id': 77, 'position': [1000.0, 600.0, 0.0]},
+            {'id': 4, 'round': 2, 'tick': 4260, 'actor_id': '20001', 'side': 'CT', 'type': 'smokegrenade',
+             'weapon': 'smokegrenade', 'action': 'throw', 'position': [1150.0, 600.0, 0.0]},
+            {'id': 5, 'round': 2, 'tick': 4290, 'actor_id': '20001', 'side': 'CT', 'type': 'smokegrenade',
+             'weapon': 'smokegrenade', 'action': 'start', 'entity_id': 78, 'position': [1020.0, 610.0, 0.0]},
+            # Active smoke broken by reactive HE in round 2
+            {'id': 6, 'round': 2, 'tick': 4350, 'actor_id': '10003', 'side': 'T', 'type': 'hegrenade',
+             'weapon': 'hegrenade', 'action': 'detonate', 'position': [1030.0, 605.0, 0.0]},
+        ],
+        'c4': [],
+        'trajectories': {'status': 'parsed', 'tracks': []},
+    }
+
+
+def test_m1_micro_dual_track_and_rating():
+    match = _synthetic_match()
+    rep = m1_report(match)
+    assert rep['module'] == 'M1'
+    assert classify_economy_tier(1, 800) == 'pistol'
+    assert classify_economy_tier(2, 22500) == 'full_buy'
+    assert classify_economy_tier(2, None) == 'unknown'
+
+    by_id = {p['id']: p for p in rep['players']}
+    # T1 stopped cleanly (12 u/s <= 75) on ak47 first shot -> 100% counter-strafe
+    assert by_id['10001']['mechanics']['counter_strafe_rate'] == 1.0
+    # CT2 moved at 180 u/s (> 75) -> 0% counter-strafe
+    assert by_id['20002']['mechanics']['counter_strafe_rate'] == 0.0
+    # T2 got flash_assist -> utility_assists == 1
+    assert by_id['10002']['mechanics']['utility_assists'] == 1
+    # Dual-track utility detected both reactive smoke extinguish and reactive HE smoke-break
+    reactive_kinds = {item['kind'] for item in rep['utility_dual_track']['reactive']}
+    assert 'smoke_extinguish_fire' in reactive_kinds
+    assert 'he_break_smoke' in reactive_kinds
+    # Coordinated trade detected for CT2 trading CT1 within 120 ticks (~1.88s)
+    assert by_id['20002']['context_counts']['trades'].get('coordinated_trade', 0) == 1
+    # Role rating bounded cleanly
+    for p in rep['players']:
+        assert 0.5 <= p['role_rating'] <= 1.7
+
+
+def test_m2_strict_fog_of_war_zero_leakage():
+    match = _synthetic_match()
+    # Frame at tick 1250:
+    # T1 is at (100, 100, 0) looking east (yaw=0).
+    # CT2 is at (500, 100, 0) IN FOV (directly east, dist=400).
+    # CT5 is at (-900, -1800, 0) BEHIND T1 (out of FOV) and silent.
+    base_frames = {
+        1250: [
+            ['10001', 'T', True, 100.0, 100.0, 0.0, 0.0, 0.0, 100, 'ak47'],
+            ['20002', 'CT', True, 500.0, 100.0, 0.0, 180.0, 0.0, 100, 'm4a1_silencer'],
+            ['20005', 'CT', True, -900.0, -1800.0, 0.0, 0.0, 0.0, 100, 'usp_silencer'],
+        ],
+        2000: [
+            ['10001', 'T', True, 100.0, 100.0, 0.0, 0.0, 0.0, 100, 'ak47'],
+            ['20003', 'CT', True, 200.0, 120.0, 0.0, 180.0, 0.0, 100, 'awp'],
+        ],
+    }
+    obs_a = observe_at_tick(match, base_frames, 1, 1250, '10001')
+    assert obs_a['observation_only'] is True
+    assert len(obs_a['pov_sightings']) == 1  # only CT2 inside FOV
+    # Mutate silent out-of-FOV enemy CT5 AND mutate future tick 2000 AND future shots!
+    mut_match = copy.deepcopy(match)
+    mut_match['shots'][2]['position'] = [105.0, 100.0, 0.0]  # future shot at tick 2000 right next to T1!
+    mut_frames = copy.deepcopy(base_frames)
+    mut_frames[1250][2] = ['20005', 'CT', True, -2500.0, -3500.0, 0.0, 90.0, 0.0, 100, 'awp']
+    mut_frames[2000][1] = ['20003', 'CT', True, 101.0, 100.0, 0.0, 0.0, 0.0, 100, 'awp']
+
+    obs_b = observe_at_tick(mut_match, mut_frames, 1, 1250, '10001')
+    assert obs_a == obs_b, 'Fog-of-War leakage detected between original and mutated hidden/future state!'
+    # Ensure ZERO subjective tactical guesses ('假打' / 'fake') appear in observation fields
+    serialized = json.dumps(obs_a, ensure_ascii=False)
+    assert '"fake"' not in serialized.lower()
+
+
+def test_m3_jev_anti_survivorship_bias_and_fallback():
+    match = _synthetic_match()
+    seen_keys = []
+
+    def mock_jev(sanitized_round: dict) -> tuple[bool, str]:
+        seen_keys.append(set(sanitized_round.keys()))
+        assert 'winner_side' not in sanitized_round
+        assert 'end_reason' not in sanitized_round
+        if sanitized_round['duration_sec'] < 12.0:
+            return False, 'jev_short_noise'
+        return True, 'jev_kept'
+
+    m1 = jev_screen_rounds(match, jev_judge=mock_jev)
+    # Flip winner_side on every round -> manifest MUST remain byte-identical!
+    flipped = copy.deepcopy(match)
+    for r in flipped['rounds']:
+        r['winner_side'] = 'CT' if r['winner_side'] == 'T' else 'T'
+    m2 = jev_screen_rounds(flipped, jev_judge=mock_jev)
+    assert m1['manifest_sha256'] == m2['manifest_sha256']
+    assert m1['kept_rounds'] == [1, 2]
+    assert m1['dropped_rounds'] == [3]
+
+    # Conventional fallback baseline for 2v3 planted CT
+    fb = conventional_tactical_baseline(side='CT', own_alive=2, enemy_alive=3, bomb_planted=True)
+    assert fb['options'][0]['action'] == 'save_equipment'
+
+    # Multi-granularity personal form curve
+    form = personal_form_curve(match, '10001')
+    assert form['match']['rounds'] == 3
+    assert 'H1' in form['by_half'] and 'T' in form['by_side']
+
+    rep = m3_report(match, player='10001', difficulty='all')
+    assert rep['module'] == 'M3'
+    assert rep['jev_manifest']['anti_survivorship_bias'] is True
+
+
+def test_m1_m2_m3_api_endpoints(tmp_path, monkeypatch):
+    digest = 'a' * 64
+    match = _synthetic_match()
+    with gzip.open(tmp_path / f'v4-{digest}.json.gz', 'wt', encoding='utf-8') as f:
+        json.dump(match, f)
+    monkeypatch.setattr(analysis_web, 'CACHE', tmp_path)
+    client = TestClient(analysis_web.app, base_url='http://127.0.0.1')
+
+    r1 = client.get(f'/api/analysis/{digest}/m1')
+    assert r1.status_code == 200 and r1.json()['module'] == 'M1'
+
+    r2 = client.get(f'/api/analysis/{digest}/m2', params={'round_number': 1, 'tick': 1250, 'player': '10001'})
+    assert r2.status_code == 200 and r2.json()['observation_only'] is True
+
+    r3 = client.get(f'/api/analysis/{digest}/m3', params={'player': '10001', 'difficulty': 'all'})
+    assert r3.status_code == 200 and r3.json()['module'] == 'M3'
+
+
+def test_m1_m3_on_real_inferno_cache_if_present():
+    real_cache = Path(__file__).resolve().parents[2] / 'RoundMind_V4.2_整理' / 'P02 Demo解析与统一数据底座' / 'analysis' / 'v3-b7d556564daf6086e117b00ba858ed2d7af5114928469080d06e9b6260da3d71.json.gz'
+    if not real_cache.is_file():
+        return
+    with gzip.open(real_cache, 'rt', encoding='utf-8') as f:
+        match = json.load(f)
+    r1 = m1_report(match)
+    assert len(r1['players']) == 10
+    assert r1['utility_dual_track']['available'] is True
+    r3 = m3_report(match)
+    assert r3['jev_manifest']['kept_count'] > 0
