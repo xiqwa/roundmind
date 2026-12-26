@@ -12,12 +12,15 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 from collections import Counter, defaultdict
 from statistics import pstdev
 from typing import Callable
 
 from .m1_micro import classify_economy_tier, weapon_class
-from .replay import TICK_RATE
+from .replay import TICK_RATE, read_frames
+
+ALLY_AREA_RADIUS = 800.0
 
 # Jev judge contract: accepts sanitized round record (WITHOUT winner_side), returns (keep: bool, reason: str)
 JevJudge = Callable[[dict], tuple[bool, str]]
@@ -98,17 +101,39 @@ def jev_screen_rounds(match, *, jev_judge: JevJudge | None = None, source_label:
     }
 
 
-def _execution_difficulty(team_utility_window: int, active_allies_same_area: int) -> tuple[str, str]:
-    """Rate how hard a pro pattern is to replicate in ordinary matchmaking (solo vs multi)."""
-    if team_utility_window >= 3 and active_allies_same_area >= 3:
+def _execution_difficulty(team_utility_window: int, active_allies_same_area: int | None) -> tuple[str, str]:
+    """Rate how hard a pro pattern is to replicate in ordinary matchmaking (solo vs multi).
+
+    `active_allies_same_area` is a measured count from replay frames.  None means
+    the frames were not available; then only the utility count can be used and
+    the caller records that weaker basis.
+    """
+    if team_utility_window >= 3 and active_allies_same_area is not None and active_allies_same_area >= 2:
         return 'pro_hard', 'multi_player_coordinated'
-    if team_utility_window >= 1 or active_allies_same_area >= 2:
+    if team_utility_window >= 1 or (active_allies_same_area is not None and active_allies_same_area >= 1):
         return 'team_medium', 'duo_or_small_group'
     return 'solo_easy', 'solo_executable'
 
 
-def extract_playbook_entries(match, *, kept_rounds: set[int] | None = None) -> list[dict]:
-    """Extract context-tagged tactical moments from a match (for pro playbook indexing)."""
+def _count_active_allies(states, side: str, position, exclude_id=None) -> int | None:
+    """Count living same-side teammates within ALLY_AREA_RADIUS of the contact."""
+    if states is None or not position:
+        return None
+    count = 0
+    for st in states:
+        if st[0] == exclude_id or st[1] != side or not st[2] or None in st[3:6]:
+            continue
+        if math.dist(position, st[3:6]) <= ALLY_AREA_RADIUS:
+            count += 1
+    return count
+
+
+def extract_playbook_entries(match, *, kept_rounds: set[int] | None = None, archive=None) -> list[dict]:
+    """Extract context-tagged tactical moments from a match (for pro playbook indexing).
+
+    With `archive`, active same-side allies are measured from replay frames at the
+    opening contact instead of being back-filled from a utility count.
+    """
     econ = match.get('economy', {})
     util_by_round = defaultdict(list)
     for ev in match.get('utility', []):
@@ -122,6 +147,12 @@ def extract_playbook_entries(match, *, kept_rounds: set[int] | None = None) -> l
     for ev in match.get('c4', []):
         if ev.get('action') == 'bomb_planted':
             c4_by_round[ev['round']].append(ev)
+
+    wanted_ticks = {}
+    for rnum, ks in kills_by_round.items():
+        if (kept_rounds is None or rnum in kept_rounds) and ks:
+            wanted_ticks[rnum] = {ks[0]['tick']}
+    frames = read_frames(archive, wanted_ticks) if archive is not None and wanted_ticks else {}
 
     entries = []
     for rnd in match.get('rounds', []):
@@ -144,7 +175,10 @@ def extract_playbook_entries(match, *, kept_rounds: set[int] | None = None) -> l
             # Count utility thrown in +/-5s around opening contact
             t0 = first_kill['tick']
             near_util = sum(1 for u in r_util if u.get('side') == side and abs(u['tick'] - t0) <= 5 * TICK_RATE)
-            diff_level, mode = _execution_difficulty(near_util, 2 if near_util >= 2 else 1)
+            state = frames.get(rnum, {}).get(t0)
+            exclude = first_kill.get('actor_id') if first_kill.get('side') == side else first_kill.get('victim_id')
+            active = _count_active_allies(state, side, first_kill.get('position'), exclude_id=exclude)
+            diff_level, mode = _execution_difficulty(near_util, active)
             w_cls = weapon_class(first_kill.get('weapon') if first_kill.get('side') == side else None)
             entries.append({
                 'map': match.get('map'),
@@ -155,6 +189,8 @@ def extract_playbook_entries(match, *, kept_rounds: set[int] | None = None) -> l
                 'economy_tier': econ_tier,
                 'weapon_class': w_cls,
                 'utility_in_window': near_util,
+                'active_allies_same_area': active,
+                'difficulty_basis': 'utility_window+positions' if active is not None else 'utility_window_only',
                 'bomb_planted': any(pt <= t0 for pt in planted_ticks),
                 'difficulty': diff_level,
                 'coordination_mode': mode,
@@ -338,27 +374,43 @@ def personal_form_curve(match, player_id: str) -> dict:
 def m3_report(
     match,
     *,
+    archive=None,
     player: str | None = None,
     difficulty: str = 'all',
     jev_judge: JevJudge | None = None,
     pro_playbook: list[dict] | None = None,
+    query: dict | None = None,
+    baseline_state: dict | None = None,
 ) -> dict:
-    """Build complete M3 report: Jev manifest, playbook retrieval, conventional baseline & form curve."""
+    """Build complete M3 report: screen manifest, pro retrieval, fallback & form curve.
+
+    A pro playbook must be supplied from an external pro corpus.  When it is
+    missing this report returns no retrieval matches instead of indexing the
+    current match against itself (the old top-1 was the query itself at 9.0).
+    """
     manifest = jev_screen_rounds(match, jev_judge=jev_judge)
     kept_set = set(manifest['kept_rounds'])
-    local_entries = extract_playbook_entries(match, kept_rounds=kept_set)
-    pool = pro_playbook if pro_playbook is not None else local_entries
+    local_entries = extract_playbook_entries(match, kept_rounds=kept_set, archive=archive)
 
-    sample_query = local_entries[0] if local_entries else {
-        'map': match.get('map'), 'side': 'CT', 'economy_tier': 'full_buy',
-        'weapon_class': 'rifle', 'utility_in_window': 1, 'sec': 30.0, 'bomb_planted': False,
-    }
-    retrieved = retrieve_pro_playbook(sample_query, pool, difficulty_filter=difficulty, top_k=5)
-    fallback = conventional_tactical_baseline(
-        side=sample_query.get('side', 'CT'), own_alive=2, enemy_alive=3,
-        bomb_planted=bool(sample_query.get('bomb_planted', False)),
-        economy_tier=sample_query.get('economy_tier', 'full_buy'),
-    )
+    if pro_playbook is not None:
+        sample_query = query if query is not None else (local_entries[0] if local_entries else None)
+        if sample_query is not None:
+            retrieved = retrieve_pro_playbook(sample_query, pro_playbook, difficulty_filter=difficulty, top_k=5)
+            retrieval = {'status': 'ok', 'query': sample_query, 'difficulty_filter': difficulty,
+                         'matches': retrieved}
+        else:
+            retrieval = {'status': 'no_query', 'query': None, 'difficulty_filter': difficulty, 'matches': []}
+    else:
+        retrieval = {'status': 'no_pro_playbook', 'query': query, 'difficulty_filter': difficulty,
+                     'matches': [],
+                     'reason': '未提供职业库；不会把本场条目当作职业库召回。'}
+
+    if baseline_state is not None:
+        fallback = conventional_tactical_baseline(**baseline_state)
+    else:
+        # Without an actual state this is not a baseline for the current round.
+        fallback = {'status': 'needs_state', 'options': [],
+                    'reason': 'conventional_tactical_baseline 需要真实的存活数/下包/经济状态'}
 
     target_player = player or (match['players'][0]['id'] if match.get('players') else None)
     form = personal_form_curve(match, target_player) if target_player else None
@@ -367,8 +419,9 @@ def m3_report(
         'module': 'M3',
         'map': match.get('map'),
         'jev_manifest': manifest,
-        'playbook_count': len(local_entries),
-        'sample_retrieval': {'query': sample_query, 'difficulty_filter': difficulty, 'matches': retrieved},
+        'playbook_count': len(pro_playbook) if pro_playbook is not None else 0,
+        'local_entries_count': len(local_entries),
+        'sample_retrieval': retrieval,
         'conventional_fallback': fallback,
         'personal_form': form,
     }

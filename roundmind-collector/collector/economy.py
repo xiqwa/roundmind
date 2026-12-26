@@ -78,6 +78,16 @@ def _kind(average, number):
     return 'eco'
 
 
+def classify_tier(round_number, equipment_average):
+    """Canonical M1/M2/M3 tier name, derived from the same cut-offs as this module.
+
+    `round_economy` keeps its existing `kind` values for the UI; this helper maps
+    them to the analysis taxonomy (`full` → `full_buy`).  One threshold set only.
+    """
+    kind = _kind(equipment_average, round_number)
+    return {'full': 'full_buy'}.get(kind, kind)
+
+
 def round_economy(match, rnd):
     """Economy state for one round, both sides, plus one plain-language note."""
     number = rnd.get('number')

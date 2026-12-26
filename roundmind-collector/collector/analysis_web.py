@@ -946,7 +946,9 @@ def m3_endpoint(digest: str, player: str | None = None,
                 difficulty: str = Query('all', pattern='^(all|solo_easy|team_medium|pro_hard)$')):
     match = load_match(digest)
     _m1_m2_m3_validate_player(match, player)
-    return m3_report(match, player=player, difficulty=difficulty)
+    archive = readable_replay_path(CACHE, digest)
+    return m3_report(match, archive=archive if archive.is_file() else None,
+                     player=player, difficulty=difficulty)
 
 
 @app.get('/api/analysis/{digest}/timeline')
