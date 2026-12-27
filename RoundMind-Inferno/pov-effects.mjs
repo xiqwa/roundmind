@@ -60,6 +60,21 @@ export const DEFAULT_ASPECT = 16 / 9;
 export const DEFAULT_GRID = Object.freeze({ cols: 15, rows: 9 });
 export const DEFAULT_THRESHOLDS = Object.freeze({ affected: 0.5, blocked: 0.1 });
 
+// ---- 视野采样的立体角权重 -----------------------------------------------------------------------
+// 理想针孔相机，焦距归一为 1：切平面坐标 (u,v) 的方向为 normalize(forward + u·right + v·up)。
+// 立体角元 dΩ = du dv / (1 + u² + v²)^(3/2)。矩形 [u0,u1]×[v0,v1] 的立体角有闭式：
+//   F(x,y) = atan2(x·y, sqrt(1+x²+y²))
+//   Ω = F(u1,v1) − F(u0,v1) − F(u1,v0) + F(u0,v0)
+// 这里直接取每格的精确立体角（不是格心密度×格面积），格心的透射率只决定该格落在阈值的哪一侧。
+// 权重只修正“屏幕面积 → 立体角”的测度，不改变射线方向、透射率积分或中心射线。
+const tangentPlaneAntiderivative = (x, y) => Math.atan2(x * y, Math.sqrt(1 + x * x + y * y));
+
+/** 针孔相机切平面矩形 [u0,u1]×[v0,v1] 的精确立体角（球面度，焦距归一为 1）。 */
+export function solidAngleOfTangentRect(u0, u1, v0, v1) {
+  return tangentPlaneAntiderivative(u1, v1) - tangentPlaneAntiderivative(u0, v1)
+    - tangentPlaneAntiderivative(u1, v0) + tangentPlaneAntiderivative(u0, v0);
+}
+
 const MESH_FILES = {
   de_inferno: 'assets/de_inferno.mesh',
   de_mirage: 'assets/de_mirage.mesh',
@@ -294,19 +309,32 @@ export function sampleView({
   const tanV = Math.tan(fov * Math.PI / 360);
   const tanH = tanV * aspect;
 
-  // 1. 采样方向。第 0 条固定是相机中心视线，其余按屏幕空间均匀网格取格心。
+  // 1. 采样方向。第 0 条固定是相机中心视线，其余按屏幕空间均匀网格取格心，并带该格的立体角权重。
   const centerIndex = cols % 2 && rows % 2 ? ((rows - 1) / 2) * cols + (cols - 1) / 2 : -1;
-  const rays = [{ dir: forward, center: true }];
+  const rays = [{ dir: forward, center: true, solidAngle: 0 }];
+  let centerCellSolidAngle = 0, minCellSolidAngle = Infinity, maxCellSolidAngle = 0;
   for (let row = 0; row < rows; row++) {
     for (let col = 0; col < cols; col++) {
-      if (row * cols + col === centerIndex) continue;
-      const u = ((col + .5) / cols * 2 - 1) * tanH;
-      const v = (1 - (row + .5) / rows * 2) * tanV;
+      const u0 = (2 * col / cols - 1) * tanH, u1 = (2 * (col + 1) / cols - 1) * tanH;
+      const v1 = (1 - 2 * row / rows) * tanV, v0 = (1 - 2 * (row + 1) / rows) * tanV;
+      const solidAngle = solidAngleOfTangentRect(u0, u1, v0, v1);
+      if (solidAngle > 0) {
+        minCellSolidAngle = Math.min(minCellSolidAngle, solidAngle);
+        maxCellSolidAngle = Math.max(maxCellSolidAngle, solidAngle);
+      }
+      if (row * cols + col === centerIndex) {
+        centerCellSolidAngle = solidAngle;
+        continue;
+      }
+      const u = (u0 + u1) / 2;
+      const v = (v0 + v1) / 2;
       const dir = [0, 1, 2].map(axis => forward[axis] + right[axis] * u + up[axis] * v);
       const length = Math.hypot(...dir);
-      rays.push({ dir: dir.map(value => value / length), center: false });
+      rays.push({ dir: dir.map(value => value / length), center: false, solidAngle });
     }
   }
+  const peripherySolidAngle = rays.reduce((sum, ray) => sum + (ray.center ? 0 : ray.solidAngle), 0);
+  const totalSolidAngle = 4 * Math.atan(tanH * tanV / Math.sqrt(1 + tanH * tanH + tanV * tanV));
 
   // 2. 每条视线先打到首个场景表面，后面的积分都截断在这里。
   const from = new Vector3(...origin);
@@ -334,6 +362,7 @@ export function sampleView({
         ...base, status: 'ok', exists: false, phase: tick < smoke.startTick ? 'not_started' : 'ended',
         phaseLabel: tick < smoke.startTick ? '尚未爆开' : '已结束', endKind, endKindLabel,
         inFov: null, beforeSurface: null, centerTransmittance: null, affectedFraction: null,
+        solidAngleAffectedFraction: null, solidAngleBlockedFraction: null,
       };
     }
     const timing = smokeTiming(smoke.startTick, endTick, tick, tickRate);
@@ -376,14 +405,14 @@ export function sampleView({
     }
 
     // 3b. 沿每条采样视线积累这颗烟的透射率。
-    let affected = 0, blocked = 0, touched = 0, centerT = 1;
+    let affected = 0, blocked = 0, weightedAffected = 0, weightedBlocked = 0, touched = 0, centerT = 1;
     for (const ray of rays) {
       const t = marchSmoke(volume, timing, origin, ray.dir, ray.surface, NOISE_MEAN);
       ray.combined *= t;
       if (ray.center) centerT = t;
       else {
-        if (t < limits.affected) affected++;
-        if (t < limits.blocked) blocked++;
+        if (t < limits.affected) { affected++; weightedAffected += ray.solidAngle; }
+        if (t < limits.blocked) { blocked++; weightedBlocked += ray.solidAngle; }
       }
       if (t < 0.999) touched++;
     }
@@ -400,7 +429,11 @@ export function sampleView({
       ],
       affectedFraction: round(periphery ? affected / periphery : 0),
       blockedFraction: round(periphery ? blocked / periphery : 0),
-      fractionNote: '采样方向占比（周边采样视线中透射率低于阈值的比例），不是看见对手的概率',
+      solidAngleAffectedFraction: round(peripherySolidAngle ? weightedAffected / peripherySolidAngle : 0),
+      solidAngleBlockedFraction: round(peripherySolidAngle ? weightedBlocked / peripherySolidAngle : 0),
+      fractionNote: 'affectedFraction / blockedFraction 是周边采样视线中透射率低于阈值的计数占比；' +
+        'solidAngleAffectedFraction / solidAngleBlockedFraction 是同一判定按各格针孔立体角加权的占比，' +
+        '分母为周边格立体角之和（不含中心格）。两者都不是看见对手的概率',
       phase, phaseLabel, endKind, endKindLabel,
       ageSeconds: round(timing.age, 3), remainingSeconds: round(timing.remaining, 3),
       detail: {
@@ -412,10 +445,10 @@ export function sampleView({
 
   // 4. 合并：各颗烟的透射率相乘（与查看器的预乘 alpha 叠加等价）。
   const centerT = rays[0].combined;
-  let affected = 0, blocked = 0;
+  let affected = 0, blocked = 0, weightedAffected = 0, weightedBlocked = 0;
   for (let i = 1; i < rays.length; i++) {
-    if (rays[i].combined < limits.affected) affected++;
-    if (rays[i].combined < limits.blocked) blocked++;
+    if (rays[i].combined < limits.affected) { affected++; weightedAffected += rays[i].solidAngle; }
+    if (rays[i].combined < limits.blocked) { blocked++; weightedBlocked += rays[i].solidAngle; }
   }
   const affectedFraction = periphery ? affected / periphery : 0;
   const center = CENTER_LEVELS[centerLevel(centerT, limits)];
@@ -431,7 +464,11 @@ export function sampleView({
       },
       periphery: {
         level: side[0], label: side[1], affectedFraction: round(affectedFraction),
-        blockedFraction: round(periphery ? blocked / periphery : 0), samples: periphery,
+        blockedFraction: round(periphery ? blocked / periphery : 0),
+        solidAngleAffectedFraction: round(peripherySolidAngle ? weightedAffected / peripherySolidAngle : 0),
+        solidAngleBlockedFraction: round(peripherySolidAngle ? weightedBlocked / peripherySolidAngle : 0),
+        solidAngleSteradians: round(peripherySolidAngle, 6),
+        samples: periphery,
       },
       summary: `${center[1]}，${side[1]}`,
     },
@@ -449,6 +486,26 @@ export function sampleView({
       fovSource: fov === DEFAULT_VERTICAL_FOV ? '查看器第一人称未开镜：verticalFov(90)' : '调用方指定',
       aspectSource: aspect === DEFAULT_ASPECT ? '离线默认 16:9（查看器取窗口实际比例）' : '调用方指定',
       grid: { cols, rows }, samples: rays.length, centerSample: '第 0 条为相机中心视线，其余为屏幕空间均匀网格格心',
+      sampling: {
+        model: '理想针孔相机：焦距归一为 1，无镜头畸变，方向 = normalize(forward + u·right + v·up)',
+        solidAngleElement: 'dΩ = du dv / (1 + u² + v²)^(3/2)',
+        cellWeight: 'F(x,y)=atan2(xy, sqrt(1+x²+y²))；Ω_cell = F(u1,v1) − F(u0,v1) − F(u1,v0) + F(u0,v0)（闭式积分）',
+        weightedFraction: 'Σᵢ wᵢ·[Tᵢ<threshold] / Σᵢ wᵢ，i 只取周边射线；wᵢ 是所在格的精确立体角，分母不含中心格',
+        directionRule: '格心方向；奇数×奇数的中心格由第 0 条中心视线单独代表，整格不计入周边',
+        corrects: '旧 fraction 把每格按屏幕面积等权；加权口径按每格实际张开的立体角计，抵消针孔相机 cos³θ 的边缘压缩',
+        notCorrected: '不是真实视觉，也不是看见对手的概率：仍是几何 + 烟模型、噪声取均值、每格只用格心判定、中心射线独立；未做感知校准，不声称更准',
+        totalFovSolidAngleSteradians: round(totalSolidAngle, 6),
+        peripherySolidAngleSteradians: round(peripherySolidAngle, 6),
+        centerCellSolidAngleSteradians: round(centerCellSolidAngle, 6),
+        minCellSolidAngleSteradians: round(minCellSolidAngle, 6),
+        maxCellSolidAngleSteradians: round(maxCellSolidAngle, 6),
+        maxOverMinCellWeight: minCellSolidAngle > 0 ? round(maxCellSolidAngle / minCellSolidAngle, 3) : null,
+        assumptions: [
+          'fov 是垂直全视场、aspect = 宽/高；整个屏幕矩形映射到切平面矩形，离线默认 16:9',
+          '每格透射率阈值判定用格心射线代表整格（格内指示函数取常数），不解析格内边界',
+          '只对“受影响/被遮方向占比”加权；中心透射率、射线方向、透射率积分与 level 分档均不变',
+        ],
+      },
       thresholds: limits,
       noise: { treatment: '常数平均值', mean: NOISE_MEAN, p10: NOISE_P10, p90: NOISE_P90 },
       march: { extinction: EXTINCTION, maxSteps: MAX_STEPS, minStep: MIN_STEP, jitter: '固定半步' },
