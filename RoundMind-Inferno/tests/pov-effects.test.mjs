@@ -559,23 +559,9 @@ test('pov-cli：一次进程批量处理，缺图 / 阵亡 / 缺受闪数据各�
 // ---- 产物：离线报告用的“合成测试”对照 -----------------------------------------------------------
 
 test('导出 tests/out/smoke-contrast.json（眼前烟 vs 墙后烟，另附视野外与临近消散）', () => {
-  // 这个已提交产物是旧口径快照：写出前删掉新增的期望字段并恢复旧说明，保持文件字节不变。
-  // 新字段由上面的测试覆盖；否则每跑一次测试都会制造一个与本轮无关的产物 diff。
-  const legacyView = result => {
-    const copy = structuredClone(result);
-    for (const layer of copy.smokes) {
-      delete layer.centerTransmittanceExpectation;
-      delete layer.centerTransmittanceExpectationStandardError;
-    }
-    delete copy.combined.center.transmittanceExpectation;
-    delete copy.combined.center.transmittanceExpectationStandardError;
-    delete copy.meta.noise.expectation;
-    copy.meta.noise.treatment = '常数平均值';
-    copy.meta.estimateNote = '估算：噪声项取平均值，未计 HE 炸洞与子弹通道，场景遮挡用碰撞网格而非渲染网格；不是逐像素还原';
-    return copy;
-  };
+  // 已提交产物含两套口径：旧计数 fraction + 立体角加权 fraction；旧 T(均值噪声) + 噪声平均期望。
   const describe = (label, eye, yaw, tick, result) => {
-    const view = legacyView(result);
+    const view = result;
     return {
       label, tick,
       feet: { x: eye.x, y: eye.y, z: eye.z }, duck: eye.duck, eye: view.meta.eye,
@@ -590,7 +576,7 @@ test('导出 tests/out/smoke-contrast.json（眼前烟 vs 墙后烟，另附视�
     kind: '合成测试',
     note: '地图碰撞网格是真实的 de_inferno.mesh；烟的落点、时间与观察者朝向是人为摆放的，不对应任何真实比赛中的烟。' +
       '两个观察位取自 demo-sample.json.gz（FURIA vs Falcons）里选手真实站过的坐标，只为保证位置可站人。' +
-      '透射率为估算（噪声取平均、未计 HE 洞与子弹通道）；affectedFraction / blockedFraction 是采样方向计数占比，' +
+      '透射率为估算（centerTransmittance 旧口径噪声取均值；centerTransmittanceExpectation 为固定种子噪声场平均期望；均未计 HE 洞与子弹通道）；affectedFraction / blockedFraction 是采样方向计数占比，' +
       'solidAngle* 是同一判定按针孔立体角加权的占比；都不是看见对手的概率。',
     map: 'de_inferno', tickRate: 64,
     smoke: { center: SMOKE_CENTER, startTick: START, endTick: END, endMeasured: true, filledVoxels: smokeVolume(world, SMOKE_CENTER).count },
@@ -600,7 +586,7 @@ test('导出 tests/out/smoke-contrast.json（眼前烟 vs 墙后烟，另附视�
       outOfView: describe('视野外', FRONT_EYE, frontYaw + 180, STABLE_TICK, scenarios.outOfView()),
       dissipating: describe('临近消散', FRONT_EYE, frontYaw, END - 8, scenarios.dissipating()),
     },
-    meta: legacyView(front).meta,
+    meta: front.meta,
   };
   mkdirSync(path.join(HERE, 'out'), { recursive: true });
   const file = path.join(HERE, 'out', 'smoke-contrast.json');
@@ -608,5 +594,5 @@ test('导出 tests/out/smoke-contrast.json（眼前烟 vs 墙后烟，另附视�
   const saved = JSON.parse(readFileSync(file, 'utf8'));
   assert.equal(saved.cases.front.smoke.beforeSurface, true);
   assert.equal(saved.cases.behindWall.smoke.beforeSurface, false);
-  assert.equal(saved.cases.front.smoke.centerTransmittanceExpectation, undefined, '已跟踪产物只保留旧口径');
+  assert.equal(saved.cases.front.smoke.centerTransmittanceExpectation, 0.0062);
 });

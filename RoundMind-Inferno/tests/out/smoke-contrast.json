@@ -1,6 +1,6 @@
 {
   "kind": "合成测试",
-  "note": "地图碰撞网格是真实的 de_inferno.mesh；烟的落点、时间与观察者朝向是人为摆放的，不对应任何真实比赛中的烟。两个观察位取自 demo-sample.json.gz（FURIA vs Falcons）里选手真实站过的坐标，只为保证位置可站人。透射率为估算（噪声取平均、未计 HE 洞与子弹通道），占比是采样方向占比，不是看见对手的概率。",
+  "note": "地图碰撞网格是真实的 de_inferno.mesh；烟的落点、时间与观察者朝向是人为摆放的，不对应任何真实比赛中的烟。两个观察位取自 demo-sample.json.gz（FURIA vs Falcons）里选手真实站过的坐标，只为保证位置可站人。透射率为估算（centerTransmittance 旧口径噪声取均值；centerTransmittanceExpectation 为固定种子噪声场平均期望；均未计 HE 洞与子弹通道）；affectedFraction / blockedFraction 是采样方向计数占比，solidAngle* 是同一判定按针孔立体角加权的占比；都不是看见对手的概率。",
   "map": "de_inferno",
   "tickRate": 64,
   "smoke": {
@@ -44,9 +44,13 @@
           0.0041,
           0.0049
         ],
+        "centerTransmittanceExpectation": 0.0062,
+        "centerTransmittanceExpectationStandardError": 0.00008,
         "affectedFraction": 0.4179,
         "blockedFraction": 0.3731,
-        "fractionNote": "采样方向占比（周边采样视线中透射率低于阈值的比例），不是看见对手的概率",
+        "solidAngleAffectedFraction": 0.5073,
+        "solidAngleBlockedFraction": 0.4534,
+        "fractionNote": "affectedFraction / blockedFraction 是周边采样视线中透射率低于阈值的计数占比；solidAngleAffectedFraction / solidAngleBlockedFraction 是同一判定按各格针孔立体角加权的占比，分母为周边格立体角之和（不含中心格）。两者都不是看见对手的概率",
         "phase": "stable",
         "phaseLabel": "稳定",
         "endKind": "measured",
@@ -67,6 +71,8 @@
           "level": "blocked",
           "label": "中心方向被烟雾遮住",
           "transmittance": 0.0036,
+          "transmittanceExpectation": 0.0062,
+          "transmittanceExpectationStandardError": 0.00008,
           "surfaceDistance": 850.4
         },
         "periphery": {
@@ -74,6 +80,9 @@
           "label": "周边仍有部分视野",
           "affectedFraction": 0.4179,
           "blockedFraction": 0.3731,
+          "solidAngleAffectedFraction": 0.5073,
+          "solidAngleBlockedFraction": 0.4534,
+          "solidAngleSteradians": 1.973207,
           "samples": 134
         },
         "summary": "中心方向被烟雾遮住，周边仍有部分视野"
@@ -108,9 +117,13 @@
           1,
           1
         ],
+        "centerTransmittanceExpectation": 1,
+        "centerTransmittanceExpectationStandardError": 0,
         "affectedFraction": 0,
         "blockedFraction": 0,
-        "fractionNote": "采样方向占比（周边采样视线中透射率低于阈值的比例），不是看见对手的概率",
+        "solidAngleAffectedFraction": 0,
+        "solidAngleBlockedFraction": 0,
+        "fractionNote": "affectedFraction / blockedFraction 是周边采样视线中透射率低于阈值的计数占比；solidAngleAffectedFraction / solidAngleBlockedFraction 是同一判定按各格针孔立体角加权的占比，分母为周边格立体角之和（不含中心格）。两者都不是看见对手的概率",
         "phase": "stable",
         "phaseLabel": "稳定",
         "endKind": "measured",
@@ -131,6 +144,8 @@
           "level": "clear",
           "label": "中心方向基本不受烟雾影响",
           "transmittance": 1,
+          "transmittanceExpectation": 1,
+          "transmittanceExpectationStandardError": 0,
           "surfaceDistance": 77.2
         },
         "periphery": {
@@ -138,6 +153,9 @@
           "label": "周边视野未受影响",
           "affectedFraction": 0,
           "blockedFraction": 0,
+          "solidAngleAffectedFraction": 0,
+          "solidAngleBlockedFraction": 0,
+          "solidAngleSteradians": 1.973207,
           "samples": 134
         },
         "summary": "中心方向基本不受烟雾影响，周边视野未受影响"
@@ -172,9 +190,13 @@
           1,
           1
         ],
+        "centerTransmittanceExpectation": 1,
+        "centerTransmittanceExpectationStandardError": 0,
         "affectedFraction": 0,
         "blockedFraction": 0,
-        "fractionNote": "采样方向占比（周边采样视线中透射率低于阈值的比例），不是看见对手的概率",
+        "solidAngleAffectedFraction": 0,
+        "solidAngleBlockedFraction": 0,
+        "fractionNote": "affectedFraction / blockedFraction 是周边采样视线中透射率低于阈值的计数占比；solidAngleAffectedFraction / solidAngleBlockedFraction 是同一判定按各格针孔立体角加权的占比，分母为周边格立体角之和（不含中心格）。两者都不是看见对手的概率",
         "phase": "stable",
         "phaseLabel": "稳定",
         "endKind": "measured",
@@ -195,6 +217,8 @@
           "level": "clear",
           "label": "中心方向基本不受烟雾影响",
           "transmittance": 1,
+          "transmittanceExpectation": 1,
+          "transmittanceExpectationStandardError": 0,
           "surfaceDistance": 152.1
         },
         "periphery": {
@@ -202,6 +226,9 @@
           "label": "周边视野未受影响",
           "affectedFraction": 0,
           "blockedFraction": 0,
+          "solidAngleAffectedFraction": 0,
+          "solidAngleBlockedFraction": 0,
+          "solidAngleSteradians": 1.973207,
           "samples": 134
         },
         "summary": "中心方向基本不受烟雾影响，周边视野未受影响"
@@ -236,9 +263,13 @@
           0.0079,
           0.0096
         ],
+        "centerTransmittanceExpectation": 0.0089,
+        "centerTransmittanceExpectationStandardError": 0.00003,
         "affectedFraction": 0.2985,
         "blockedFraction": 0.1493,
-        "fractionNote": "采样方向占比（周边采样视线中透射率低于阈值的比例），不是看见对手的概率",
+        "solidAngleAffectedFraction": 0.3749,
+        "solidAngleBlockedFraction": 0.2348,
+        "fractionNote": "affectedFraction / blockedFraction 是周边采样视线中透射率低于阈值的计数占比；solidAngleAffectedFraction / solidAngleBlockedFraction 是同一判定按各格针孔立体角加权的占比，分母为周边格立体角之和（不含中心格）。两者都不是看见对手的概率",
         "phase": "dissipating",
         "phaseLabel": "临近消散",
         "endKind": "measured",
@@ -259,6 +290,8 @@
           "level": "blocked",
           "label": "中心方向被烟雾遮住",
           "transmittance": 0.0092,
+          "transmittanceExpectation": 0.0089,
+          "transmittanceExpectationStandardError": 0.00003,
           "surfaceDistance": 850.4
         },
         "periphery": {
@@ -266,6 +299,9 @@
           "label": "周边小部分方向受影响",
           "affectedFraction": 0.2985,
           "blockedFraction": 0.1493,
+          "solidAngleAffectedFraction": 0.3749,
+          "solidAngleBlockedFraction": 0.2348,
+          "solidAngleSteradians": 1.973207,
           "samples": 134
         },
         "summary": "中心方向被烟雾遮住，周边小部分方向受影响"
@@ -274,7 +310,7 @@
   },
   "meta": {
     "estimate": true,
-    "estimateNote": "估算：噪声项取平均值，未计 HE 炸洞与子弹通道，场景遮挡用碰撞网格而非渲染网格；不是逐像素还原",
+    "estimateNote": "估算：centerTransmittance 的噪声项取常数平均值；centerTransmittanceExpectation 是固定种子噪声场平均下的期望（不是游戏真实值）；均未计 HE 炸洞与子弹通道，场景遮挡用碰撞网格而非渲染网格；不是逐像素还原",
     "angleUnit": "度（录像帧原值；查看器内部转成弧度）",
     "yawConvention": "yaw 0° 朝 +X，逆时针为正",
     "pitchConvention": "pitch 为正是低头，夹取到 ±1.553 弧度",
@@ -296,15 +332,46 @@
     },
     "samples": 135,
     "centerSample": "第 0 条为相机中心视线，其余为屏幕空间均匀网格格心",
+    "sampling": {
+      "model": "理想针孔相机：焦距归一为 1，无镜头畸变，方向 = normalize(forward + u·right + v·up)",
+      "solidAngleElement": "dΩ = du dv / (1 + u² + v²)^(3/2)",
+      "cellWeight": "F(x,y)=atan2(xy, sqrt(1+x²+y²))；Ω_cell = F(u1,v1) − F(u0,v1) − F(u1,v0) + F(u0,v0)（闭式积分）",
+      "weightedFraction": "Σᵢ wᵢ·[Tᵢ<threshold] / Σᵢ wᵢ，i 只取周边射线；wᵢ 是所在格的精确立体角，分母不含中心格",
+      "directionRule": "格心方向；奇数×奇数的中心格由第 0 条中心视线单独代表，整格不计入周边",
+      "corrects": "旧 fraction 把每格按屏幕面积等权；加权口径按每格实际张开的立体角计，抵消针孔相机 cos³θ 的边缘压缩",
+      "notCorrected": "不是真实视觉，也不是看见对手的概率：仍是几何 + 烟模型、噪声取均值、每格只用格心判定、中心射线独立；未做感知校准，不声称更准",
+      "totalFovSolidAngleSteradians": 2.002619,
+      "peripherySolidAngleSteradians": 1.973207,
+      "centerCellSolidAngleSteradians": 0.029412,
+      "minCellSolidAngleSteradians": 0.005732,
+      "maxCellSolidAngleSteradians": 0.029412,
+      "maxOverMinCellWeight": 5.131,
+      "assumptions": [
+        "fov 是垂直全视场、aspect = 宽/高；整个屏幕矩形映射到切平面矩形，离线默认 16:9",
+        "每格透射率阈值判定用格心射线代表整格（格内指示函数取常数），不解析格内边界",
+        "只对“受影响/被遮方向占比”加权；中心透射率、射线方向、透射率积分与 level 分档均不变"
+      ]
+    },
     "thresholds": {
       "affected": 0.5,
       "blocked": 0.1
     },
     "noise": {
-      "treatment": "常数平均值",
+      "treatment": "centerTransmittance 用常数平均值；centerTransmittanceExpectation 用固定种子噪声场抽样",
       "mean": 0.6814,
       "p10": 0.5165,
-      "p90": 0.8467
+      "p90": 0.8467,
+      "expectation": {
+        "fields": "centerTransmittanceExpectation（逐颗烟）/ combined.center.transmittanceExpectation",
+        "definition": "E[T]：噪声场 n(p,uTime) 的期望；不是游戏真实值，不是置信区间",
+        "estimator": "固定种子 LCG 采样噪声场的空间平移与时间相位，沿同一条 march（含 T<0.01 提前终止）求均值",
+        "samples": 512,
+        "seed": 20261227,
+        "domain": "与 measureNoise 相同：x,y∈[−3000,3000]（宽 6000），z∈[0,600]，uTime∈[0,600]",
+        "standardError": "*StandardError 是样本标准差/√samples，只表示固定噪声场抽样带来的数值误差，不含模型误差",
+        "assumptions": "噪声场在抽样域内平稳；未知的 uTime 当作随机相位；同一条视线各采样点共享同一个场（相关，不独立）；不含 HE 洞 / 子弹通道",
+        "note": "对噪声求期望，不是某个 tick 或 uTime 下的游戏真实值；centerTransmittance 仍是旧的平均值代入口径"
+      }
     },
     "march": {
       "extinction": 0.17,
