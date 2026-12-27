@@ -11,8 +11,9 @@
 //   BLOOM 1.15 秒、DISSIPATE 2.6 秒、消光系数 0.17、步长 max(5, 段长/90)、最多 90 步、透射率 < 0.01 提前结束。
 //
 // 【估算声明】查看器的密度里有随时间滚动的 fbm 噪声（uTime 是浏览器挂钟，不由 tick 决定），
-// 离线无法逐像素复现。这里把噪声项 n 换成它的平均值 NOISE_MEAN，得到的是“平均口径的估算透射率”，
-// 不是逐像素还原。HE 炸开的洞、子弹打出的通道也没有计入。结果里的 meta.estimate 会重复这一点。
+// 离线无法逐像素复现某一帧。centerTransmittance 仍把噪声项 n 换成平均值 NOISE_MEAN（旧口径）；
+// 新增的 centerTransmittanceExpectation 对噪声场做固定种子的确定性平均，回答“噪声平均下的期望透射率”，
+// 不是游戏真实值，也不是置信区间。HE 炸开的洞、子弹打出的通道也没有计入。meta.estimate 会重复这一点。
 
 import { readFileSync, existsSync } from 'node:fs';
 import { registerHooks } from 'node:module';
@@ -52,6 +53,10 @@ const PITCH_LIMIT = 1.553; // scene.mjs 对相机俯仰的夹取（弧度）
 export const NOISE_MEAN = 0.6814;
 export const NOISE_P10 = 0.5165;
 export const NOISE_P90 = 0.8467;
+// 噪声平均期望的确定性抽样：在 measureNoise 的同一抽样域里取固定种子的
+// 空间平移 + 时间相位，共 NOISE_EXPECTATION_SAMPLES 个噪声场样本。种子固定，故可复现。
+export const NOISE_EXPECTATION_SAMPLES = 512;
+export const NOISE_EXPECTATION_SEED = 20261227;
 
 // 查看器第一人称相机：水平 90°（4:3 基准）换算成垂直视场，宽高比取窗口实际比例。
 // viewmodel.mjs verticalFov(90) = 2·atan(tan(45°)·0.75) ≈ 73.74°。离线没有窗口，默认按 16:9。
@@ -226,6 +231,117 @@ function marchSmoke(volume, timing, eye, dir, limit, n) {
   return transmittance;
 }
 
+// ---- 噪声场与期望透射率 -------------------------------------------------------------------------
+
+// 与 smoke.mjs 着色器的 hash / noise / fbm 一致；measureNoise 与期望透射率共用。
+const fract = value => value - Math.floor(value);
+const noiseMix = (a, b, t) => a + (b - a) * t;
+const noiseHash = (x, y, z) => {
+  x = fract(x * 0.3183099 + 0.1) * 17; y = fract(y * 0.3183099 + 0.1) * 17; z = fract(z * 0.3183099 + 0.1) * 17;
+  return fract(x * y * z * (x + y + z));
+};
+const valueNoise = (x, y, z) => {
+  const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);
+  let fx = x - ix, fy = y - iy, fz = z - iz;
+  fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy); fz = fz * fz * (3 - 2 * fz);
+  return noiseMix(
+    noiseMix(
+      noiseMix(noiseHash(ix, iy, iz), noiseHash(ix + 1, iy, iz), fx),
+      noiseMix(noiseHash(ix, iy + 1, iz), noiseHash(ix + 1, iy + 1, iz), fx), fy),
+    noiseMix(
+      noiseMix(noiseHash(ix, iy, iz + 1), noiseHash(ix + 1, iy, iz + 1), fx),
+      noiseMix(noiseHash(ix, iy + 1, iz + 1), noiseHash(ix + 1, iy + 1, iz + 1), fx), fy), fz);
+};
+const fbmField = (x, y, z) => {
+  let value = 0, amplitude = 0.55;
+  for (let i = 0; i < 3; i++) {
+    value += amplitude * valueNoise(x, y, z);
+    x = x * 2.07 + 11.3; y = y * 2.07 + 7.1; z = z * 2.07 + 3.7;
+    amplitude *= 0.45;
+  }
+  return value;
+};
+/** smoke.mjs density() 里的 n = fbm(p·0.018 + (0,0,−uTime·0.05)) + 0.5·fbm(p·0.05 + uTime·0.04)。 */
+const shaderNoiseAt = (x, y, z, time) =>
+  fbmField(x * 0.018, y * 0.018, z * 0.018 - time * 0.05)
+  + 0.5 * fbmField(x * 0.05 + time * 0.04, y * 0.05 + time * 0.04, z * 0.05 + time * 0.04);
+
+// 抽样域与 measureNoise 相同：x,y ~ U(−3000,3000)，z ~ U(0,600)，time ~ U(0,600)。
+// 偏移量同样用 measureNoise 的 LCG（固定种子），一次生成、所有场景共用。
+function noiseExpectationOffsets(count, seed) {
+  let state = seed >>> 0;
+  const random = () => ((state = (state * 1664525 + 1013904223) >>> 0) / 4294967296);
+  const offsets = new Float64Array(count * 4);
+  for (let k = 0; k < count; k++) {
+    offsets[k * 4] = (random() - .5) * 6000;
+    offsets[k * 4 + 1] = (random() - .5) * 6000;
+    offsets[k * 4 + 2] = random() * 600;
+    offsets[k * 4 + 3] = random() * 600;
+  }
+  return offsets;
+}
+const NOISE_EXPECTATION_OFFSETS = noiseExpectationOffsets(NOISE_EXPECTATION_SAMPLES, NOISE_EXPECTATION_SEED);
+
+/**
+ * 中心视线的“噪声平均下的期望透射率”E[T] 的确定性估计。
+ *
+ * 对每个固定种子的 (Δx,Δy,Δz,uTime) 噪声场样本，沿与 marchSmoke 相同的步长积分同一个密度公式，
+ * 得到 T_k；返回均值、均值标准误（样本标准差 / √samples）和 T_k 数组。
+ * 与 measureNoise 一样，把噪声场看作在抽样域内平移/相位后的平稳随机场；同一条视线的相邻采样点
+ * 共享同一个场（有相关性），不是独立抽样。早停（T<0.01）与中心透射率的数值约定一致，
+ * 所以这是“引擎报出的 T”的期望，不是无截断 Beer–Lambert 积分的严格期望。
+ * 视线不穿过烟盒时返回 null（T 恒为 1）。
+ */
+function marchSmokeExpectation(volume, timing, eye, dir, limit) {
+  let enter = 0, leave = Infinity;
+  for (let axis = 0; axis < 3; axis++) {
+    const low = volume.min[axis], high = low + volume.size[axis];
+    if (Math.abs(dir[axis]) < 1e-12) {
+      if (eye[axis] < low || eye[axis] > high) return null;
+      continue;
+    }
+    let a = (low - eye[axis]) / dir[axis], b = (high - eye[axis]) / dir[axis];
+    if (a > b) [a, b] = [b, a];
+    enter = Math.max(enter, a);
+    leave = Math.min(leave, b);
+  }
+  leave = Math.min(leave, limit);
+  if (!(leave > enter)) return null;
+  const step = Math.max(MIN_STEP, (leave - enter) / MAX_STEPS);
+  const points = [];
+  const sample = [0, 0];
+  for (let i = 0, t = enter + step * .5; i < MAX_STEPS && t < leave; i++, t += step) {
+    const x = eye[0] + dir[0] * t, y = eye[1] + dir[1] * t, z = eye[2] + dir[2] * t;
+    sampleVolume(volume, x, y, z, sample);
+    points.push([x, y, z, sample[0], sample[1]]);
+  }
+  if (!points.length) return null;
+
+  const count = NOISE_EXPECTATION_SAMPLES;
+  const samples = new Float64Array(count);
+  const offsets = NOISE_EXPECTATION_OFFSETS;
+  let sum = 0, sumSquares = 0;
+  for (let k = 0; k < count; k++) {
+    const ox = offsets[k * 4], oy = offsets[k * 4 + 1], oz = offsets[k * 4 + 2], ot = offsets[k * 4 + 3];
+    let transmittance = 1;
+    for (let i = 0; i < points.length; i++) {
+      const point = points[i];
+      const n = shaderNoiseAt(point[0] + ox, point[1] + oy, point[2] + oz, ot);
+      const d = shapeDensity(point[3], point[4], timing.grow, timing.fade, n);
+      if (d > 0.002) {
+        transmittance *= Math.exp(-d * EXTINCTION * step);
+        if (transmittance < 0.01) break;
+      }
+    }
+    samples[k] = transmittance;
+    sum += transmittance;
+    sumSquares += transmittance * transmittance;
+  }
+  const expectation = sum / count;
+  const variance = Math.max(0, (sumSquares - count * expectation * expectation) / (count - 1));
+  return { expectation, standardError: Math.sqrt(variance / count), samples };
+}
+
 // ---- 相机 ---------------------------------------------------------------------------------------
 
 const finite = (...values) => values.every(value => typeof value === 'number' && Number.isFinite(value));
@@ -346,6 +462,8 @@ export function sampleView({
 
   // 3. 逐颗烟分层。
   const periphery = rays.length - 1;
+  // 各层中心透射率在同一组噪声场样本下的 T_k，用于合并时的 E[Π T_j]。
+  let expectationSamples = null;
   const layers = smokes.map((smoke, index) => {
     const base = { index, id: smoke?.id ?? null };
     const center = smoke?.center;
@@ -363,6 +481,7 @@ export function sampleView({
         phaseLabel: tick < smoke.startTick ? '尚未爆开' : '已结束', endKind, endKindLabel,
         inFov: null, beforeSurface: null, centerTransmittance: null, affectedFraction: null,
         solidAngleAffectedFraction: null, solidAngleBlockedFraction: null,
+        centerTransmittanceExpectation: null, centerTransmittanceExpectationStandardError: null,
       };
     }
     const timing = smokeTiming(smoke.startTick, endTick, tick, tickRate);
@@ -417,6 +536,13 @@ export function sampleView({
       if (t < 0.999) touched++;
     }
     const centerRay = rays[0];
+    // 中心视线的噪声平均期望：与中心透射率同一个 march（同样的步长与 T<0.01 早停），
+    // 只是 n 走噪声场样本而不是常数 NOISE_MEAN。逐层输出，并按同一个 k 相乘后合并。
+    const centerExpectation = marchSmokeExpectation(volume, timing, origin, centerRay.dir, centerRay.surface);
+    if (centerExpectation) {
+      if (!expectationSamples) expectationSamples = centerExpectation.samples.slice();
+      else for (let i = 0; i < expectationSamples.length; i++) expectationSamples[i] *= centerExpectation.samples[i];
+    }
     return {
       ...base, status: 'ok', exists: true,
       inFov: fovVoxels > 0,
@@ -427,6 +553,9 @@ export function sampleView({
         round(marchSmoke(volume, timing, origin, centerRay.dir, centerRay.surface, NOISE_P90)),
         round(marchSmoke(volume, timing, origin, centerRay.dir, centerRay.surface, NOISE_P10)),
       ],
+      // E[T]：噪声场平均下的期望（固定种子），不是游戏真实值、不是置信区间。
+      centerTransmittanceExpectation: centerExpectation ? round(centerExpectation.expectation) : 1,
+      centerTransmittanceExpectationStandardError: centerExpectation ? round(centerExpectation.standardError, 5) : 0,
       affectedFraction: round(periphery ? affected / periphery : 0),
       blockedFraction: round(periphery ? blocked / periphery : 0),
       solidAngleAffectedFraction: round(peripherySolidAngle ? weightedAffected / peripherySolidAngle : 0),
@@ -453,6 +582,13 @@ export function sampleView({
   const affectedFraction = periphery ? affected / periphery : 0;
   const center = CENTER_LEVELS[centerLevel(centerT, limits)];
   const side = PERIPHERY_LEVELS[peripheryLevel(affectedFraction)];
+  let centerExpectation = 1, centerExpectationStandardError = 0;
+  if (expectationSamples) {
+    centerExpectation = expectationSamples.reduce((total, value) => total + value, 0) / expectationSamples.length;
+    let squared = 0;
+    for (const value of expectationSamples) squared += (value - centerExpectation) ** 2;
+    centerExpectationStandardError = Math.sqrt(squared / (expectationSamples.length - 1) / expectationSamples.length);
+  }
   return {
     status: 'ok',
     tick,
@@ -460,6 +596,8 @@ export function sampleView({
     combined: {
       center: {
         level: center[0], label: center[1], transmittance: round(centerT),
+        transmittanceExpectation: round(centerExpectation),
+        transmittanceExpectationStandardError: round(centerExpectationStandardError, 5),
         surfaceDistance: Number.isFinite(rays[0].surface) ? round(rays[0].surface, 1) : null,
       },
       periphery: {
@@ -474,7 +612,7 @@ export function sampleView({
     },
     meta: {
       estimate: true,
-      estimateNote: '估算：噪声项取平均值，未计 HE 炸洞与子弹通道，场景遮挡用碰撞网格而非渲染网格；不是逐像素还原',
+      estimateNote: '估算：centerTransmittance 的噪声项取常数平均值；centerTransmittanceExpectation 是固定种子噪声场平均下的期望（不是游戏真实值）；均未计 HE 炸洞与子弹通道，场景遮挡用碰撞网格而非渲染网格；不是逐像素还原',
       angleUnit: '度（录像帧原值；查看器内部转成弧度）',
       yawConvention: 'yaw 0° 朝 +X，逆时针为正',
       pitchConvention: 'pitch 为正是低头，夹取到 ±1.553 弧度',
@@ -507,7 +645,21 @@ export function sampleView({
         ],
       },
       thresholds: limits,
-      noise: { treatment: '常数平均值', mean: NOISE_MEAN, p10: NOISE_P10, p90: NOISE_P90 },
+      noise: {
+        treatment: 'centerTransmittance 用常数平均值；centerTransmittanceExpectation 用固定种子噪声场抽样',
+        mean: NOISE_MEAN, p10: NOISE_P10, p90: NOISE_P90,
+        expectation: {
+          fields: 'centerTransmittanceExpectation（逐颗烟）/ combined.center.transmittanceExpectation',
+          definition: 'E[T]：噪声场 n(p,uTime) 的期望；不是游戏真实值，不是置信区间',
+          estimator: '固定种子 LCG 采样噪声场的空间平移与时间相位，沿同一条 march（含 T<0.01 提前终止）求均值',
+          samples: NOISE_EXPECTATION_SAMPLES,
+          seed: NOISE_EXPECTATION_SEED,
+          domain: '与 measureNoise 相同：x,y∈[−3000,3000]（宽 6000），z∈[0,600]，uTime∈[0,600]',
+          standardError: '*StandardError 是样本标准差/√samples，只表示固定噪声场抽样带来的数值误差，不含模型误差',
+          assumptions: '噪声场在抽样域内平稳；未知的 uTime 当作随机相位；同一条视线各采样点共享同一个场（相关，不独立）；不含 HE 洞 / 子弹通道',
+          note: '对噪声求期望，不是某个 tick 或 uTime 下的游戏真实值；centerTransmittance 仍是旧的平均值代入口径',
+        },
+      },
       march: { extinction: EXTINCTION, maxSteps: MAX_STEPS, minStep: MIN_STEP, jitter: '固定半步' },
       aliveAssumed: alive === undefined,
       futureNote: 'phase / remainingSeconds / endKind 用到了烟的结束 tick，属于答后复盘信息，不能写进暂停题面',
@@ -607,36 +759,13 @@ export function recentlyEnded(events, playerId, tick, tickRate = 64, withinSecon
 
 /** 用 JS 复刻着色器的 hash / noise / fbm，返回 n = fbm(a) + 0.5·fbm(b) 的均值与分位数。 */
 export function measureNoise(samples = 200000, seed = 12345) {
-  const fract = value => value - Math.floor(value);
-  const hash = (x, y, z) => {
-    x = fract(x * 0.3183099 + 0.1) * 17; y = fract(y * 0.3183099 + 0.1) * 17; z = fract(z * 0.3183099 + 0.1) * 17;
-    return fract(x * y * z * (x + y + z));
-  };
-  const mix = (a, b, t) => a + (b - a) * t;
-  const noise = (x, y, z) => {
-    const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);
-    let fx = x - ix, fy = y - iy, fz = z - iz;
-    fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy); fz = fz * fz * (3 - 2 * fz);
-    return mix(
-      mix(mix(hash(ix, iy, iz), hash(ix + 1, iy, iz), fx), mix(hash(ix, iy + 1, iz), hash(ix + 1, iy + 1, iz), fx), fy),
-      mix(mix(hash(ix, iy, iz + 1), hash(ix + 1, iy, iz + 1), fx), mix(hash(ix, iy + 1, iz + 1), hash(ix + 1, iy + 1, iz + 1), fx), fy), fz);
-  };
-  const fbm = (x, y, z) => {
-    let value = 0, amplitude = 0.55;
-    for (let i = 0; i < 3; i++) {
-      value += amplitude * noise(x, y, z);
-      x = x * 2.07 + 11.3; y = y * 2.07 + 7.1; z = z * 2.07 + 3.7;
-      amplitude *= 0.45;
-    }
-    return value;
-  };
   let state = seed >>> 0;
   const random = () => ((state = (state * 1664525 + 1013904223) >>> 0) / 4294967296);
   const values = new Float64Array(samples);
   let sum = 0;
   for (let i = 0; i < samples; i++) {
     const x = (random() - .5) * 6000, y = (random() - .5) * 6000, z = random() * 600, time = random() * 600;
-    values[i] = fbm(x * 0.018, y * 0.018, z * 0.018 - time * 0.05) + 0.5 * fbm(x * 0.05 + time * 0.04, y * 0.05 + time * 0.04, z * 0.05 + time * 0.04);
+    values[i] = shaderNoiseAt(x, y, z, time);
     sum += values[i];
   }
   values.sort();

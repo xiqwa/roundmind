@@ -15,6 +15,7 @@ import { Vector3 } from '../vendor/three.module.min.js';
 import {
   sampleView, blindAt, recentlyEnded, worldForMap, smokeVolume, poseFromFrameRow,
   solidAngleOfTangentRect,
+  measureNoise, NOISE_MEAN, NOISE_P10, NOISE_P90, NOISE_EXPECTATION_SAMPLES, NOISE_EXPECTATION_SEED,
   DEFAULT_VERTICAL_FOV, DEFAULT_ASPECT, DEFAULT_GRID, SMOKE_FALLBACK_SECONDS,
 } from '../pov-effects.mjs';
 import { cases, TICK_RATE } from './fixtures/blind-handoff.mjs';
@@ -263,6 +264,82 @@ test('立体角加权的边界：全清晰 0、全遮挡 1，中心格不进入�
   assert.deepEqual([future.smokes[0].solidAngleAffectedFraction, future.smokes[0].solidAngleBlockedFraction], [null, null]);
 });
 
+// ---- 噪声平均下的期望透射率 E[T] ---------------------------------------------------------------
+
+test('噪声平均下的期望：front 与烟边缘 E[T] > T(均值噪声)，旧字段含义不变', () => {
+  const front = scenarios.front();
+  const f = front.smokes[0];
+  // 旧口径原样保留（含 T<0.01 早停）：centerTransmittance 仍是 n=NOISE_MEAN 的确定性输出。
+  assert.equal(f.centerTransmittance, 0.0036);
+  assert.deepEqual(f.centerTransmittanceRange, [0.0041, 0.0049]);
+  // 新字段是固定种子噪声场平均下的 E[T]；单颗烟时逐层与 combined.center 一致。
+  assert.equal(f.centerTransmittanceExpectation, 0.0062);
+  assert.equal(f.centerTransmittanceExpectationStandardError, 0.00008);
+  assert.equal(front.combined.center.transmittance, 0.0036);
+  assert.equal(front.combined.center.transmittanceExpectation, 0.0062);
+  assert.equal(front.combined.center.transmittanceExpectationStandardError, 0.00008);
+  assert.ok(f.centerTransmittanceExpectation > f.centerTransmittance);
+  assert.ok((f.centerTransmittanceExpectation - f.centerTransmittance) / f.centerTransmittance > 0.5, '饱和烟上相对差 >50%');
+
+  // 烟边缘（相机中心相对烟心偏开 18°）：T(均值噪声)=0.1804，中等遮挡，差更直观。
+  const edge = look(FRONT_EYE, yawTo(FRONT_EYE, SMOKE_CENTER) + 18, STABLE_TICK).smokes[0];
+  assert.equal(edge.centerTransmittance, 0.1804);
+  assert.equal(edge.centerTransmittanceExpectation, 0.2097);
+  assert.equal(edge.centerTransmittanceExpectationStandardError, 0.00417);
+  assert.ok(edge.centerTransmittanceExpectation > edge.centerTransmittance);
+  assert.ok(edge.centerTransmittanceExpectation - edge.centerTransmittance > 0.02, '绝对差 > 0.02');
+  assert.ok(edge.centerTransmittanceExpectation > edge.centerTransmittanceRange[0]);
+  assert.ok(edge.centerTransmittanceExpectation < edge.centerTransmittanceRange[1]);
+  assert.ok(edge.centerTransmittanceExpectationStandardError > 0);
+});
+
+test('期望的边界：E[T] 不保证处处 ≥ 旧值，也不是置信区间或游戏真实值', () => {
+  const yaw = yawTo(FRONT_EYE, SMOKE_CENTER);
+  // 烟边缘 +21.5°：d(n) 的 smoothstep 阈值/乘性项不是线性，均值点上 d 比 E[d] 大，整体反而略低。
+  const fringe = look(FRONT_EYE, yaw + 21.5, STABLE_TICK).smokes[0];
+  assert.equal(fringe.centerTransmittance, 0.9427);
+  assert.equal(fringe.centerTransmittanceExpectation, 0.9386);
+  assert.ok(fringe.centerTransmittanceExpectation < fringe.centerTransmittance, '这是实测的反例，不能把 Jensen 当普适不等式');
+  // 现有 dissipating 夹具也是反例（0.0092 → 0.0089）。
+  const late = scenarios.dissipating().smokes[0];
+  assert.equal(late.centerTransmittance, 0.0092);
+  assert.equal(late.centerTransmittanceExpectation, 0.0089);
+  assert.ok(late.centerTransmittanceExpectation < late.centerTransmittance);
+
+  const { meta } = scenarios.front();
+  assert.match(meta.noise.expectation.definition, /不是置信区间/);
+  assert.match(meta.noise.expectation.note, /不是.*游戏真实值/);
+  assert.match(meta.noise.expectation.note, /centerTransmittance 仍是旧的平均值代入口径/);
+  assert.equal(meta.noise.expectation.samples, NOISE_EXPECTATION_SAMPLES);
+  assert.equal(meta.noise.expectation.seed, NOISE_EXPECTATION_SEED);
+  assert.match(meta.noise.expectation.estimator, /固定种子/);
+});
+
+test('期望的退化与合并：无烟=1、未爆开=null，多颗烟按同一组噪声场样本相乘', () => {
+  const yaw = yawTo(FRONT_EYE, SMOKE_CENTER);
+  const args = { world, eye: FRONT_EYE, yaw: yaw + 18, pitch: 0, alive: true, tick: STABLE_TICK, tickRate: 64 };
+  const empty = sampleView({ ...args, smokes: [] }).combined.center;
+  assert.equal(empty.transmittanceExpectation, 1);
+  assert.equal(empty.transmittanceExpectationStandardError, 0);
+  const future = look(FRONT_EYE, yaw, START - 1).smokes[0];
+  assert.equal(future.centerTransmittanceExpectation, null);
+  assert.equal(future.centerTransmittanceExpectationStandardError, null);
+
+  const one = sampleView({ ...args, smokes: [smoke] });
+  const two = sampleView({ ...args, smokes: [smoke, smoke] });
+  const e = one.smokes[0].centerTransmittanceExpectation;
+  assert.equal(two.combined.center.transmittanceExpectation, 0.0528);
+  assert.ok(two.combined.center.transmittanceExpectation > e * e, 'E[T²] > (E[T])²：同一组噪声样本上相乘，不是把两个 E[T] 相乘');
+  assert.ok(two.combined.center.transmittanceExpectation < e);
+});
+
+test('measureNoise 与 NOISE_* 常数一致（共享同一套噪声函数）', () => {
+  const stats = measureNoise();
+  assert.equal(Number(stats.mean.toFixed(4)), NOISE_MEAN);
+  assert.equal(Number(stats.p10.toFixed(4)), NOISE_P10);
+  assert.equal(Number(stats.p90.toFixed(4)), NOISE_P90);
+});
+
 // ---- 受闪：交接文档第五节的四个边界 -------------------------------------------------------------
 
 test('受闪 R9·83545：本人无记录，队友另算', () => {
@@ -482,13 +559,31 @@ test('pov-cli：一次进程批量处理，缺图 / 阵亡 / 缺受闪数据各�
 // ---- 产物：离线报告用的“合成测试”对照 -----------------------------------------------------------
 
 test('导出 tests/out/smoke-contrast.json（眼前烟 vs 墙后烟，另附视野外与临近消散）', () => {
-  const describe = (label, eye, yaw, tick, result) => ({
-    label, tick,
-    feet: { x: eye.x, y: eye.y, z: eye.z }, duck: eye.duck, eye: result.meta.eye,
-    yawDeg: Number(yaw.toFixed(2)), pitchDeg: 0,
-    distanceToSmokeCenter: Number(Math.hypot(eye.x - SMOKE_CENTER.x, eye.y - SMOKE_CENTER.y).toFixed(1)),
-    smoke: result.smokes[0], combined: result.combined,
-  });
+  // 这个已提交产物是旧口径快照：写出前删掉新增的期望字段并恢复旧说明，保持文件字节不变。
+  // 新字段由上面的测试覆盖；否则每跑一次测试都会制造一个与本轮无关的产物 diff。
+  const legacyView = result => {
+    const copy = structuredClone(result);
+    for (const layer of copy.smokes) {
+      delete layer.centerTransmittanceExpectation;
+      delete layer.centerTransmittanceExpectationStandardError;
+    }
+    delete copy.combined.center.transmittanceExpectation;
+    delete copy.combined.center.transmittanceExpectationStandardError;
+    delete copy.meta.noise.expectation;
+    copy.meta.noise.treatment = '常数平均值';
+    copy.meta.estimateNote = '估算：噪声项取平均值，未计 HE 炸洞与子弹通道，场景遮挡用碰撞网格而非渲染网格；不是逐像素还原';
+    return copy;
+  };
+  const describe = (label, eye, yaw, tick, result) => {
+    const view = legacyView(result);
+    return {
+      label, tick,
+      feet: { x: eye.x, y: eye.y, z: eye.z }, duck: eye.duck, eye: view.meta.eye,
+      yawDeg: Number(yaw.toFixed(2)), pitchDeg: 0,
+      distanceToSmokeCenter: Number(Math.hypot(eye.x - SMOKE_CENTER.x, eye.y - SMOKE_CENTER.y).toFixed(1)),
+      smoke: view.smokes[0], combined: view.combined,
+    };
+  };
   const frontYaw = yawTo(FRONT_EYE, SMOKE_CENTER), wallYaw = yawTo(WALL_EYE, SMOKE_CENTER);
   const front = scenarios.front();
   const output = {
@@ -505,7 +600,7 @@ test('导出 tests/out/smoke-contrast.json（眼前烟 vs 墙后烟，另附视�
       outOfView: describe('视野外', FRONT_EYE, frontYaw + 180, STABLE_TICK, scenarios.outOfView()),
       dissipating: describe('临近消散', FRONT_EYE, frontYaw, END - 8, scenarios.dissipating()),
     },
-    meta: front.meta,
+    meta: legacyView(front).meta,
   };
   mkdirSync(path.join(HERE, 'out'), { recursive: true });
   const file = path.join(HERE, 'out', 'smoke-contrast.json');
@@ -513,4 +608,5 @@ test('导出 tests/out/smoke-contrast.json（眼前烟 vs 墙后烟，另附视�
   const saved = JSON.parse(readFileSync(file, 'utf8'));
   assert.equal(saved.cases.front.smoke.beforeSurface, true);
   assert.equal(saved.cases.behindWall.smoke.beforeSurface, false);
+  assert.equal(saved.cases.front.smoke.centerTransmittanceExpectation, undefined, '已跟踪产物只保留旧口径');
 });
