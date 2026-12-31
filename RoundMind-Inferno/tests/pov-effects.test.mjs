@@ -14,7 +14,9 @@ import path from 'node:path';
 import { Vector3 } from '../vendor/three.module.min.js';
 import {
   sampleView, blindAt, recentlyEnded, worldForMap, smokeVolume, poseFromFrameRow,
-  DEFAULT_VERTICAL_FOV, SMOKE_FALLBACK_SECONDS,
+  solidAngleOfTangentRect,
+  measureNoise, NOISE_MEAN, NOISE_P10, NOISE_P90, NOISE_EXPECTATION_SAMPLES, NOISE_EXPECTATION_SEED,
+  DEFAULT_VERTICAL_FOV, DEFAULT_ASPECT, DEFAULT_GRID, SMOKE_FALLBACK_SECONDS,
 } from '../pov-effects.mjs';
 import { cases, TICK_RATE } from './fixtures/blind-handoff.mjs';
 
@@ -147,6 +149,195 @@ test('meta 记录了角度单位、视场、宽高比、采样数与阈值', () 
   // 蹲下时眼高降 18。
   const ducked = look({ ...FRONT_EYE, duck: 1 }, yawTo(FRONT_EYE, SMOKE_CENTER), STABLE_TICK);
   assert.equal(ducked.meta.eye[2], 186.08);
+});
+
+// ---- 视野采样的针孔立体角权重 -------------------------------------------------------------------
+
+test('立体角权重：15×9 格权之和等于整个视锥立体角，角格只有中心格的 1/5.13', () => {
+  const tanV = Math.tan(DEFAULT_VERTICAL_FOV * Math.PI / 360), tanH = tanV * DEFAULT_ASPECT;
+  const { cols, rows } = DEFAULT_GRID;
+  let sum = 0, min = Infinity, max = 0, center = 0;
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < cols; col++) {
+      const u0 = (2 * col / cols - 1) * tanH, u1 = (2 * (col + 1) / cols - 1) * tanH;
+      const v1 = (1 - 2 * row / rows) * tanV, v0 = (1 - 2 * (row + 1) / rows) * tanV;
+      const weight = solidAngleOfTangentRect(u0, u1, v0, v1);
+      assert.ok(weight > 0, '每格都应张成正的立体角');
+      sum += weight;
+      min = Math.min(min, weight);
+      max = Math.max(max, weight);
+      if (row === (rows - 1) / 2 && col === (cols - 1) / 2) center = weight;
+    }
+  }
+  const fovSolidAngle = 4 * Math.atan(tanH * tanV / Math.sqrt(1 + tanH * tanH + tanV * tanV));
+  assert.ok(Math.abs(sum - fovSolidAngle) < 1e-12, '逐格立体角之和应等于整个视锥立体角');
+  assert.ok(Math.abs(fovSolidAngle - 2.002619) < 1e-6, '默认 73.74°×16:9 视锥约 2.002619 球面度');
+  assert.ok(Math.abs(center / min - 5.130878) < 1e-5, '屏幕格等权会高估角格：它的立体角只有中心格的 1/5.13');
+  assert.ok(Math.abs(max - center) < 1e-15, '中心格是默认网格里立体角最大的一格');
+
+  // 用 64×64 中点数值积分独立核对左上角格的闭式：∫∫ (1+u²+v²)^(−3/2) du dv，误差应小于 1e-7。
+  {
+    const u0 = -tanH, u1 = -tanH + 2 * tanH / cols;
+    const v0 = tanV - 2 * tanV / rows, v1 = tanV;
+    const du = (u1 - u0) / 64, dv = (v1 - v0) / 64;
+    let numeric = 0;
+    for (let i = 0; i < 64; i++) {
+      for (let j = 0; j < 64; j++) {
+        const u = u0 + (i + .5) * du, v = v0 + (j + .5) * dv;
+        numeric += (1 + u * u + v * v) ** -1.5 * du * dv;
+      }
+    }
+    assert.ok(Math.abs(numeric - solidAngleOfTangentRect(u0, u1, v0, v1)) < 1e-7);
+    assert.ok(Math.abs(solidAngleOfTangentRect(u0, u1, v0, v1) - min) < 1e-15, '左上角格是最小权重的格子');
+  }
+
+  const { meta } = scenarios.front();
+  assert.match(meta.sampling.model, /针孔/);
+  assert.match(meta.sampling.solidAngleElement, /1 \+ u² \+ v²/);
+  assert.match(meta.sampling.cellWeight, /F\(u1,v1\)/);
+  assert.match(meta.sampling.notCorrected, /不是真实视觉/);
+  assert.match(meta.sampling.corrects, /屏幕面积等权/);
+  assert.equal(meta.sampling.totalFovSolidAngleSteradians, 2.002619);
+  assert.equal(meta.sampling.peripherySolidAngleSteradians, 1.973207);
+  assert.equal(meta.sampling.centerCellSolidAngleSteradians, 0.029412);
+  assert.equal(meta.sampling.maxOverMinCellWeight, 5.131);
+  assert.ok(Math.abs(meta.sampling.peripherySolidAngleSteradians + meta.sampling.centerCellSolidAngleSteradians - fovSolidAngle) < 1e-6);
+});
+
+test('立体角加权：合成烟景给出可复核数字，旧口径保持不变', () => {
+  const front = scenarios.front();
+  const f = front.smokes[0];
+  // 旧口径 = 周边计数占比，逐字不变：56/134 与 50/134。
+  assert.equal(f.affectedFraction, 0.4179);
+  assert.equal(f.blockedFraction, 0.3731);
+  // 新口径只把格心判定后的指标换成按针孔立体角加权。烟影响格子的平均
+  // 单格立体角更大，所以加权后占比上升。
+  assert.equal(f.solidAngleAffectedFraction, 0.5073);
+  assert.equal(f.solidAngleBlockedFraction, 0.4534);
+  assert.notEqual(f.solidAngleAffectedFraction, f.affectedFraction);
+  assert.deepEqual(
+    [front.combined.periphery.solidAngleAffectedFraction, front.combined.periphery.solidAngleBlockedFraction],
+    [0.5073, 0.4534],
+  );
+  assert.equal(front.combined.periphery.samples, 134);
+  assert.equal(front.combined.periphery.solidAngleSteradians, 1.973207);
+  assert.match(f.fractionNote, /solidAngleAffectedFraction/);
+
+  const late = scenarios.dissipating();
+  const d = late.smokes[0];
+  assert.equal(d.affectedFraction, 0.2985);
+  assert.equal(d.solidAngleAffectedFraction, 0.3749);
+  assert.equal(d.blockedFraction, 0.1493);
+  assert.equal(d.solidAngleBlockedFraction, 0.2348);
+  assert.ok(d.solidAngleBlockedFraction < f.solidAngleBlockedFraction);
+  // level / summary 仍按旧的计数口径分档，不悄悄改旧字段的含义。
+  assert.equal(late.combined.periphery.level, 'small');
+  assert.ok(d.solidAngleAffectedFraction >= 0.34, '若按新口径分档会是 partial；现在仍是旧的 small');
+});
+
+test('立体角加权的边界：全清晰 0、全遮挡 1，中心格不进入周边分母', () => {
+  const yaw = yawTo(FRONT_EYE, SMOKE_CENTER);
+  for (const result of [scenarios.behindWall(), scenarios.outOfView(), look(FRONT_EYE, yaw, STABLE_TICK, { smokes: [] })]) {
+    assert.deepEqual(
+      [result.combined.periphery.solidAngleAffectedFraction, result.combined.periphery.solidAngleBlockedFraction],
+      [0, 0],
+    );
+  }
+
+  // 把烟放在观察者脚下，眼在烟体里：周边 134 条全部 T<0.1。全遮挡时两种口径都必须是 1。
+  const engulfing = {
+    id: 'synthetic-engulfing', center: { x: FRONT_EYE.x, y: FRONT_EYE.y, z: FRONT_EYE.z },
+    startTick: START, endTick: END, endMeasured: true,
+  };
+  const engulfed = look(FRONT_EYE, 45, STABLE_TICK, { smokes: [engulfing] });
+  for (const key of ['affectedFraction', 'blockedFraction', 'solidAngleAffectedFraction', 'solidAngleBlockedFraction']) {
+    assert.equal(engulfed.smokes[0][key], 1, `全遮挡时 ${key} 应为 1`);
+  }
+  assert.equal(engulfed.combined.center.level, 'blocked');
+
+  // 默认 15×9 的加权分母 = 全视锥立体角 − 中心格（中心格由第 0 条中心视线单独代表）。
+  const { sampling } = scenarios.front().meta;
+  assert.ok(Math.abs(sampling.peripherySolidAngleSteradians + sampling.centerCellSolidAngleSteradians - sampling.totalFovSolidAngleSteradians) < 1e-6);
+
+  // 未爆开 / 不存在的烟：新增字段同样是 null，不冒充 0。
+  const future = look(FRONT_EYE, yaw, STABLE_TICK, { smokes: [{ ...smoke, startTick: STABLE_TICK + 1 }] });
+  assert.deepEqual([future.smokes[0].solidAngleAffectedFraction, future.smokes[0].solidAngleBlockedFraction], [null, null]);
+});
+
+// ---- 噪声平均下的期望透射率 E[T] ---------------------------------------------------------------
+
+test('噪声平均下的期望：front 与烟边缘 E[T] > T(均值噪声)，旧字段含义不变', () => {
+  const front = scenarios.front();
+  const f = front.smokes[0];
+  // 旧口径原样保留（含 T<0.01 早停）：centerTransmittance 仍是 n=NOISE_MEAN 的确定性输出。
+  assert.equal(f.centerTransmittance, 0.0036);
+  assert.deepEqual(f.centerTransmittanceRange, [0.0041, 0.0049]);
+  // 新字段是固定种子噪声场平均下的 E[T]；单颗烟时逐层与 combined.center 一致。
+  assert.equal(f.centerTransmittanceExpectation, 0.0062);
+  assert.equal(f.centerTransmittanceExpectationStandardError, 0.00008);
+  assert.equal(front.combined.center.transmittance, 0.0036);
+  assert.equal(front.combined.center.transmittanceExpectation, 0.0062);
+  assert.equal(front.combined.center.transmittanceExpectationStandardError, 0.00008);
+  assert.ok(f.centerTransmittanceExpectation > f.centerTransmittance);
+  assert.ok((f.centerTransmittanceExpectation - f.centerTransmittance) / f.centerTransmittance > 0.5, '饱和烟上相对差 >50%');
+
+  // 烟边缘（相机中心相对烟心偏开 18°）：T(均值噪声)=0.1804，中等遮挡，差更直观。
+  const edge = look(FRONT_EYE, yawTo(FRONT_EYE, SMOKE_CENTER) + 18, STABLE_TICK).smokes[0];
+  assert.equal(edge.centerTransmittance, 0.1804);
+  assert.equal(edge.centerTransmittanceExpectation, 0.2097);
+  assert.equal(edge.centerTransmittanceExpectationStandardError, 0.00417);
+  assert.ok(edge.centerTransmittanceExpectation > edge.centerTransmittance);
+  assert.ok(edge.centerTransmittanceExpectation - edge.centerTransmittance > 0.02, '绝对差 > 0.02');
+  assert.ok(edge.centerTransmittanceExpectation > edge.centerTransmittanceRange[0]);
+  assert.ok(edge.centerTransmittanceExpectation < edge.centerTransmittanceRange[1]);
+  assert.ok(edge.centerTransmittanceExpectationStandardError > 0);
+});
+
+test('期望的边界：E[T] 不保证处处 ≥ 旧值，也不是置信区间或游戏真实值', () => {
+  const yaw = yawTo(FRONT_EYE, SMOKE_CENTER);
+  // 烟边缘 +21.5°：d(n) 的 smoothstep 阈值/乘性项不是线性，均值点上 d 比 E[d] 大，整体反而略低。
+  const fringe = look(FRONT_EYE, yaw + 21.5, STABLE_TICK).smokes[0];
+  assert.equal(fringe.centerTransmittance, 0.9427);
+  assert.equal(fringe.centerTransmittanceExpectation, 0.9386);
+  assert.ok(fringe.centerTransmittanceExpectation < fringe.centerTransmittance, '这是实测的反例，不能把 Jensen 当普适不等式');
+  // 现有 dissipating 夹具也是反例（0.0092 → 0.0089）。
+  const late = scenarios.dissipating().smokes[0];
+  assert.equal(late.centerTransmittance, 0.0092);
+  assert.equal(late.centerTransmittanceExpectation, 0.0089);
+  assert.ok(late.centerTransmittanceExpectation < late.centerTransmittance);
+
+  const { meta } = scenarios.front();
+  assert.match(meta.noise.expectation.definition, /不是置信区间/);
+  assert.match(meta.noise.expectation.note, /不是.*游戏真实值/);
+  assert.match(meta.noise.expectation.note, /centerTransmittance 仍是旧的平均值代入口径/);
+  assert.equal(meta.noise.expectation.samples, NOISE_EXPECTATION_SAMPLES);
+  assert.equal(meta.noise.expectation.seed, NOISE_EXPECTATION_SEED);
+  assert.match(meta.noise.expectation.estimator, /固定种子/);
+});
+
+test('期望的退化与合并：无烟=1、未爆开=null，多颗烟按同一组噪声场样本相乘', () => {
+  const yaw = yawTo(FRONT_EYE, SMOKE_CENTER);
+  const args = { world, eye: FRONT_EYE, yaw: yaw + 18, pitch: 0, alive: true, tick: STABLE_TICK, tickRate: 64 };
+  const empty = sampleView({ ...args, smokes: [] }).combined.center;
+  assert.equal(empty.transmittanceExpectation, 1);
+  assert.equal(empty.transmittanceExpectationStandardError, 0);
+  const future = look(FRONT_EYE, yaw, START - 1).smokes[0];
+  assert.equal(future.centerTransmittanceExpectation, null);
+  assert.equal(future.centerTransmittanceExpectationStandardError, null);
+
+  const one = sampleView({ ...args, smokes: [smoke] });
+  const two = sampleView({ ...args, smokes: [smoke, smoke] });
+  const e = one.smokes[0].centerTransmittanceExpectation;
+  assert.equal(two.combined.center.transmittanceExpectation, 0.0528);
+  assert.ok(two.combined.center.transmittanceExpectation > e * e, 'E[T²] > (E[T])²：同一组噪声样本上相乘，不是把两个 E[T] 相乘');
+  assert.ok(two.combined.center.transmittanceExpectation < e);
+});
+
+test('measureNoise 与 NOISE_* 常数一致（共享同一套噪声函数）', () => {
+  const stats = measureNoise();
+  assert.equal(Number(stats.mean.toFixed(4)), NOISE_MEAN);
+  assert.equal(Number(stats.p10.toFixed(4)), NOISE_P10);
+  assert.equal(Number(stats.p90.toFixed(4)), NOISE_P90);
 });
 
 // ---- 受闪：交接文档第五节的四个边界 -------------------------------------------------------------
@@ -368,20 +559,25 @@ test('pov-cli：一次进程批量处理，缺图 / 阵亡 / 缺受闪数据各�
 // ---- 产物：离线报告用的“合成测试”对照 -----------------------------------------------------------
 
 test('导出 tests/out/smoke-contrast.json（眼前烟 vs 墙后烟，另附视野外与临近消散）', () => {
-  const describe = (label, eye, yaw, tick, result) => ({
-    label, tick,
-    feet: { x: eye.x, y: eye.y, z: eye.z }, duck: eye.duck, eye: result.meta.eye,
-    yawDeg: Number(yaw.toFixed(2)), pitchDeg: 0,
-    distanceToSmokeCenter: Number(Math.hypot(eye.x - SMOKE_CENTER.x, eye.y - SMOKE_CENTER.y).toFixed(1)),
-    smoke: result.smokes[0], combined: result.combined,
-  });
+  // 已提交产物含两套口径：旧计数 fraction + 立体角加权 fraction；旧 T(均值噪声) + 噪声平均期望。
+  const describe = (label, eye, yaw, tick, result) => {
+    const view = result;
+    return {
+      label, tick,
+      feet: { x: eye.x, y: eye.y, z: eye.z }, duck: eye.duck, eye: view.meta.eye,
+      yawDeg: Number(yaw.toFixed(2)), pitchDeg: 0,
+      distanceToSmokeCenter: Number(Math.hypot(eye.x - SMOKE_CENTER.x, eye.y - SMOKE_CENTER.y).toFixed(1)),
+      smoke: view.smokes[0], combined: view.combined,
+    };
+  };
   const frontYaw = yawTo(FRONT_EYE, SMOKE_CENTER), wallYaw = yawTo(WALL_EYE, SMOKE_CENTER);
   const front = scenarios.front();
   const output = {
     kind: '合成测试',
     note: '地图碰撞网格是真实的 de_inferno.mesh；烟的落点、时间与观察者朝向是人为摆放的，不对应任何真实比赛中的烟。' +
       '两个观察位取自 demo-sample.json.gz（FURIA vs Falcons）里选手真实站过的坐标，只为保证位置可站人。' +
-      '透射率为估算（噪声取平均、未计 HE 洞与子弹通道），占比是采样方向占比，不是看见对手的概率。',
+      '透射率为估算（centerTransmittance 旧口径噪声取均值；centerTransmittanceExpectation 为固定种子噪声场平均期望；均未计 HE 洞与子弹通道）；affectedFraction / blockedFraction 是采样方向计数占比，' +
+      'solidAngle* 是同一判定按针孔立体角加权的占比；都不是看见对手的概率。',
     map: 'de_inferno', tickRate: 64,
     smoke: { center: SMOKE_CENTER, startTick: START, endTick: END, endMeasured: true, filledVoxels: smokeVolume(world, SMOKE_CENTER).count },
     cases: {
@@ -398,4 +594,5 @@ test('导出 tests/out/smoke-contrast.json（眼前烟 vs 墙后烟，另附视�
   const saved = JSON.parse(readFileSync(file, 'utf8'));
   assert.equal(saved.cases.front.smoke.beforeSurface, true);
   assert.equal(saved.cases.behindWall.smoke.beforeSurface, false);
+  assert.equal(saved.cases.front.smoke.centerTransmittanceExpectation, 0.0062);
 });
