@@ -693,13 +693,13 @@ $('brand').onclick=openCover;
    }
    const key=bag.shift();lastPick=key;
    $('cases').value=key;$('cases').onchange();
-   if(['first','trade'].includes(key))$('clip').click();
+   if(['first','trade'].includes(key)){mode='follow';viewer.setCamera('follow');mark('#cams button','mode','follow');$('clip').click();}
    return;
   }
   const pool=summary?.rounds?.flatMap(r=>r.events.filter(e=>e.kind==='kill').map(e=>({r:r.n,e})))??[];
   if(!pool.length)return;
   const pick=pool[Math.floor(Math.random()*pool.length)];
-  target(pick.r,pick.e.tick,pick.e.id,'round','orbit');
+  target(pick.r,pick.e.tick,pick.e.id,'round','follow');
   $('clip').click();
  };
 }
