@@ -8,6 +8,8 @@ __pycache__/
 
 # Large local material: recordings, archives, extracted CS2 assets, toolchain copies.
 *.dem
+RoundMind-Inferno/assets/studio.json.gz
+RoundMind-Inferno/assets/pro.json.gz
 *.rar
 把那些模型放到这个文件夹里/
 .tools/go-golden/
@@ -15,6 +17,7 @@ __pycache__/
 # Virtualenvs, dependencies and build output (also excluded from the file inventory).
 .venv/
 .venv-desktop/
+.studio-env/
 .deps/
 node_modules/
 build/

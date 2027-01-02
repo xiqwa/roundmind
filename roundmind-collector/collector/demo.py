@@ -253,6 +253,7 @@ def parse_demo(path):
                           'walking': walking if isinstance(walking, bool) else None})
     return {'schema_version': SCHEMA_VERSION, 'parser_version': parser_version(),
             'source': 'demo', 'map': header.get('map_name'),
+            'flash_channel_available': 'player_blind' in tables,
             'header': header, 'players': list(players.values()), 'rounds': rounds,
             'utility': utility, 'trajectories': trajectories, 'c4': c4, 'purchases': purchases,
             'economy': economy, 'footsteps': footsteps, **events}

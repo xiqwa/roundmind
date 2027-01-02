@@ -20,6 +20,7 @@ from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware.trustedhost import TrustedHostMiddleware
+from studio_http import mount_studio
 
 from . import viewer_bridge
 from . import maps_pool
@@ -46,6 +47,7 @@ MAX_BYTES = 1024**3
 UTILITY_FILTER = '^(' + '|'.join(UTILITY_TYPES) + ')$'
 app = FastAPI(title='RoundMind Demo Analysis', docs_url=None, redoc_url=None)
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=['127.0.0.1', 'localhost', '[::1]'])
+mount_studio(app)
 
 
 def media_type(request):

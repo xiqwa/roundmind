@@ -1,4 +1,6 @@
-# RoundMind-Inferno · 仅保留 POV 引擎
+# RoundMind-Inferno · Studio 与 POV 引擎
+
+本机工作分支的新版入口为 `studio.html`，通过 [本地程序](../docs/STUDIO.md) 启动。以下记录是旧版的移除历史。
 
 2026-12-27：按「除 6 号对比与训练页外所有前端页删除」的决定，3D 查看器（`Inferno.html`、`index.html`、`style.css`、场景/角色/武器/地图包、启动脚本与构建工具）已移除。
 

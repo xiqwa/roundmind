@@ -67,7 +67,7 @@ def read_frames(path, wanted):
     return frames
 
 
-def _round_payloads(path, match):
+def _round_payloads(path, match, *, include_shots=False):
     rounds = {rnd['number']: rnd for rnd in match['rounds']}
     names = {p['id']: p['name'] for p in match['players']}
     moments = defaultdict(list)
@@ -84,6 +84,9 @@ def _round_payloads(path, match):
         ticks[event['tick']] = event['round']
     for event in match.get('footsteps', []):
         ticks[event['tick']] = event['round']
+    if include_shots:
+        for event in match.get('shots', []):
+            ticks[event['tick']] = event['round']
 
     frame = DemoParser(str(path)).parse_ticks(TICK_FIELDS, ticks=sorted(ticks))
     if frame.empty:

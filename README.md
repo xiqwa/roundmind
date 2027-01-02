@@ -1,8 +1,14 @@
 # RoundMind
 
-RoundMind 读 CS2 的 `.dem` 录像，把关键时刻暂停下来：只给你那名选手当时有理由知道的信息（自己的位置、己方雷达和公开播报），你先做决定，再看录像接下来怎么走。
+**RoundMind Studio · 回到枪响之前**　[启动与构建](docs/STUDIO.md) · [信息与枪法如何衔接意识](docs/STUDIO-GAMESENSE.md) · [本机观测接口](docs/STUDIO-API.md)
 
-**现在只有一个前端页面：离线单文件「对比与训练」**（`roundmind-collector/awareness_template.html`，由 `awareness.py` 生成）。原「比赛工作台」「战术识别」「意识回放」「训练提示」「3D Demo 查看器」页面及相关前端资源已于 2026-12-27 按决定删除；分析函数与 API 模块仍保留在 `roundmind-collector`，没有独立网页入口。
+![Studio 首页概念画面](RoundMind-Inferno/assets/studio-opener.jpg)
+
+从 Mirage 首页的四个真实片段开始，比较同一颗闪的三份受闪记录、逐枪回看 13 次开火、检视动作骨架，或隐藏对手后重建选手当时的线索。首页背景为原创概念画面，交互沙盘由 Demo 数据驱动。Windows 目录版完整解压后启动 `RoundMind.exe`。
+
+打开 CS2 的 `.dem` 录像后，程序自动汇总全场。点回合、选手或事件即可定位到三维沙盘。信息页核对选手当时可用的记录及几何估算，枪法页查看实际交火和站位条件。可导出独立 HTML 分析报告和单一时刻的 JSON 证据。下文保留原项目入口说明。
+
+**原版说明**　离线单文件「对比与训练」由 `awareness.py` 和 `roundmind-collector/awareness_template.html` 生成。旧查看器在 2026-12-27 移除，本机分支使用独立的 Studio 页面。
 
 ## 生成报告
 

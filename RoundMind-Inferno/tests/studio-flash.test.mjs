@@ -1,0 +1,51 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {flashDuration,flashDetail,flashUtilityHTML,flashObservationHTML} from '../studio-flash.mjs';
+import {queryFlashEffect} from '../studio-observation.mjs';
+const snap=()=>({tick:100,pose:[0,0,0,0,0,0],prior_tick:84,prior:[0,0,0,90,0,0],burst:[100,0,64],max_alpha:255,event_id:3});
+const create=()=>({flashCoverage:true,flashes:[['a',100,109,.13]],flashSamples:{a:[snap()]}});
+const clear={raycast:()=>Infinity};
+test('raw event seconds, tick-rounded legacy rows and missing intervals differ',()=>{
+ const z=create();
+ assert.equal(flashDuration(z.flashes[0]),.13);
+ assert.equal(flashDuration(['a',100,109]),9/64);
+ assert.equal(flashDuration(['a',100,109,null]),null);
+ assert.equal(flashDuration(['a',100,100,0]),0);
+ assert.equal(queryFlashEffect(z.flashes,'a',108).remaining_s,.13-8/64);
+ assert.equal(queryFlashEffect(z.flashes,'a',109).status,'no_record');
+ assert.equal(flashDetail(z,'a',109),null);
+});
+test('geometric onset, turn, blocked ray, no whiteout inference for short or long durations',()=>{
+ const z=create(),d=flashDetail(z,'a',100,clear);
+ assert.equal(d.turn_deg,90);assert.equal(d.distance_u,100);assert.equal(d.angle_deg,0);
+ assert.equal(d.blocked,false);assert.equal(d.max_alpha,255);assert.equal(d.screen_opacity,null);
+ z.flashes[0][3]=4.98;
+ z.flashSamples.a[0].pose[3]=180;
+ const back=flashDetail(z,'a',100,{raycast:()=>25});
+ assert.equal(back.angle_deg,180);assert.equal(back.blocked,true);assert.equal(back.screen_opacity,null);
+ z.flashSamples.a[0].pose=null;
+ assert.equal(flashDetail(z,'a',100,clear).blocked,null);
+});
+test('observer uses only the victim snapshot, no tactical labels or future rows',()=>{
+ const z=create();
+ z.flashes.push(Object.defineProperty([null,110],0,{get(){throw Error('future')}}));
+ z.flashSamples.a.push({tick:120,get pose(){throw Error('future pose')}});
+ for(const key of ['gunfire','impacts','utilityEvents'])Object.defineProperty(z,key,{get(){throw Error('post-match')}});
+ Object.defineProperty(z.flashSamples,'b',{get(){throw Error('other')}});
+ const b=queryFlashEffect(z.flashes,'a',100);
+ const ui=flashObservationHTML(z,{blind:b,observer_id:'a',requested_tick:100,tick_rate:64},clear);
+ assert.match(ui,/闪白和眩晕程度未知/);
+ assert.doesNotMatch(ui,/开火|受伤|全盲/);
+ z.flashes.push(['a',101,166,1]);
+ assert.equal(flashDetail(z,'a',102).overlap,true);
+ z.flashCoverage=false;
+ assert.equal(flashDetail(z,'a',102),null);
+});
+test('post-match shots are inside exact window only; subsequent damage is separated',()=>{
+ const z=create();
+ z.gunfire=[[101,'a'],[109,'a'],[102,'b']];
+ z.impacts=[{tick:110,gun:true,hp:32,victim_id:'a'}];
+ const html=flashUtilityHTML(z,{type:'flashbang',tick:100,flashes:[{tick:100,victim_id:'a',blind_seconds:.13,id:3}]},clear,64,{a:'<img>'});
+ assert.match(html,/开火 1 次/);assert.match(html,/记录结束后/);assert.doesNotMatch(html,/<img>/);
+ assert.match(html,/data-u-time="110"/);
+});

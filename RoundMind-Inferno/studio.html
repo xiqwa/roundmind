@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RoundMind · Demo 分析</title>
+<link rel="icon" href="studio-mark.svg">
+<link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="training.css">
+<link rel="stylesheet" href="studio-analysis.css"><link rel="stylesheet" href="studio-info.css"><link rel="stylesheet" href="studio-story.css">
+<link rel="stylesheet" href="studio-cut.css"><link rel="stylesheet" href="studio-sense.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head><body>
+<header class="mast">
+  <button class="logo" id="brand" aria-label="RoundMind 分析首页" title="打开分析首页"><img src="studio-mark.svg" alt=""><strong>RoundMind</strong></button>
+  <div class="sep"></div>
+  <select id="source" aria-label="录像来源"><option value="sample">Mirage　·　匿名样例</option><option value="pro">Inferno　·　FURIA × Falcons</option></select>
+  <select id="cases" aria-label="样例定位" hidden>
+   <option value="">样例定位</option>
+   <option value="dual">首杀 · 双方视角</option>
+   <option value="ball">道具 · 轨迹与爆点</option>
+   <option value="action">近景 · 人物动作</option>
+   <option value="rig">骨架 · 动作检视</option>
+   <option value="multiflash">同一颗闪 · 三人对照</option>
+   <option value="shortflash">短闪 · 转身与遮挡</option>
+   <option value="burst">逐枪 · 受闪前后</option>
+   <option value="sense">意识 · 当时与后续</option>
+   <option value="intel">信息 · 区域估计</option>
+   <option value="first">首枪 · 速度与伤害</option>
+   <option value="smoke">烟雾 · 准星视线</option>
+   <option value="flash">受闪 · 选手视角</option>
+   <option value="trade">补枪 · 阵亡与反杀</option>
+  </select>
+  <div class="spacer"></div>
+  <button id="premiere" title="播放品牌短片">▶　短片</button>
+  <button id="help" title="快捷键与数据说明" aria-label="操作说明">?</button>
+  <button id="export" title="导出本场独立 HTML 报告，可离线查看和打印" disabled><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M3 15v5h18v-5"/></svg>导出<span>报告</span></button>
+  <button class="primary" id="load"><span>＋</span> 导入 Demo</button>
+  <input type="file" id="file" accept=".dem" hidden>
+  <input type="file" id="glbFile" accept=".glb" hidden>
+  <input type="file" id="povFile" accept="video/mp4,video/webm,.mov" hidden>
+</header>
+<main>
+ <section id="left">
+  <div class="stage">
+   <div id="sandbox"></div><div id="mirror" hidden></div>
+   <div id="roundline" hidden></div><div id="pairKeys" hidden></div><div id="subtitle" hidden></div>
+   <div class="badge"><b id="map">MIRAGE</b><span id="rl"></span></div>
+   <div class="cameras" id="cams"><button data-mode="orbit">自由</button><button data-mode="top">俯视</button><button data-mode="follow">跟随</button><button data-mode="pov">第一视角</button><button id="dual" title="同刻核对交火双方的视角">双方视角</button></div>
+   <div id="tools"><button id="closeup">人物近景</button><button id="reset" title="重置镜头">归位</button><button id="full" title="展开沙盘">全景</button></div>
+   <div id="feed"></div>
+   <div id="poseTag" hidden></div>
+   <div id="localScreen" hidden><video id="povVideo" playsinline muted preload="metadata"></video><span id="povTitle"></span></div>
+   <div class="subject" id="subject"></div>
+   <div id="tip">拖动旋转　右键平移　滚轮缩放</div>
+   <div class="busy" id="busy" role="status">正在读取本机录像…</div>
+  </div>
+  <div id="deck">
+   <div id="fact"></div>
+   <div id="scrub"><div id="progress"></div><div id="events"></div><input id="time" aria-label="定位回合 tick" type="range"></div>
+   <div class="transport">
+    <select id="round" aria-label="回合"></select>
+    <button id="prev" title="前一 tick" aria-label="前一 tick">‹</button>
+    <button id="play" title="播放或暂停（空格）" aria-label="播放"></button>
+    <button id="next" title="后一 tick" aria-label="后一 tick">›</button>
+    <span id="clock"></span>
+    <select id="speed" aria-label="倍速"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
+    <div class="spacer"></div><button id="readout" title="跳到指定 tick"></button>
+    <button id="paths" aria-pressed="true">轨迹</button>
+    <button id="clip" class="primary" title="回放当前时刻前 3 秒和后 2 秒">回放片段</button>
+   </div>
+  </div>
+ </section>
+ <aside>
+  <nav id="tabs"><button data-tab="match">全场</button><button data-tab="round">回合</button><button data-tab="utility">道具</button><button data-tab="info">信息</button><button data-tab="aim">枪法</button><button data-tab="pose">动作</button><button data-tab="sense">意识</button></nav>
+  <div id="who"><label for="player">观察选手</label><select id="player" aria-label="观察选手"></select><button id="verify">查证据</button></div>
+  <div id="panel"></div><div id="training" hidden></div>
+ </aside>
+</main>
+<div id="toast" role="status" hidden></div>
+<dialog id="cinematic" aria-label="RoundMind 复盘首页">
+ <video id="film" src="assets/studio-opener.mp4" poster="assets/studio-opener.jpg" preload="none" loop muted playsinline></video>
+ <div class="rm-cover">
+  <div class="rm-top"><div><img src="studio-mark.svg" alt="">RoundMind</div><span>CS2　/　DEMO ANALYSIS</span><button id="exitCover" aria-label="关闭首页">×</button></div>
+  <section class="rm-bill">
+   <div class="rm-index"><i></i>ROUND REVIEW　 /　 01</div>
+   <h1>回到枪响<span>之前。</span></h1>
+   <p>先看当时能知道什么。<br>再看枪响后，整局是怎样改变的。</p>
+   <div class="rm-links"><button id="endFilm" class="primary">进入复盘　↗</button><button id="openFromCover">＋ 导入 Demo</button></div>
+  </section>
+  <div class="rm-browse">
+   <div class="rm-meta"><b>精选现场　/　MIRAGE</b><span>背景为概念镜头</span><button id="pauseCover" aria-label="暂停背景">Ⅱ</button></div>
+   <div class="rm-picks">
+    <button data-sample="multiflash"><small>01 　/　道具</small><strong>同一颗闪，三个人</strong><em>R 01　·　#4213</em></button>
+    <button data-sample="burst"><small>02 　/　枪法</small><strong>受闪前后的 13 枪</strong><em>R 04　·　#24004</em></button>
+    <button data-sample="rig"><small>03 　/　动作</small><strong>看清每一步走位</strong><em>R 01　·　#2918</em></button>
+    <button data-sample="sense"><small>04 　/　意识</small><strong>墙后有几个人？</strong><em>R 01　·　#3953</em></button>
+   </div>
+  </div>
+ </div>
+</dialog>
+<dialog id="inspector">
+  <button id="dismiss" aria-label="关闭证据">×</button><div class="over">ROUNDMIND　 /　 OBSERVATION</div>
+  <h2 id="inspectTitle">本人视野</h2>
+  <form id="queryForm"><input id="question" aria-label="检索当前证据" maxlength="120" autocomplete="off" placeholder="查视野、烟闪、声音、道具或掩体"><button class="primary">检索</button></form>
+  <div id="reply" role="status"></div><div id="references"></div>
+  <p id="verification"></p>
+</dialog>
+<dialog id="jump"><form id="jumpForm"><h2>按 tick 定位</h2>
+ <p id="bounds"></p><input id="exact" type="number" inputmode="numeric" step="1" min="0" required aria-label="输入 tick">
+ <div class="inline"><button type="button" class="wide line" id="back">取消</button><button type="submit" class="wide primary">定位</button></div></form></dialog>
+<dialog id="guide"><button id="close" aria-label="关闭">×</button>
+ <div class="over">ROUNDMIND　 /　 FIELD NOTES</div><h2>查看 Demo 分析</h2>
+ <p><b>动作</b>　使用自带骨架或导入你有权使用的带蒙皮 GLB。武器检视演示只用于检查姿态，不写进录像。可导入本地 POV 画面，手动对齐时间后与当前选手复盘。原片不上传，换录像后需重选。</p>
+ <p><b>意识</b>　先看当时的局面和信息，再单独核实后续三秒。两层不混用。道具页可对比同一颗闪下各人的夹角与动作，时长无法还原画面强度。</p>
+ <p><b>回放</b>　空格播放或暂停，左右方向键逐 tick，按住 Shift 每次跳一秒。点击选手、时间轴标记或证据行切换位置。数字 1–4 切镜头，G 定位 tick，F 展开沙盘，Esc 返回。</p>
+ <p><b>沙盘</b>　全局视角用于赛后复原。切到第一视角可看选手当时的视野。拖动旋转，滚轮缩放，右键拖动平移。轨迹线连接最近 3 秒的位置快照。</p>
+ <p><b>回合速览</b>　点击关键时刻查看人数如何改变。连看只播放选出的片段。带箭头的连线表示击杀关系，不能据此判定弹道和穿墙。点双方视角跳到相近交火前最后一帧，或在道具页查看同刻受影响的对手。点任一侧「只看此人信息」即回到受限观测。</p>
+ <p><b>道具</b>　按类型选一颗道具。出手、轨迹、爆点分开绘制，受闪和伤害另查事件。道具落点不计为敌人。人物步态、压低重心、投掷与开枪由历史位姿和事件驱动，动作仅为示意，无法用于判定真实骨骼或命中箱。</p>
+ <p><b>分析</b>　载入后自动统计全场。点击回合、选手或事件可直接查看对应记录。「回放片段」从当前时刻前 3 秒播放至后 2 秒，遇到回合边界自动截断。导出报告可在浏览器离线查阅和打印。</p>
+ <p><b>查证据</b>　信息页固定本人视角，不显示敌方模型。点「查证据」可核对原始采样，并按内容检索。进入赛后对照才能检查粗区域人数和实录的偏差。道具虚线是录像轨迹，闪、雷、火、烟标记为生效位置。</p>
+ <p><b>证据</b>　时间轴以 64 tick/s 换算。三维地图来自碰撞网格。暂停采用前一条有效快照，播放时在相邻快照间插值。声源距离、视野和烟雾均属模型估计，不能证明当事人的感知或意图。</p>
+ <p><b>数据</b>　内置匿名 Mirage 样例和 Inferno 职业摘录，可导入这两图及 Dust II、Nuke 的 CS2 .dem。职业摘录仅含位姿、击杀和安装等记录。录像只在本机处理，素材供本地研究。</p>
+</dialog>
+<script type="module" src="studio.mjs"></script>
+</body></html>
