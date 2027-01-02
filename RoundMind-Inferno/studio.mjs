@@ -680,6 +680,29 @@ function movieState(){
  $('pauseCover').setAttribute('aria-label',opener.paused?'播放背景':'暂停背景');
 }
 $('brand').onclick=openCover;
+{
+ const curated=['dual','first','ball','multiflash','trade','action','scope5','focus5'];
+ let bag=[],lastPick='';
+ $('randomMoment').onclick=()=>{
+  if(busy||!data||!viewer)return;
+  if(activeSource==='sample'){
+   if(!bag.length){
+    bag=curated.slice();
+    for(let i=bag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[bag[i],bag[j]]=[bag[j],bag[i]];}
+    if(bag[0]===lastPick&&bag.length>1)[bag[0],bag[1]]=[bag[1],bag[0]];
+   }
+   const key=bag.shift();lastPick=key;
+   $('cases').value=key;$('cases').onchange();
+   if(['first','trade'].includes(key))$('clip').click();
+   return;
+  }
+  const pool=summary?.rounds?.flatMap(r=>r.events.filter(e=>e.kind==='kill').map(e=>({r:r.n,e})))??[];
+  if(!pool.length)return;
+  const pick=pool[Math.floor(Math.random()*pool.length)];
+  target(pick.r,pick.e.tick,pick.e.id,'round','orbit');
+  $('clip').click();
+ };
+}
 $('premiere').onclick=()=>real('intro');
 $('surprise').onclick=()=>real('intro');
 $('endFilm').onclick=$('exitCover').onclick=()=>cover.close();
