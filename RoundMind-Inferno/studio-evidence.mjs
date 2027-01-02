@@ -65,7 +65,7 @@ export function describe(kind,evidence,text=''){
     if(isEstimate&&signals){
       const zones=inferredAreas(r,e.sounds);
       if(zones.length){
-        lines.push('独立估计，按衰减后的人员声源强弱排列。方位相对本人此刻朝向。');
+        lines.push('独立估计，按声音发生时的本人位置、八向方位和五档强弱估区。按衰减后的声源强弱排列，方向随当前朝向更新。');
         for(const g of zones.slice(0,3)){
           lines.push(`${bearingName(g.bearing)} · ${g.name}，估计 ${interval(g)} 人。最近线索 ${sec(g.age)}前。`);
           ref(g.name,g.t);
@@ -78,7 +78,7 @@ export function describe(kind,evidence,text=''){
       const a=list[0],level=n(a.strength)?(a.faint?'微弱，':'')+a.strength+'%':'未知';
       lines.push(`过去 15 秒有 ${list.length} 条匹配记录。最近一条是 ${sec(a.age)}前、事发时${directionName(a.dir)}的${cueNames[a.kind]}。`);
       lines.push(`传播强度 ${level}，时效余 ${pct(a.fresh)}。${a.range_u?'参考半径 '+a.range_u+' u。':''}距离模型不能证明本人听见。`);
-      if(!direct(a))lines.push('这是道具位置，不能说明投掷者或其他人在那里。');
+      if(!direct(a))lines.push('这是道具声，不能说明投掷者或其他人在那里。');
       ref('最近声源',a.t);
     }
     if(asked==='throw')lines.push('拉环声用出手时刻代替，没有提前读取后续投掷。');

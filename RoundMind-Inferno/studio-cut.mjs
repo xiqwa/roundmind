@@ -35,7 +35,7 @@ export function poseUI({frame,me,rd,view,rigName,classic,recording}){
  const inspect=rd?.poseStates?.[id]?.some(a=>a[2]&1)?list.filter(q=>q[1]==='检视').length:null;
  const block=`<div class="cut">
  <div class="phase"><strong>姿态检视</strong><small>R ${r.n}　/　采样 ${pose?.sourceTick??'—'}</small></div>
- <div class="cut-mode">${button('bones','骨架',frame.bones)}${button('profile','侧面',view==='profile')}${button('front','正面',view==='front')}${button('back','背面',view==='back')}${button('flip',preview?'停止演示':'检视演示',preview)}</div>
+ <div class="cut-mode">${button('real','实机检视 ↗')}${button('bones','骨架',frame.bones)}${button('profile','侧面',view==='profile')}${button('front','正面',view==='front')}${button('back','背面',view==='back')}${button('flip',preview?'停止演示':'检视演示',preview)}</div>
  <div class="cut-read"><div>${pose?esc(pose.motion)+'　/　'+esc(pose.action):'此刻没有在场姿态'}</div>
  <small>${preview?'手动演示中 · 录像停在原帧':pose?esc((pose.weapon||'持物未知').replaceAll('_',' ').toUpperCase())+'　·　'+(active.join(' / ')||'位姿重建'):'请回到选手存活时刻'}</small>
  <div class="cut-stats">${stat('水平位移速度',fmt(pose?.speed,' u/s'))}${stat('转身速度',fmt(pose?.turn,'°/s'))}${stat('蹲姿量',fmt(pose?.duck==null?null:pose.duck*100,'%'))}${stat('水平朝向',fmt(pose?.yaw,'°',1))}${stat('俯仰角',fmt(pose?.pitch,'°',1))}${stat('垂直速度',fmt(pose?.vertical,' u/s'))}</div></div>

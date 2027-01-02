@@ -61,7 +61,7 @@ test('missing pose, smoke source, bad active coordinates, and absent geometry fa
 });
 test('only the player pose is read. Future smoke locations are ignored',()=>{
   const guarded=new Proxy(front,{get(o,k){
-    assert.ok(['x','y','z','yaw','pitch','duck','alive'].includes(k));return o[k];
+    assert.ok(['x','y','z','yaw','pitch','duck','alive','action','fov'].includes(k));return o[k];
   }});
   const future=[2000,3500,null];
   Object.defineProperty(future,2,{get(){throw Error('future location should not be read')}});

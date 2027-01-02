@@ -38,7 +38,7 @@ function evidenceHeader(ctx,record) {
 
 function opticalPanel(ctx,evidence) {
   const {record:{blind:b},estimates:{smoke:m}}=evidence;
-  let html=title('当时视野受什么影响','本人 · 采样证据');
+  let html=title('当时视野受什么影响',ctx.me?.action?.scoped?'开镜 · '+(ctx.me.fov>0&&ctx.me.fov<90?'FOV '+ctx.me.fov+'°':'倍率未知'):'本人 · 采样证据');
   html+=b.status==='recorded'?jump(b.source_tick,`<time>${ctx.stamp(b.source_tick)}</time>
     <span class="rt-hot">受闪 ${fmt(b.duration_s,2)} 秒</span><small>${b.remaining_s===0?'已到结束时刻':'余 '+fmt(b.remaining_s,2)+' 秒'}</small>`)
     :`<div class="rt-line"><b>${b.reason==='no_current_player_blind'?'此刻无本人受闪记录':'受闪时长未知'}</b><span>${b.reason==='no_current_player_blind'?'本人视角':b.reason==='missing_duration'?'事件缺少时长':'缺少受闪数据'}</span></div>`;
@@ -53,7 +53,7 @@ function opticalPanel(ctx,evidence) {
   const conclusion=m.center<.1?'中央视线被烟阻挡':m.center<.5?'中央视线受烟影响':
     m.affected>0?'部分周边视线受烟影响':'未采到明显烟雾遮挡';
   const back=num(m.coincident_cue_tick)?jump(m.coincident_cue_tick,
-    '<time>'+ctx.stamp(m.coincident_cue_tick)+'</time><span>回看起烟时同区道具声</span><small>同期线索</small>'):'';
+    '<time>'+ctx.stamp(m.coincident_cue_tick)+'</time><span>回看起烟同刻的道具声</span><small>未确认同源</small>'):'';
   return html+`<p class="m2-grade">${conclusion} · 估算</p>
     <section class="rt-grid m2-optics">${stat(pc(m.center),'中心透射率')}${stat(pc(m.affected),'周边受影响')}${stat(pc(m.blocked),'周边被阻挡')}</section>`+
     back+note('16∶9 视野取 15 × 9 条射线，遇墙截止。周边 134 格按立体角加权，透射率低于 50% 算受影响，低于 10% 算阻挡。未见结束的烟按 22 秒估计。');
@@ -98,16 +98,16 @@ function areaPanel(ctx,evidence,detail=false){
       ${bar(size,'相对信号 '+size)}
       ${detail?`<small>${g.sources.map(s=>cueNames[s]||s).join('、')} · ${age(g.age)} · 时效余 ${pct(g.fresh,1)} ↗</small>`:''}</button>`;
   }).join('');
-  const keys=sounds.signals,nonPlayer=keys?.filter(s=>!direct(s)).length??0;
+  const keys=sounds.signals,nonPlayer=keys?.length&&keys.every(s=>!direct(s));
   const preview=areas.length?
     `<div class="si-region-grid">${polar(intensity,'按本人当前朝向，声源区的相对强弱')}<div>${list}</div></div>`:
     muted(!keys?'缺少声音通道，人数未知。':nonPlayer?'仅有爆点或落地线索，无法估计人数。':'没有足够的人员声源，人数未知。');
   const detailBtn=`<button type="button" class="si-show" data-opt="infoPage" data-val="areas">展开估计 ↗</button>`;
   const reviewBtn='<button type="button" class="si-review" data-review-now>离开观测，核对赛后误差 ↗</button>';
   const tier=ctx.rd?.channels?.[ctx.me.id]?.tier;
-  const model=`${r.player.side} · ${Object.hasOwn(equip,tier)?equip[tier]:'装备未知'}，时效每 ${sounds.half_life_s} 秒减半。按 650 u 方格标记近似大区，楼层不区分。相对方向指向格子中心，跟随本人当前朝向。`;
+  const model=`${r.player.side} · ${Object.hasOwn(equip,tier)?equip[tier]:'装备未知'}，时效每 ${sounds.half_life_s} 秒减半。从声音发生时的本人位置，按八向方位和五档强弱估算 650 u 方格。可能落在邻区，不区分楼层。相对方向跟随本人当前朝向。`;
   return `<section class="si-estimate${detail?' is-expanded':''}"><div class="si-cap"><b>区域人数推断</b>${detail?'<small>过去 15 秒</small>':detailBtn}</div>
-    ${preview}${note('条越长，信号越强。爆点和落地声不计人数。')}
+    ${preview}${note('按听者方位和声音强弱估区。条越长，信号越强。爆点和落地声不计人数。')}
     ${detail?note('只用枪声、脚步与出手声。近 0.55 秒内同区同类声取最强一次，压低连发的影响。弱音或超过 0.75 秒的线索允许该区已空。')+
       (keys?note(model):'')+note('估计区间未经校准，不能跨区相加。未标出的方向也可能有人。观测导出不含人数推断。')+reviewBtn:''}
     </section>`;
@@ -127,15 +127,15 @@ function soundPanel(ctx,state,evidence){
   html+=tabs([['all','全部'],['gun','枪声'],['step','脚步'],['util','隐声'],['blast','爆点'],['weak','弱音']],'audio',state.audio);
   const count=kind=>all.filter(s=>s.kind===kind).length;
   const desc=first?`<div><b>${directionName(first.dir)} · ${cueNames[first.kind]}</b>
-    <small>${age(first.age)} · ${label(r,first.sector)}</small>
+    <small>${age(first.age)} · 估计在${label(r,first.sector)}</small>
     <small>强度 ${strength(first)}</small>${bar(first.strength??0,'传播强度')}
     <small>时效余 ${pct(first.fresh,1)}</small>${bar(first.fresh*100,'时效余量')}</div>`:
     muted('过去 15 秒没有这类线索。不能据此排除附近有人。');
   html+=`<section class="si-rosette">${polar(weights,'声音发生时的方向，按最强声音和时效余量显示')}${desc}</section>`;
-  html+=note('每个方向取最强的一条，按时效衰减。声音按事发时朝向绘制，转身后需重新判断方向。');
+  html+=note('每个方向取最强的一条，按时效衰减。强度显示五档估算值。区域由声音发生时的本人位置、八向方位和强弱档推算。');
   html+=title('声音记录','近 15 秒 · '+signals.length+' 条');
   for(const s of signals.slice(0,state.more?signals.length:5)){
-    const hint=direct(s)?label(r,s.sector):'仅道具位置';
+    const hint=direct(s)?'估区 · '+label(r,s.sector):'仅道具声';
     html+=historyButton(s.t,ctx.stamp(s.t),directionName(s.dir)+' · '+cueNames[s.kind],
       hint+' · '+age(s.age)+' · 时效 '+pct(s.fresh,1),strength(s));
   }
@@ -223,7 +223,7 @@ function teamPanel(ctx,state,{record:r,estimates:{sight:s}}){
     html+=historyButton(h.source_tick,ctx.stamp(h.source_tick),ctx.who(h.id)+' · '+(h.last_alive?'阵亡前':'换区前'),where,pct(h.freshness,1));
   }
   return html+more(state,changes.length-6)+note('时效每 '+s.half_life_s+' 秒减半。每秒复查一次，补查换区与阵亡前采样。')+
-    note('每位队员按左右各 36° 内 5 条视线估算，最远 1300 u。'+
+    note('每位队员取 5 条视线，常规左右各 36°，已知开镜视场时收窄到镜内，最远 1300 u。'+
       (ctx.rd?.smokes?'墙面截断，体素烟透射率低于 10% 时停止。':'未记录烟雾，仅参考静态地图。')+
       '覆盖仅指可能的视野，无法证明看到了人或报过点。');
 }

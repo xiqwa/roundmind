@@ -1,6 +1,8 @@
 // Post-match illustration. Only observed trajectory samples and impact entries are
 // plotted. Particle sizes are glyph sizes in screen pixels, never effect radii.
 // No player positions are synthesized from an effect or projectile coordinate.
+import * as T from './vendor/three.module.min.js';
+import {viewTime,ramp} from './studio-motion.mjs';
 const style={
   smokegrenade:['烟雾弹','起烟点','#70eedc'],hegrenade:['高爆雷','爆点','#ffbf69'],
   flashbang:['闪光弹','爆点','#e4ecff'],fire:['燃烧弹','起火点','#ff8654'],decoy:['诱饵弹','生效点','#dbadff']
@@ -124,13 +126,17 @@ export function drawUtility({cx,W,H,frame,project,P,stroke,circle,labels=[]}){
     });
     stroke(star,c,1,.95,true);
   }
-  for(const shot of m.shots){
+  for(const shot of frame.closeup?[]:m.shots){
     const a=toXY(shot.point);if(!inside(a)||frame.utilityPick)continue;
     halo(...a,15,'#ffaa58',.8);sparkle(...a,8*(1-shot.age*4),'#fff3b5');
   }
+  const bodies=frame.classic?[]:sceneCues(frame).flying;
   for(const tr of m.tracks){
     const c=style[tr.type][2],big=tr.selected, pts=tr.route.map(toXY);
-    const last=pts.at(-1);
+    const body=tr.flying?bodies.find(b=>b.type===tr.type&&
+      b.source.every((v,k)=>v===tr.route.at(-1)[k])):null;
+    const last=body?toXY(body.pos):pts.at(-1);
+    if(body&&last&&pts.at(-1)&&dist(last,pts.at(-1))>.5)pts.push(last);
     if(pts.length>1){
       // Skip gaps in projection rather than drawing a false connector.
       let path=[];
@@ -157,9 +163,11 @@ export function drawUtility({cx,W,H,frame,project,P,stroke,circle,labels=[]}){
       }
     }
     if(tr.flying&&inside(last)){
-      const [x,y]=last;halo(x,y,20,c);diamond(x,y,9,c);
-      cx.save();cx.translate(x,y);cx.rotate(frame.tick*.085);cx.fillStyle=c;
-      cx.fillRect(-2.5,-3,5,7);cx.fillRect(-1.6,-5,3.2,1.4);cx.restore();
+      if(!body||!frame.closeup){
+        const [x,y]=last;halo(x,y,20,c);diamond(x,y,9,c);
+        cx.save();cx.translate(x,y);cx.rotate(frame.tick*.085);cx.fillStyle=c;
+        cx.fillRect(-2.5,-3,5,7);cx.fillRect(-1.6,-5,3.2,1.4);cx.restore();
+      }
       if(big||!frame.utilityPick)tag(last,style[tr.type][0]+' · 飞行',c,false);
     }
   }
@@ -211,4 +219,181 @@ export function drawUtility({cx,W,H,frame,project,P,stroke,circle,labels=[]}){
     circle(...p,4,item.color,1,true);tag(p,item.name+' · '+item.effect,item.color,false,true);
   }
   cx.restore();
+}
+
+// One trajectory descriptor per real projectile. Only a recorded pair spanning
+// <= 4 ticks is interpolated, and only for display. The analysis path above
+// remains a list of individually observed points. Never invent the first
+// flight between the throw event and a track or bridge a missing sample.
+export function sceneCues(frame){
+  const result={flying:[],bursts:[]};
+  if(frame.observing||frame.observation_mode==='player_observation'||!finite(frame.tick))return result;
+  const t=viewTime(frame),hz=frame.tickRate||64;
+  const stopped=new Set();
+  for(const e of frame.effects||[]){
+    if(!finite(e.tick)||e.tick>frame.tick||!kind(e.type))continue;
+    if(e.projectile_id!=null)stopped.add(e.projectile_id);
+    if(!valid(e.position)||finite(e.end_tick)&&t>=e.end_tick)continue;
+    const type=kind(e.type),age=(t-e.tick)/hz;
+    const left=finite(e.end_tick)?(e.end_tick-t)/hz:Infinity;
+    const limit=type==='fire'&&finite(e.end_tick)?Infinity:type==='flashbang'?.31:
+      type==='smokegrenade'?.44:type==='hegrenade'?1.24:.42;
+    if(age<limit)result.bursts.push({type,age,left,pos:e.position,seed:e.tick%137});
+  }
+  for(const tr of frame.tracks||[]){
+    const type=kind(tr.kind),pts=tr.points;
+    if(!type||!pts?.length||stopped.has(tr.id)||t<pts[0][0]||t>pts.at(-1)[0])continue;
+    let a=0,b=pts.length;
+    while(a<b){const i=(a+b)>>>1;if(pts[i][0]<=t)a=i+1;else b=i;}
+    const prev=pts[a-2],p=pts[a-1],q=pts[a];
+    if(!p||p.length!==4||!p.every(finite)||t-p[0]>4)continue;
+    const pos=p.slice(1);
+    if(q&&q.length===4&&q.every(finite)&&q[0]-p[0]<=4&&q[0]>p[0]){
+      const u=(t-p[0])/(q[0]-p[0]);
+      for(let k=0;k<3;k++)pos[k]+=u*(q[k+1]-pos[k]);
+    }
+    const moving=prev&&p[0]-prev[0]<=4?Math.hypot(p[1]-prev[1],p[2]-prev[2],p[3]-prev[3]):5;
+    const spin=(t-pts[0][0])/hz*14;
+    result.flying.push({pos,type,source:p.slice(1),spin:moving>.8?spin:1.49});
+  }
+  return result;
+}
+
+// Billboard particles are depth tested and anchored at recorded world positions.
+// All thermal artwork is illustrative, not the area of effect or screen opacity.
+const particleVertex=`
+varying vec2 coord;
+varying vec4 hue;
+attribute vec4 tint;
+void main(){
+  vec4 anchor=modelViewMatrix*instanceMatrix*vec4(0.,0.,0.,1.);
+  anchor.xy+=position.xy*vec2(instanceMatrix[0].x,instanceMatrix[1].y);
+  gl_Position=projectionMatrix*anchor;
+  coord=uv*2.-1.;
+  hue=tint;
+}`;
+const particleFragment=`
+varying vec2 coord;
+varying vec4 hue;
+void main(){
+  float r=dot(coord,coord);
+  if(r>=1.)discard;
+  float k=1.-r;
+  gl_FragColor=vec4(hue.rgb,hue.a*k*k*(.65+.35*k));
+}`;
+export function munitions(scene){
+  const all=[],rot=new T.Euler(),q=new T.Quaternion(),origin=new T.Vector3(),move=new T.Vector3(),
+    matrix=new T.Matrix4(),scale=new T.Vector3(),c=new T.Color();
+  function batch(geometry,n,mat){
+    const mesh=new T.InstancedMesh(geometry,mat,n);
+    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);mesh.count=0;mesh.visible=false;
+    mesh.frustumCulled=false;scene.add(mesh);all.push(mesh);
+    return mesh;
+  }
+  function particles(additive){
+    const geom=new T.PlaneGeometry(1,1);
+    geom.setAttribute('tint',new T.InstancedBufferAttribute(new Float32Array(960*4),4).setUsage(T.DynamicDrawUsage));
+    const mesh=batch(geom,960,new T.ShaderMaterial({
+      vertexShader:particleVertex,fragmentShader:particleFragment,
+      transparent:true,depthTest:true,depthWrite:false,
+      blending:additive?T.AdditiveBlending:T.NormalBlending
+    }));
+    mesh.renderOrder=additive?4:3;return mesh;
+  }
+  const glow=particles(true),dust=particles(false);
+  const body=new T.ShaderMaterial({
+    vertexShader:`varying vec3 tone,wp;void main(){
+      vec4 world=modelMatrix*instanceMatrix*vec4(position,1.);
+      wp=world.xyz;tone=instanceColor;gl_Position=projectionMatrix*viewMatrix*world;}`,
+    fragmentShader:`varying vec3 tone,wp;void main(){
+      vec3 n=normalize(cross(dFdx(wp),dFdy(wp)));
+      float key=max(0.,dot(n,normalize(vec3(-.55,-.38,.92))));
+      float rim=pow(1.-abs(dot(n,normalize(cameraPosition-wp))),3.);
+      gl_FragColor=vec4(tone*(.66+.45*key)+vec3(.16*rim),1.);}`});
+  const tube=batch(new T.CylinderGeometry(.5,.5,1,12).rotateX(Math.PI/2),132,body);
+  const ball=batch(new T.SphereGeometry(.5,12,9),24,body);
+  for(const m of [tube,ball])m.setColorAt(0,c);
+  const zero=new T.Quaternion();
+  function puff(pool,x,y,z,width,height,r,g,b,alpha){
+    if(alpha<.003||width<=0||height<=0||pool.count>=pool.instanceMatrix.count)return;
+    matrix.compose(move.set(x,y,z).add(origin),zero,scale.set(width,height,1));
+    pool.setMatrixAt(pool.count,matrix);
+    pool.geometry.attributes.tint.setXYZW(pool.count++,r,g,b,alpha);
+  }
+  function part(pool,color,radius,height,dz){
+    if(pool.count>=pool.instanceMatrix.count)return;
+    matrix.compose(move.set(0,0,dz).applyQuaternion(q).add(origin),q,scale.set(radius,radius,height));
+    pool.setMatrixAt(pool.count,matrix);
+    pool.setColorAt(pool.count++,c.set(color).convertLinearToSRGB());
+  }
+  function projectile({pos,type,spin}){
+    origin.fromArray(pos);q.setFromEuler(rot.set(spin*.6,spin,.38+spin*.2));
+    const label=type==='flashbang'?0xc4e1ef:type==='smokegrenade'?0x84c7b6:type==='fire'?0xeb7942:0xd1ac4b;
+    const round=type==='hegrenade',h=round?4.1:5.9,w=round?4.1:3.4;
+    part(round?ball:tube,round?0x51533e:0x50575a,w,h,0);
+    part(tube,label,w+.09,.54,.3);
+    part(tube,0x1c2425,w*.84,.57,h*.45);
+    part(tube,0x595451,1.69,1.1,h*.5+.28);
+    if(!round)part(tube,0x202323,w+.02,.37,-h*.5);
+  }
+  function burst({pos,type,age:a,left,seed}){
+    origin.fromArray(pos);
+    const flash=type==='flashbang',frag=type==='hegrenade',fire=type==='fire';
+    if(fire){
+      const k=(.35+.65*ramp(a,0,.32))*ramp(left,0,.58);
+      puff(glow,0,0,7,84,56,1,.19,.01,.47*k);
+      for(let i=0;i<17;i++){
+        const u=(a*(1.45+.064*i)+.61*i+seed)%1,t=i*2.399+seed,
+          x=Math.cos(t)*Math.sqrt(i)*4.1,y=Math.sin(t)*Math.sqrt(i)*4.1;
+        const h=(20+Math.sin(a*13+i*1.8)*6)*k;
+        puff(dust,x,y,4+u*h,11*(1-u*.73),h,1,.23,.04,(1-u)*k);
+        puff(glow,x,y,2+u*h*.7,12-u*8,h*.67,1,.47,.02,.98*(1-u)*k);
+        if(i%2===0)puff(glow,x+u*5,y,h*(.4+1.7*u),1.6,3,1,.57,.03,k*(1-u));
+      }
+      return;
+    }
+    if(frag||flash){
+      const k=1-ramp(a,.013,flash?.135:.235),r=flash?79:118;
+      puff(glow,0,0,0,r*1.7,r*1.7,1,flash?.97:.5,flash?.95:.13,k);
+      puff(glow,0,0,0,r*.57,r*.54,1,1,.94,k);
+      if(flash)puff(glow,0,0,0,163,5,.83,.89,1,k*.8);
+      for(let i=0;i<27;i++){
+        const b=i*2.4+seed,d=(1-Math.exp(-a*7))*(23+i*2.1);
+        puff(glow,Math.cos(b)*d,Math.sin(b)*d,6+d*(.67*Math.sin(i*3.26)+.21)-a*a*99,
+          1.3+i%3,4+i%4,1,.78,flash?.94:.22,1-ramp(a,0,flash?.29:.54));
+      }
+    }
+    if(frag){
+      for(let i=0;i<15;i++){
+        const b=i*2.4+seed,d=(1-Math.exp(-a*5))*(10+i*2.4);
+        const u=ramp(a,0,.51),z=5+u*(9+i)+a*19;
+        puff(dust,Math.cos(b)*d,Math.sin(b)*d,z,30+41*u,33+50*u,
+          .32+.16*u,.266+.17*u,.22+.14*u,(1-ramp(a,.05,1.24))*.7);
+      }
+    }else if(type==='smokegrenade'){
+      // The existing volumetric smoke renderer supplies the actual cloud.
+      for(let i=0;i<7;i++){
+        const t=i*2.4+seed;
+        puff(dust,a*57*Math.cos(t),a*57*Math.sin(t),a*46,12+a*39,15+a*64,.72,.74,.73,.6*(1-ramp(a,.14,.44)));
+      }
+    }
+  }
+  return {update(frame){
+    for(const m of all)m.count=0;
+    if(!frame.classic){
+      const {flying,bursts}=sceneCues(frame);
+      for(const f of flying)projectile(f);
+      for(const b of bursts)burst(b);
+    }
+    for(const m of all){
+      m.visible=m.count>0;
+      if(!m.visible)continue;
+      m.instanceMatrix.needsUpdate=true;
+      if(m.instanceColor)m.instanceColor.needsUpdate=true;
+      if(m.geometry.attributes.tint)m.geometry.attributes.tint.needsUpdate=true;
+    }
+  },destroy(){
+    for(const m of all){scene.remove(m);m.geometry.dispose();m.dispose();}
+    glow.material.dispose();dust.material.dispose();body.dispose();
+  }};
 }

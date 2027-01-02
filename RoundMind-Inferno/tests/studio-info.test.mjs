@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {queryObservation,queryFlashEffect,throwWindow} from '../studio-observation.mjs';
-import {bearing,cellName,coarseSignals,inferredAreas} from '../studio-info-model.mjs';
+import {bearing,cellName,coarseSignals,inferredAreas,loudnessBand} from '../studio-info-model.mjs';
 import {describe} from '../studio-evidence.mjs';
 import {classifyQuestion} from '../studio-intent.mjs';
 import {renderInfoReview,reviewAt} from '../studio-info-review.mjs';
@@ -11,8 +11,8 @@ const world={raycast:()=>Infinity,blocked:()=>false,floorAt:()=>0};
 const actor=(id,x,y,side='CT')=>[id,side,true,x,y,0,0,0,100,'knife',0];
 const guarded=(a,key)=>Object.defineProperty(a,key,{get(){throw Error('unauthorized access '+key)}});
 const cues=[
-  [160,'gun',3,80,0,'S(1,0)','gunshot'],[164,'gun',3,80,0,'S(1,0)','gunshot'],
-  [172,'step',4,22,1,'S(-1,0)','step'],[180,'throw',1,35,1,'S(0,1)','pin_pull'],
+  [160,'gun',0,80,0,'S(-9,9)','gunshot'],[164,'gun',0,80,0,'S(-9,9)','gunshot'],
+  [172,'step',4,30,1,'S(-9,9)','step'],[180,'throw',6,35,1,'S(-9,9)','pin_pull'],
   [188,'bounce',4,80,0,'S(-4,1)','bounce'],[193,'blast',1,97,0,'S(4,2)','detonate']
 ];
 function opts(){
@@ -20,6 +20,7 @@ function opts(){
     [181,'CT','flashbang','p2'],[181,'T','fire','p8']],channels:{p1:{cues:cues.slice(),half:8,tier:'half_buy'}}};
   const replay={n:1,start:90,frames:[
     [92,[actor('p1',300,300),actor('p2',-2300,800),actor('p8',-100,500,'T')]],
+    ...[160,168,176,184].map(t=>[t,[actor('p1',300,300),actor('p2',-2300,800),actor('p8',-100,500,'T')]]),
     [192,[actor('p1',300,300),actor('p2',-2300,800),actor('p8',750,325,'T')]],
     [196,[actor('p1',300,300),['p2','CT',false],actor('p8',750,325,'T')]],
     guarded([204],1)
@@ -52,8 +53,25 @@ test('constant bearing rotates with observer yaw; original cue relative directio
   assert.equal(bearing('S(1,0)',null,0),null);
   assert.equal(cellName('de_mirage','S(-4,0)'),'B 包点');
   const o=opts(),e=queryObservation(o);
-  o.replay.frames[2][1][0][6]=90;
+  o.replay.frames.at(-2)[1][0][6]=90;
   assert.deepEqual(queryObservation(o).estimates.sounds,e.estimates.sounds);
+});
+
+test('replay and review never access the legacy true cell, even on an otherwise valid cue',()=>{
+  const o=opts(),prior=queryObservation(o),before=review(o);
+  const rows=o.rd.channels.p1.cues;
+  o.rd.channels.p1.cues=rows.map(c=>guarded(c.slice(),5));
+  assert.deepEqual(queryObservation(o),prior);
+  assert.deepEqual(review(o),before);
+  assert.doesNotMatch(JSON.stringify(prior),/S\(-9,9\)/);
+  assert.deepEqual([0,20,29,45,81,96,null].map(loudnessBand),[0,22,30,45,68,94,null]);
+  const gun=prior.estimates.sounds.signals.find(c=>c.t===164);
+  assert.deepEqual([gun.sector,gun.listener_tick],['S(1,0)',160]);
+  o.replay.frames.find(f=>f[0]===160)[1][0][6]=90;
+  assert.equal(queryObservation(o).estimates.sounds.signals.find(c=>c.t===164).sector,'S(0,1)');
+  o.replay.frames=o.replay.frames.filter(f=>f[0]!==160);
+  const stale=queryObservation(o).estimates.sounds.signals.find(c=>c.t===164);
+  assert.deepEqual([stale.sector,stale.listener_tick],[null,null]);
 });
 
 test('short automatic bursts pool their strongest signal; faint and stale cues cannot require occupancy',()=>{
@@ -104,8 +122,8 @@ test('no hidden data in any subpanel, at any future offset; independent post-mat
   const before=review(o);
   const html=()=>['view','areas','throw','sound','team'].map(infoPage=>info(o,{infoPage,audio:'all'}));
   const rendered=html(),serialized=JSON.stringify(queryObservation(o));
-  o.replay.frames[2][1][2]=actor('other',-1e3,-999,'T');
-  o.replay.frames[2][1].push(actor('p9',-200,0,'T'));
+  o.replay.frames.at(-2)[1][2]=actor('other',-1e3,-999,'T');
+  o.replay.frames.at(-2)[1].push(actor('p9',-200,0,'T'));
   o.rd.channels.p1.cues.push(guarded([201],1));
   o.rd.throws.push(guarded([201],1));
   o.rd.flashes.push(guarded([null,201],0));

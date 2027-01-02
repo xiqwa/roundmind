@@ -72,9 +72,9 @@ function observed(snapshot,replay){
     <strong>${headline}</strong><small>本人采样 t ${r.source_tick} · ${t===r.source_tick?'同刻':at(r.source_tick)}</small></div>`;
   if(stale)return html+note('当前时点缺少可用的本人姿态，跳回原采样核对。')+jump(r.source_tick,'查看最近采样','本人信息');
   if(cue){
-    html+=jump(cue.t,`${esc(cellName(r.map_id,cue.sector))} · ${cue.faint?'弱':''}${labels[cue.kind]}`,at(cue.t));
+    html+=jump(cue.t,`估区 · ${esc(cellName(r.map_id,cue.sector))} · ${cue.faint?'弱':''}${labels[cue.kind]}`,at(cue.t));
     const best=inferredAreas(r,{...e.sounds,signals:sounds})[0];
-    if(best)html+=note(`当前${esc(bearingName(best.bearing))}的 ${esc(best.name)} 声源较强，估计 ${interval(best)} 人。依据距今 ${seconds(best.age)}，其他方向仍可能有人。`);
+    if(best)html+=note(`按声音方位和强弱估算，当前${esc(bearingName(best.bearing))}的 ${esc(best.name)} 声源较强，${interval(best)} 人。线索距今 ${seconds(best.age)}，其他方向仍可能有人。`);
   }else if(other)html+=jump(other.t,'道具声 · 无法估计人数',at(other.t));
   else html+=note(sounds?'过去 15 秒未检出可达声源，不能排除有人。':'本局无法从声音估计人员分布。');
   if(blind)html+=jump(blind.source_tick,'本人受闪 · 程度未知',at(blind.source_tick));

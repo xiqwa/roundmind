@@ -2,7 +2,7 @@
 // Estimates are frozen before the post-match count. We compare to the same
 // historical frame used for the POV, not a nearby or interpolated future frame.
 import {sampleAt} from './studio-core.mjs';
-import {audibleCues,measuredFrame} from './studio-observation.mjs';
+import {listenerCues,measuredFrame} from './studio-observation.mjs';
 import {inferredAreas,cellAt,cellName,interval,bearingName} from './studio-info-model.mjs';
 
 export function reviewAt({data,replay,focusId,tick}){
@@ -10,7 +10,7 @@ export function reviewAt({data,replay,focusId,tick}){
   if(!Array.isArray(channel?.cues)||!(hz>0))return {reason:'缺少声音通道或录像频率，无法对照人数。'};
   const self=measuredFrame(replay,tick,focusId)[0];
   if(!self)return {reason:'没有有效的历史采样。'};
-  const signals=audibleCues(channel,tick,hz);
+  const signals=listenerCues(channel,tick,hz,replay,focusId);
   const predicted=inferredAreas({map_id:data.map,requested_tick:tick,tick_rate:hz,
       player:{position:[self.x,self.y,self.z],yaw_deg:self.yaw}},
     {signals,half_life_s:channel.half}).map(Object.freeze);
@@ -43,7 +43,7 @@ export function renderInfoReview(options){
     <span>${g.name}<small>${bearingName(g.bearing)} · ${g.sector}</small></span>
     <b>${interval(g)}</b><b>${g.count??'—'}</b><em class="${g.miss?'miss':''}">${g.miss==null?'未知':g.miss?'差 '+g.miss:'区间内'}</em></button>`).join('');
   return wrap(`<p>查询 ${m.tick} · 同帧采样 ${m.at}</p>
-    <p>${conclusion}另有 ${m.absent.length} 个记录到对手的格子没有人数估计。</p>
+    <p>${conclusion}另有 ${m.absent.length} 个记录到对手的格子没有人数估计。估格只用听者当时的位置、八向方位和五档强弱。</p>
     ${examined?'<div class="rm-compare"><span>声源区</span><span>估算</span><span>实录</span><span>误差</span></div>'+examined:''}
     ${m.absent.length?'<div class="rm-silent"><b>没有估计的区域</b><p>'+m.absent.map(r=>r.name+' '+r.sector+' · '+r.count+' 人').join('，')+'</p></div>':''}
     <p>${m.complete?'误差取实录人数到最近区间边界的距离。':'部分在场选手缺位姿，无法计算区间误差。'}只核对本帧记录，未估计不等于无人。点估算行回看声音时刻。</p>`);

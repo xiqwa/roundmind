@@ -20,7 +20,7 @@ test('observer cut never depends on opponent coordinates, future rows, names, or
   assert.ok(Object.isFrozen(ctx.snapshot));
   const before=senseUI(ctx);
   assert.match(before,/B 小 \/ 下水道/);
-  assert.match(before,/1–2 人/);
+  assert.match(before,/约 1 人/);
   assert.doesNotMatch(before,/data-sense-aim|赛后核对|首次开火|本人首次受枪伤/);
   const frames=ctx.replay.frames.map(([t,rows])=>t>ctx.tick?guard([t],1):[t,rows.map(row=>{
     if(row[0]===ctx.focusId)return row;

@@ -38,6 +38,15 @@ def test_silent_inaudible_and_friendly_do_not_create_cues():
     assert cues(m,listener(100))==[]
 
 
+def test_observer_projection_never_exposes_source_cell_or_exact_range():
+    # Across the 650u boundary, two sources still have the same coarse
+    # bearing and loudness. A truth-cell pass-through would change the bytes.
+    a = cues(match(gun(position=(630, 0, 0))), listener(100))
+    b = cues(match(gun(position=(700, 0, 0))), listener(100))
+    assert a == b == [[100, 'gun', 0, 68, 0, None, 'gunshot']]
+    assert cues(match(gun(position=(0, 700, 0))), listener(100))[0][2] == 6
+
+
 def test_bounce_evidence_never_backdated():
     m=match()
     m['trajectories']={'tracks':[dict(round=1,side='CT',samples=[

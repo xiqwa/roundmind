@@ -141,6 +141,12 @@ def build_data(path: Path, *, sample=False):
                            plant=plant,winner=results.get(n),reason=reasons.get(n),bomb=bomb))
     if not rounds:
         raise ValueError('没有可回放的回合。')
+    try:
+        from studio_camera import attach_camera
+        attach_camera(path,rounds,ids)
+    except (AttributeError,RuntimeError,TypeError,KeyError,ValueError,OSError,OverflowError):
+        # Existing recordings without this optional channel retain the base sampler.
+        pass
     return dict(schema=1,match_id=dataset_id(path),map=match['map'],source='sample' if sample else 'local',rate=64,
                 names=names,rounds=rounds,training=rekey(bundle))
 

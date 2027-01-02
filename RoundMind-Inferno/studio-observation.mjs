@@ -1,10 +1,11 @@
 import { Vector3 } from './vendor/three.module.min.js';
-import { range as soundRange,direct } from './studio-info-model.mjs';
+import { range as soundRange,direct,loudnessBand,estimateSoundCell } from './studio-info-model.mjs';
 export { coarseSignals } from './studio-info-model.mjs';
 import { measureView,smokeLimitedRange } from './studio-optics.mjs';
 import {flashDuration} from './studio-flash.mjs';
 
 import { sampleAt } from './studio-core.mjs';
+import { viewAt,scopeFov } from './studio-camera.mjs';
 const num=Number.isFinite;
 const types = {gun:'枪声',step:'脚步',throw:'投掷',blast:'道具生效',bounce:'疑似碰撞'};
 export function audibleCues(channel,tick,hz=64,filter='all') {
@@ -13,14 +14,16 @@ export function audibleCues(channel,tick,hz=64,filter='all') {
   for(const row of channel.cues) {
     const t=row?.[0];
     if(!num(t)||t>tick||t<tick-15*hz)continue;
-    const [,kind,dir,strength,faint,sector,model]=row;
+    // Do not even read slot 5. In older archives it contains the true
+    // origin cell and cannot be used for player information or scoring.
+    const kind=row[1],dir=row[2],strength=row[3],faint=row[4],model=row[6];
     if(!Object.hasOwn(types,kind)||!(filter==='all'||kind===filter||
       (filter==='util'&&!['gun','step'].includes(kind))))continue;
     const age=(tick-t)/hz, fresh=2**(-age/half);
-    const level=num(strength)?Math.min(100,Math.max(0,strength)):null;
+    const level=loudnessBand(strength);
     out.push({t,kind,dir:Number.isInteger(dir)&&dir>=0&&dir<8?dir:null,age,
       strength:level,faint:faint==null?null:!!faint,fresh,weight:level===null?null:fresh*level/100,
-      sector:typeof sector==='string'&&/^S\(-?\d+,-?\d+\)$/.test(sector)?sector:null,
+      sector:null,
       model:typeof model==='string'&&Object.hasOwn(soundRange,model)?model:null});
   }
   for(const s of out) {
@@ -31,6 +34,19 @@ export function audibleCues(channel,tick,hz=64,filter='all') {
   return out.sort((a,b)=>b.t-a.t);
 }
 
+export function listenerCues(channel,tick,hz,replay,focusId){
+  const sounds=audibleCues(channel,tick,hz);
+  for(const cue of sounds){
+    const index=sampleAt(replay,cue.t),frame=replay.frames[index];
+    cue.listener_tick=null;
+    if(!frame||cue.t-frame[0]>8)continue;
+    const row=frame[1].find(p=>p[0]===focusId);
+    if(!row||!(row[2]===true||row[2]===1))continue;
+    cue.listener_tick=frame[0];
+    cue.sector=estimateSoundCell(cue,{x:row[3],y:row[4],yaw:row[6]});
+  }
+  return sounds;
+}
 
 export function throwWindow(rows,side,tick,hz=64,pre=16,post=24) {
   if(!Array.isArray(rows)||!['CT','T'].includes(side))return null;
@@ -92,7 +108,11 @@ export function measuredFrame(replay,tick,focusId) {
     id:p[0],side,alive:alive(p[2]),x:finite(p[3]),y:finite(p[4]),z:finite(p[5]),
     yaw:finite(p[6]),pitch:finite(p[7]),hp:finite(p[8]),weapon:typeof p[9]==='string'?p[9]:null,
     duck:finite(p[10]),at
-  })).sort((a,b)=>Number(b.id===focusId)-Number(a.id===focusId));
+  })).map(p=>{
+    // Only the filtered roster is eligible. No interpolation or next-tick action.
+    const exact=viewAt(replay,p.id,tick);
+    return exact?{...p,...exact,alive:true,highRate:true}:p;
+  }).sort((a,b)=>Number(b.id===focusId)-Number(a.id===focusId));
 }
 
 // Prefer original event seconds over legacy rounded tick spans. These are
@@ -148,7 +168,8 @@ function sampleZones(world,p,rd,hz,asOf=p.at) {
   const active=pastSmoke(rd?.smokes,asOf,hz);
   if(active?.some(s=>!s[2]))return unknown('missing_smoke_position');
   const zones=new Set();
-  for(const offset of [-36,-18,0,18,36]){
+  const half=scopeFov(p)==null?36:Math.min(36,scopeFov(p)*.5);
+  for(const offset of [-half,-half/2,0,half/2,half]){
     const ray=direction(p.yaw+offset,p.pitch);
     let range=Math.min(1300,world.raycast(eye,ray,1300));
     if(active?.length){
@@ -162,7 +183,7 @@ function sampleZones(world,p,rd,hz,asOf=p.at) {
 
 function coverage({world,replay,players,tick,hz,rd,half,playing}) {
   const now=players[0].at,index=sampleAt(replay,tick);
-  const rows=players.map(p=>({id:p.id,alive:p.alive,source_tick:now,
+  const rows=players.map(p=>({id:p.id,alive:p.alive,source_tick:p.at,
     ...(!p.alive?unknown(p.alive===false?'dead':'missing_pose'):sampleZones(world,p,rd,hz,tick))}));
   const history=[],transitions=[],liveCoverage=new Set(rows.flatMap(p=>p.zones??[]));
   const incomplete=rows.some(r=>r.alive!==false&&!r.zones);
@@ -183,7 +204,7 @@ function coverage({world,replay,players,tick,hz,rd,half,playing}) {
         const id=row[0],last=alive(row[2])&&later.get(id)===false;
         later.set(id,alive(row[2]));
         if(!alive(row[2])){sectorAfter.delete(id);tickAfter.delete(id);continue;}
-        const p={id,alive:true,x:row[3],y:row[4],z:row[5],yaw:row[6],pitch:row[7],duck:row[10],at};
+        const p={id,alive:true,x:row[3],y:row[4],z:row[5],yaw:row[6],pitch:row[7],duck:row[10],at,...viewAt(replay,id,at)};
         const zone=pos(p)?sector(p):null;
         const moved=!!zone&&!!sectorAfter.get(id)&&zone!==sectorAfter.get(id);
         if(moved&&tickAfter.get(id)-at<=Math.ceil(hz/8)){
@@ -290,15 +311,14 @@ export function queryObservation(options) {
     if(item.id!==focusId||item.source_tick!==me.at)evidence('view',item.source_tick,item.id);
   }
   for(const a of sight.transitions??[])evidence('ally_sector',a.source_tick,a.id);
-  const sounds=rate&&Array.isArray(channel?.cues)?audibleCues(channel,tick,rate):null;
-  // A return point is published only when a per-observer cue exists at
-  // this tick in the same sector AND this smoke affects sampled rays.
-  // Co-occurrence does not prove that this sound came from this entity.
+  const sounds=rate&&Array.isArray(channel?.cues)?listenerCues(channel,tick,rate,replay,focusId):null;
+  // Time-only coincidence. The estimated cell is too uncertain to match
+  // a specific source. Only smoke already affecting the observer is used.
   if(sounds&&(smoke.center<1||smoke.affected>0)){
     const active=pastSmoke(rd.smokes,tick,rate);
     for(const cue of sounds){
-      if(cue.model!=='detonate'||cue.kind!=='blast'||!cue.sector)continue;
-      const same=active.filter(([t,,[x,y]])=>t===cue.t&&sector({x,y})===cue.sector);
+      if(cue.model!=='detonate'||cue.kind!=='blast')continue;
+      const same=active.filter(([t])=>t===cue.t);
       if(!same.length)continue;
       const impact=same.length===active.length?smoke:querySmokeVolume(world,me,same,tick,rate);
       if(impact.center<1||impact.affected>0){
@@ -316,8 +336,6 @@ export function queryObservation(options) {
   }
   for(const s of sounds??[]){
     add('cue',s.t,focusId);
-    const frame=sampleAt(replay,s.t);
-    s.listener_tick=frame>=0?replay.frames[frame][0]:null;
   }
   if(throws){
     const friends=new Set(players.map(p=>p.id));
@@ -346,7 +364,7 @@ export function queryObservation(options) {
   }
   for(const [k,v] of Object.entries({eye:eyeData,cover,smoke}))if(v.status==='unknown')missing(k);
   const estimates={eye:eyeData,cover,smoke,sight:{...sight,prior_flashes:rd?.flashCoverage===false||!Array.isArray(rd?.flashes)?null:flashHistory},
-    sounds:sounds?{...estimate,method_version:'audibility-1.1',window_s:15,half_life_s:half,signals:sounds}:unknown('missing_sound_channel'),
+    sounds:sounds?{...estimate,method_version:'listener-octant-2.0',window_s:15,half_life_s:half,signals:sounds}:unknown('missing_sound_channel'),
     recovery:throws?{...estimate,method_version:'throw-window-1.0',pre_ticks:pre,post_ticks:post}:unknown('missing_throws')};
   return deepFreeze({record,provenance,estimates});
 }

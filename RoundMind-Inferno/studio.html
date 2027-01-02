@@ -6,6 +6,7 @@
 <link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="training.css">
 <link rel="stylesheet" href="studio-analysis.css"><link rel="stylesheet" href="studio-info.css"><link rel="stylesheet" href="studio-story.css">
 <link rel="stylesheet" href="studio-cut.css"><link rel="stylesheet" href="studio-sense.css">
+<link rel="stylesheet" href="studio-replay.css"><link rel="stylesheet" href="studio-real.css">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head><body>
 <header class="mast">
@@ -14,6 +15,10 @@
   <select id="source" aria-label="录像来源"><option value="sample">Mirage　·　匿名样例</option><option value="pro">Inferno　·　FURIA × Falcons</option></select>
   <select id="cases" aria-label="样例定位" hidden>
    <option value="">样例定位</option>
+   <option value="focus5">六维 · 步枪手</option>
+   <option value="scope5">六维 · 狙击手</option>
+   <option value="throw5">投掷 · 逐刻回放</option>
+   <option value="lens5">开镜 · 逐刻回放</option>
    <option value="dual">首杀 · 双方视角</option>
    <option value="ball">道具 · 轨迹与爆点</option>
    <option value="action">近景 · 人物动作</option>
@@ -29,7 +34,7 @@
    <option value="trade">补枪 · 阵亡与反杀</option>
   </select>
   <div class="spacer"></div>
-  <button id="premiere" title="播放品牌短片">▶　短片</button>
+  <button id="premiere" title="实机影像室">▶　实机</button>
   <button id="help" title="快捷键与数据说明" aria-label="操作说明">?</button>
   <button id="export" title="导出本场独立 HTML 报告，可离线查看和打印" disabled><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M3 15v5h18v-5"/></svg>导出<span>报告</span></button>
   <button class="primary" id="load"><span>＋</span> 导入 Demo</button>
@@ -44,7 +49,13 @@
    <div id="roundline" hidden></div><div id="pairKeys" hidden></div><div id="subtitle" hidden></div>
    <div class="badge"><b id="map">MIRAGE</b><span id="rl"></span></div>
    <div class="cameras" id="cams"><button data-mode="orbit">自由</button><button data-mode="top">俯视</button><button data-mode="follow">跟随</button><button data-mode="pov">第一视角</button><button id="dual" title="同刻核对交火双方的视角">双方视角</button></div>
-   <div id="tools"><button id="closeup">人物近景</button><button id="reset" title="重置镜头">归位</button><button id="full" title="展开沙盘">全景</button></div>
+   <div id="tools"><button id="immersive" title="进入单人回放（V）">播放器</button><button id="closeup">人物近景</button><button id="reset" title="重置镜头">归位</button><button id="full" title="展开沙盘">全景</button></div>
+   <div id="replayHud" hidden>
+     <div class="rm-player-top"><button id="leavePlayer" title="返回分析（Esc）">‹　分析</button><span id="replayStatus"></span>
+       <button id="seeReal">实机对照</button><button id="widePlayer" title="切换全屏">全屏</button></div>
+     <div class="rm-player-bar"><button id="whoLeft" aria-label="上名选手">‹</button><select id="actorPick" aria-label="回放选手"></select><button id="whoRight" aria-label="下名选手">›</button>
+       <span id="ammo"></span><button id="inspectHands">检视</button><button id="usePov">载入原片</button><button id="filmSound">原声</button></div>
+   </div>
    <div id="feed"></div>
    <div id="poseTag" hidden></div>
    <div id="localScreen" hidden><video id="povVideo" playsinline muted preload="metadata"></video><span id="povTitle"></span></div>
@@ -78,19 +89,19 @@
 <dialog id="cinematic" aria-label="RoundMind 复盘首页">
  <video id="film" src="assets/studio-opener.mp4" poster="assets/studio-opener.jpg" preload="none" loop muted playsinline></video>
  <div class="rm-cover">
-  <div class="rm-top"><div><img src="studio-mark.svg" alt="">RoundMind</div><span>CS2　/　DEMO ANALYSIS</span><button id="exitCover" aria-label="关闭首页">×</button></div>
+  <div class="rm-top"><div><img src="studio-mark.svg" alt="">RoundMind</div><span>CS2　/　DEMO REVIEW</span><button id="exitCover" aria-label="关闭首页">×</button></div>
   <section class="rm-bill">
-   <div class="rm-index"><i></i>ROUND REVIEW　 /　 01</div>
+   <div class="rm-index"><i></i>ROUND REVIEW　 /　 05</div>
    <h1>回到枪响<span>之前。</span></h1>
    <p>先看当时能知道什么。<br>再看枪响后，整局是怎样改变的。</p>
-   <div class="rm-links"><button id="endFilm" class="primary">进入复盘　↗</button><button id="openFromCover">＋ 导入 Demo</button></div>
+   <div class="rm-links"><button class="primary" id="surprise">▶　SURPRISE</button><button id="endFilm">进入复盘　↗</button><button id="openFromCover">＋ 导入 Demo</button></div>
   </section>
   <div class="rm-browse">
-   <div class="rm-meta"><b>精选现场　/　MIRAGE</b><span>背景为概念镜头</span><button id="pauseCover" aria-label="暂停背景">Ⅱ</button></div>
+   <div class="rm-meta"><b>精选现场　/　MIRAGE</b><span>Valve 官方实机示例</span><button id="pauseCover" aria-label="暂停背景">Ⅱ</button></div>
    <div class="rm-picks">
     <button data-sample="multiflash"><small>01 　/　道具</small><strong>同一颗闪，三个人</strong><em>R 01　·　#4213</em></button>
-    <button data-sample="burst"><small>02 　/　枪法</small><strong>受闪前后的 13 枪</strong><em>R 04　·　#24004</em></button>
-    <button data-sample="rig"><small>03 　/　动作</small><strong>看清每一步走位</strong><em>R 01　·　#2918</em></button>
+    <button data-sample="focus5"><small>02 　/　步枪</small><strong>急停，到底停住没？</strong><em>ECHO　·　六维</em></button>
+    <button data-sample="scope5"><small>03 　/　狙击</small><strong>开镜到首发</strong><em>VOLT　·　六维</em></button>
     <button data-sample="sense"><small>04 　/　意识</small><strong>墙后有几个人？</strong><em>R 01　·　#3953</em></button>
    </div>
   </div>
@@ -108,6 +119,8 @@
  <div class="inline"><button type="button" class="wide line" id="back">取消</button><button type="submit" class="wide primary">定位</button></div></form></dialog>
 <dialog id="guide"><button id="close" aria-label="关闭">×</button>
  <div class="over">ROUNDMIND　 /　 FIELD NOTES</div><h2>查看 Demo 分析</h2>
+ <p><b>实机与沙盘</b>　SURPRISE 采用 Valve 官方 CS2 展示画面，检视可打开 Hopy 的实机录像，赛事提供 ESL 转播入口。它们与当前回合没有同步关系。3D 沙盘由录像数据重建。按 V 打开播放器，I 预览手动检视，Esc 返回。载入同一选手的本地录屏并对齐后，可以全画幅、原声回看。</p>
+ <p><b>分位置六维</b>　枪法页点「六维」，按步枪手、狙击手、突破、补枪、守点或综合查看。急停先排除全程低速、蹲姿、空中等样本。速度只反映运动结果。</p>
  <p><b>动作</b>　使用自带骨架或导入你有权使用的带蒙皮 GLB。武器检视演示只用于检查姿态，不写进录像。可导入本地 POV 画面，手动对齐时间后与当前选手复盘。原片不上传，换录像后需重选。</p>
  <p><b>意识</b>　先看当时的局面和信息，再单独核实后续三秒。两层不混用。道具页可对比同一颗闪下各人的夹角与动作，时长无法还原画面强度。</p>
  <p><b>回放</b>　空格播放或暂停，左右方向键逐 tick，按住 Shift 每次跳一秒。点击选手、时间轴标记或证据行切换位置。数字 1–4 切镜头，G 定位 tick，F 展开沙盘，Esc 返回。</p>

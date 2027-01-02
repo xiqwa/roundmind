@@ -261,8 +261,10 @@ const fragmentShader=[
   ' float rim=pow(1.-clamp(dot(eye,n),0.,1.),2.);',
   ' float key=max(0.,dot(n,normalize(vec3(-.4,-.7,.9))));',
   ' float fill=max(0.,dot(n,normalize(vec3(.8,.2,.5))));',
-  ' vec3 base=surface*mix(vec3(1.),team,.24);',
-  ' gl_FragColor=vec4(base*(.63+key*.43+fill*.33)+team*rim*.31,1.);',
+  ' vec3 base=surface*mix(vec3(1.),team,.21);',
+  ' float highlight=pow(max(0.,dot(n,normalize(eye+vec3(-.4,-.7,.9)))),25.);',
+  ' float grain=fract(sin(dot(floor(gl_FragCoord.xy),vec2(13.02,17.14)))*1895.1)-.5;',
+  ' gl_FragColor=vec4(base*(.50+key*.43+fill*.29)+team*rim*.19+vec3(.09*highlight+grain*.013),1.);',
   '}'
 ].join('\n');
 
@@ -284,7 +286,7 @@ export function bindRig(rig){
   const skeleton=new T.Skeleton(bones,keys.map(k=>M().makeTranslation(...rig.rest[k].clone().negate().toArray())));
   mesh.bind(skeleton,M());mesh.frustumCulled=false;mesh.matrixAutoUpdate=false;
   const rotation=new T.Quaternion(),stretch=M();
-  function update(points,transform,team,head,wrist){
+  function update(points,transform,team,head,wrist,twist=0){
     mesh.matrix.copy(transform);mesh.matrixWorldNeedsUpdate=true;
     mat.uniforms.team.value.set(team).convertLinearToSRGB();
     for(const [i,key] of keys.entries()){
@@ -300,7 +302,9 @@ export function bindRig(rig){
         stretch.set(1+s*x*x,s*x*y,s*x*z,0, s*y*x,1+s*y*y,s*y*z,0,
           s*z*x,s*z*y,1+s*z*z,0, 0,0,0,1);
         m.makeRotationFromQuaternion(rotation).multiply(stretch);
+        if(key==='spine'||key==='neck')m.multiply(stretch.makeRotationZ(twist*(key==='spine'?.72:1)));
       }else if(key==='head')m.makeRotationFromQuaternion(head);
+      else if(key.endsWith('foot')&&points[key].orientation)m.makeRotationFromQuaternion(points[key].orientation);
       else if(key.endsWith('hand')){
         m.extractRotation(bones[slots.get(key[0]+'elbow')].matrix);
         if(key==='Rhand'&&wrist)m.premultiply(M().makeRotationFromQuaternion(wrist));

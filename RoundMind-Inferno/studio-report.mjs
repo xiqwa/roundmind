@@ -1,13 +1,14 @@
 // A portable, script-free report. Dynamic strings are always inserted as text.
 import {tellRound,stamp} from './studio-story.mjs';
 import {collectUtility,kinds} from './studio-utility.mjs';
+import {positionProfile} from './studio-position.mjs';
 const str=s=>String(s??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
 const p=(x,n)=>Number.isFinite(x)&&n>0?(x*100/n).toFixed(1)+'%':'—';
 const ratio=(x,n)=>Number.isFinite(x)&&n>0?x+' / '+n:'—';
 const stats=(labels)=>'<div class="stats">'+labels.map(([k,v])=>`<div><b>${str(v)}</b><span>${str(k)}</span></div>`).join('')+'</div>';
 const table=(cols,rows)=>`<div class="wrap"><table><thead><tr>${cols.map(c=>`<th>${str(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>'<tr>'+row.map(c=>'<td>'+str(c)+'</td>').join('')+'</tr>').join('')}</tbody></table></div>`;
-export function reportHtml(data,summary,cover=null) {
+export function reportHtml(data,summary,cover=null,world=null) {
   const {totals:t,rounds,players}=summary;
   const map=data.map.replace(/^de_/,'').replace('dust2','Dust II').toUpperCase(),alias=id=>data.names[id]??'未知';
   const observations=Object.values(data.training?.rounds||{}), sum=key=>observations.length?observations.reduce((n,r)=>n+(r[key]?.length||0),0):null;
@@ -15,6 +16,13 @@ export function reportHtml(data,summary,cover=null) {
   const won=complete.filter(r=>r.players.find(x=>x.id===r.opening.id).side===r.winner);
   const shots=observations.flatMap(r=>r.first), valid=shots.filter(s=>s.low!=null);
   const playersSorted=[...players].sort((a,b)=>b.kills-a.kills);
+  const positionRows=!data.rounds?.some(r=>r.camera)||!data.training?[]:playersSorted.flatMap(x=>{
+    const profiles=['all','rifle','sniper'].map(k=>positionProfile(data,x.id,'all',k,world));
+    return profiles.filter(r=>r.list.length).map(r=>[x.name,r.label,r.list.length,
+       p(r.stop.yes,r.stop.n)+' ('+ratio(r.stop.yes,r.stop.n)+')',ratio(r.stop.clear.yes,r.stop.clear.n),r.stop.steady,
+       ratio(r.first.yes,r.first.n),ratio(r.hit.yes,r.hit.n),r.role==='sniper'?ratio(r.axes[0].yes,r.axes[0].n):ratio(r.spray.yes,r.spray.n),
+       r.aimMedian!=null?r.aimMedian.toFixed(2)+'°':null,r.index??'缺样',r.coverage+'%']);
+  });
   const rows=playersSorted.map(x=>{
     const a=data.training?.profiles?.[x.id],k=a?.kda;
     return [x.name,x.kills,x.deaths,k?.other_assists,k?.utility_assists,k?.adr,a?.kast?.pct!=null?a.kast.pct+'%':null,x.openings,a?.opening?.deaths,x.trades,x.headshots];
@@ -58,6 +66,7 @@ ${data.training?`<section><h2>枪法与对位</h2>${table(['选手','分段首�
 ${flashRows.length?`<h3>闪光之后，谁还在开火？</h3><p>${flashRows.length} 条有时长的受闪记录，${flashRows.filter(x=>x[3]>0).length} 条记录期间出现本人开火。时长不能换算成屏幕亮度。重叠记录可能包含同一枪。</p><details><summary>逐条核对</summary>${table(['起始 tick','选手','记录时长','期间开火','首次开火 tick'],flashRows)}</details>`:''}</section>`:''}
 <section><h2>补枪时间线</h2>${trade.length?table(['回合','最近阵亡 tick','队友','反杀 tick','对位','间隔','覆盖阵亡数'],trade):'<p>未记录到符合条件的补枪。</p>'}<p>一次反杀覆盖多人时，间隔按最近一次阵亡计算。零秒表示同 tick，先后顺序未知。</p></section>
 ${stories?`<section><h2>每局发生了什么</h2><p>按事件先后列出关键转折。人数先列进攻方 T，再列防守方 CT。右侧是回放 tick，在同一份录像中按 G 可定位。受闪示例取能关联到同一实体的最长对敌记录，区域按粗网格标注。</p>${stories}</section>`:''}
+${positionRows.length?`<section><h2>枪法 · 分位置复核</h2>${table(['选手','口径','段数','急停成功率','对枪急停','持续低速','首发','每发','连发或开镜首发','预瞄偏差','指数','权重覆盖'],positionRows)}<p>急停只纳入开火前曾高速移动、17 个连续速度点、开火时站立着地的分段首枪。步枪 75、狙击 55、其他 95 u/s 为项目参考。对枪候选另查开火前一刻的角度、墙面、烟与受闪。首发及每发按关联伤害计。狙击列看开火前一刻开镜的首发，其他列看至少三发的连发。</p><p>六维指数为当前样本的加权比例，未经职业标定。至少 4 维各有 3 次、权重覆盖 65% 且涉及 3 局才显示。分母、武器和权重不同时不作横向排名。可在枪法页的「六维」逐项回看。</p></section>`:''}
 <footer>RoundMind　 /　 本地 Demo 分析　 ·　 未记录的项目以 — 表示。${data.match_id?'　'+str(data.match_id):''}</footer></main></html>`;
   return html;
 }

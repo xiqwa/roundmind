@@ -1,4 +1,6 @@
 import {aimViews} from './studio-aim-view.mjs';
+import {renderPosition} from './studio-radar.mjs';
+import {positionProfile} from './studio-position.mjs';
 import {duelContext} from './studio-mechanics.mjs';
 import {fireSequence,motionEvidence} from './studio-aim.mjs';
 // RoundMind M1 & M2 • Offline replay evidence panels.
@@ -184,17 +186,21 @@ const aimView=aimViews({esc,fmt,show,pct,title,note,muted,jump,tabs,gun,stat,par
 function aim(ctx,state) {
   const p=ctx.data.profiles[ctx.me.id];
   if(!p) return muted('该选手的枪法样本不可用。');
-  const head=tabs([['first','首枪'],['duels','对位'],['trade','补枪'],['context','情境'],['all','全场'],['role','角色']],'view',state.view);
+  const head=tabs([['first','首枪'],['position','六维'],['duels','对位'],['trade','补枪'],['context','情境'],['all','全场'],['role','配合']],'view',state.view);
+  if(state.view==='position')return head+renderPosition(ctx,state,{tabs,jump,esc,title,note});
   if(state.view==='role')return head+aimView.role(ctx,state);
   if(state.view==='context')return head+aimView.context(ctx,state,p);
   if(state.view==='duels') return head+duels(ctx,state);
   if(state.view==='trade') return head+aimView.trade(ctx);
-  if(state.view==='first') return head+mechanics(ctx,state,p);
+  if(state.view==='first'){
+    const s=ctx.match?positionProfile(ctx.match,ctx.me.id,'all','all',ctx.getWorld?.()).stop:null;
+    return head+(s?`<button class="rp-go" data-opt="view" data-val="position"><span>急停成功率　<b>${pct(s.yes,s.n)}</b><small>全场移动后首枪 · ${s.yes} / ${s.n}</small></span><b>分位置六维 ↗</b></button>`:'')+mechanics(ctx,state,p);
+  }
   const m=p.mechanics;
   return head+card(p)+shotBands(ctx)+title('命中分布','全场 · 对敌枪械伤害')+bodyMap(p)
     +title('开火与狙击枪')+
     `<div class="rt-line"><span>首枪速度中位数</span><b>${show(m.first_shot_speed_median,' u/s')}</b></div>
-     <div class="rt-line"><span>急停参考占比 · ${m.counter_strafe_samples} 枪</span><b>${num(m.counter_strafe_rate)?pct(m.counter_strafe_rate,1):'—'}</b></div>
+     <div class="rt-line"><span>开火低速占比 · ${m.counter_strafe_samples} 枪</span><b>${num(m.counter_strafe_rate)?pct(m.counter_strafe_rate,1):'—'}</b></div>
      <div class="rt-line"><span>AWP 击杀 / 首杀</span><b>${show(m.awp_kills)} / ${show(m.awp_opening)}</b></div>`
     +note('ADR 为每回合对敌生命值伤害，含道具。KAST 统计有击杀、助攻、存活或阵亡后 5 秒内队友反杀的回合占比。')+aimView.form(ctx);
 }
@@ -253,6 +259,7 @@ export function renderTraining(container,opts) {
     }
     if(d.pid!=null) return select(d.pid);
     if(d.go!=null) {
+      if(el.classList.contains('rp-ref')&&opts.inspectPosition)return opts.inspectPosition(+d.go,+d.r||round);
       if(el.classList.contains('rt-band')){
         state.view='first';state.weapon='all';container.scrollTop=0;
       }
@@ -265,7 +272,7 @@ export function renderTraining(container,opts) {
       return seek(+d.shot);
     }
     if(d.opt) {
-      if(d.opt==="view"||d.opt==="scene"||d.opt==="side"||d.opt==="infoPage")container.scrollTop=0;
+      if(d.opt==="view"||d.opt==="scene"||d.opt==="side"||d.opt==="position"||d.opt==="infoPage")container.scrollTop=0;
       state[d.opt]=d.val;
       state.shot=null;
       state.more=false;

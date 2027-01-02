@@ -94,9 +94,9 @@ export function eventBar(data,s,r,tick,id,anchor){
   if(!detail)detail=after?`距下一次对敌击杀 ${fmt((after.tick-t)/64)} 秒`:'本回合没有后续对敌击杀';
   return `<b>${anchor!=null?'片段中心':e?eventKind(e):'回合动态'}</b><span title="${detail}">${detail}</span><em>${anchor!=null?'#'+anchor:''}</em>${arrow(before,'‹','上一次对敌击杀')}${arrow(after,'›','下一次对敌击杀')}`;
 }
-export function downloadReport(data,summary,cover){
+export function downloadReport(data,summary,cover,world=null){
   const a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob([reportHtml(data,summary,cover)],{type:'text/html;charset=utf-8'}));
+  a.href=URL.createObjectURL(new Blob([reportHtml(data,summary,cover,world)],{type:'text/html;charset=utf-8'}));
   a.download='RoundMind-'+String(data.map).replace(/^de_/,'')+'-分析报告.html';
   a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
 }

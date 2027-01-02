@@ -47,7 +47,7 @@ def web_files(root=WEB):
              'pov-effects.mjs', 'collision.mjs', 'smoke.mjs',
              'vendor/three*.js', 'assets/studio.json.gz', 'assets/pro.json.gz', 'assets/de_*.mesh',
              'assets/roundmind.ico', 'assets/studio*.woff2', 'assets/studio*.png',
-             'assets/studio-rm16.glb','assets/studio-opener.mp4','assets/studio-opener.jpg')
+             'assets/studio-rm16.glb','assets/studio-opener.mp4','assets/studio-opener.jpg','assets/studio-surprise.mp4')
     return {'/' + p.relative_to(root).as_posix(): p
             for glob in paths for p in root.glob(glob)
             if p.is_file() and p.resolve().is_relative_to(root.resolve())}

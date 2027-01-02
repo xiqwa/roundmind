@@ -7,6 +7,8 @@ are normalized by studio_build before they reach this boundary.
 from __future__ import annotations
 
 import gzip
+import base64
+import struct
 import json
 import math
 import re
@@ -65,6 +67,7 @@ class RoundIndex:
     end: int
     flashes: tuple | None
     throws: tuple | None
+    camera: tuple | None = None
 
     @classmethod
     def build(cls, replay, events):
@@ -77,9 +80,14 @@ class RoundIndex:
         rows = tuple(tuple(tuple(p[:11]) for p in players) for _, players in frames)
         flashes = events.get('flashes') if events.get('flashCoverage') is not False else None
         throws = events.get('throws')
+        cam = replay.get('camera') or {}
+        camera = None
+        if cam.get('v') == 1:
+            tracks = {pid: base64.b64decode(encoded) for pid, encoded in cam['actors'].items()}
+            camera = (replay['start'], tuple(cam['guns']), MappingProxyType(tracks))
         return cls(ticks, rows, replay['end'],
                    tuple(tuple(e[:4]) for e in flashes) if isinstance(flashes, list) else None,
-                   tuple(tuple(e[:4]) for e in throws) if isinstance(throws, list) else None)
+                   tuple(tuple(e[:4]) for e in throws) if isinstance(throws, list) else None, camera)
 
 
 @dataclass(frozen=True, slots=True)
@@ -143,6 +151,28 @@ def _player(row):
                 weapon_id=weapon if isinstance(weapon, str) else None, duck=_number(duck))
 
 
+def _exact_player(replay, me, tick):
+    if not replay.camera:
+        return None
+    start, guns, tracks = replay.camera
+    raw = tracks.get(me[0], b'')
+    if len(raw) % 26:
+        return None
+    lo, hi = 0, len(raw) // 26
+    while lo < hi:
+        mid = (lo + hi) // 2
+        dt, = struct.unpack_from('<H', raw, 26 * mid)
+        if dt < tick - start:
+            lo = mid + 1
+        elif dt > tick - start:
+            hi = mid
+        else:
+            x,y,z,yaw,pitch,duck,hp,gun = struct.unpack_from('<iiihhBBB', raw, 26 * mid + 2)
+            return _player((me[0],me[1],1,x/32,y/32,z/32,yaw/128,pitch/128,
+                            None if hp == 255 else hp,guns[gun] if gun < len(guns) else None,duck/255))
+    return None
+
+
 def _project(match, round_number, requested_tick, observer_id):
     replay = match.rounds.get(round_number)
     if replay is None:
@@ -176,8 +206,9 @@ def _project(match, round_number, requested_tick, observer_id):
     if me is None:
         record.update(status='unknown', reason='no_history' if i < 0 else 'missing_observer')
         return dict(record=record, provenance=provenance, estimates=None)
-    actual = replay.ticks[i]
-    player = _player(me)
+    exact = _exact_player(replay, me, requested_tick)
+    actual = requested_tick if exact else replay.ticks[i]
+    player = exact or _player(me)
     missing.extend('player.'+k for k, v in player.items() if v is None)
     record.update(player=player, source_tick=actual, status='recorded')
     evidence('frame', actual, observer_id)

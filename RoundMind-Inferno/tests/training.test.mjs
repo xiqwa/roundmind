@@ -30,8 +30,8 @@ test('M2 ignores future payloads before reading direction, position or actor',()
   const signals=audibleCues(channel,510);
   assert.equal(signals.length,1);
   assert.equal(signals[0].model,'pin_pull');
-  assert.equal(signals[0].strength,50);
-  assert.equal(signals[0].sector,'S(-2,1)');
+  assert.equal(signals[0].strength,45);
+  assert.equal(signals[0].sector,null); // no event-time listener pose
   assert.equal(throwWindow([guarded([511],1)],'T',510).events.length,0);
   assert.deepEqual(pastSmoke([guarded([511],1)],510),[]);
   const active=pastSmoke([[110,541,[30,20,10]]],510);
@@ -54,7 +54,8 @@ test('M2 utility counts own throws in the preceding three seconds, not the next 
 
 test('M2 coarse sectors use signal age, half-life and the repository weighting model',()=>{
   const seen=[{t:612,self:true,sector:'S(0,1)'}];
-  const cues=audibleCues({half:8,cues:[[100,'gun',1,100,0,'S(0,1)','gunshot'],[100,'step',2,80,0,'S(-1,1)','step']]},612);
+  // Unit test the pooling stage on already estimated cells.
+  const cues=[{t:100,kind:'gun',strength:100,sector:'S(0,1)'},{t:100,kind:'step',strength:80,sector:'S(-1,1)'}];
   const areas=coarseSignals(cues,seen,612,64,8);
   assert.deepEqual(areas.map(s=>s.sector),['S(0,1)','S(-1,1)']);
   assert.equal(areas[0].weight,1.5);

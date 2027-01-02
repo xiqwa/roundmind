@@ -3,6 +3,7 @@
 // extra diagnostic rays or 512-sample Monte Carlo in the interactive path.
 // Run "node --test tests/studio-optics.test.mjs" to check numerical parity.
 import * as THREE from './vendor/three.module.min.js';
+import {scopeFov} from './studio-camera.mjs';
 const {Vector3}=THREE;
 
 export const VOXEL = 16;
@@ -327,7 +328,7 @@ export function smokeLimitedRange(world,origin,direction,limit,active,tick,hz) {
 
 /**
  * 中心透射率采用均值噪声，134 个周边格按立体角加权。
- * 采用 64 tick/s、16:9 针孔视场，未计开镜、HE 炸洞或子弹通道。
+ * 采用 64 tick/s、16:9 针孔视场，按已知开镜视角调整。未计 HE 炸洞或子弹通道。
  * active 与 estimated 都只统计此刻有效的烟，后者表示缺失实测结束时间。
  */
 export function measureView(world,player,smokes,tick) {
@@ -356,7 +357,7 @@ export function measureView(world,player,smokes,tick) {
   if(!layers.length)return {center:1,affected:0,blocked:0,active:0,estimated:0};
   if(typeof world.blocked!=='function') throw new Error('碰撞网格无法判断烟雾扩散');
   const eye=player,{yaw,pitch}=player;
-  const fov=DEFAULT_VERTICAL_FOV,aspect=DEFAULT_ASPECT,grid=DEFAULT_GRID,thresholds=DEFAULT_THRESHOLDS;
+  const fov=scopeFov(player)??DEFAULT_VERTICAL_FOV,aspect=DEFAULT_ASPECT,grid=DEFAULT_GRID,thresholds=DEFAULT_THRESHOLDS;
 
   const duck = finite(eye.duck) ? clamp(eye.duck, 0, 1) : 0;
   const cols = Math.max(1, Math.floor(grid?.cols ?? DEFAULT_GRID.cols));

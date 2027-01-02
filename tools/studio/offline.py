@@ -23,6 +23,8 @@ def compileModule(path):
     s=once(s,"fetch(new URL('./assets/'+map+'.mesh',import.meta.url))","globalThis.RMasset(map+'.mesh')")
  if path=='studio-evidence.mjs':
     s=s[:s.index('export async function compareRecord')]+"export async function compareRecord(){return 'unavailable'}\n"+s[s.index('function same('):]
+ if path=='studio-real.mjs':
+    s=once(s,"video.src='assets/studio-surprise.mp4';","video.src=document.getElementById('rmPremiere').src;")
  if path=='studio.mjs':
     s=once(s,"file?await fetch('/import',{method:'POST',body:file}):await fetch('assets/'+(src==='pro'?'pro':'studio')+'.json.gz')","await globalThis.RMasset('studio.json')")
     s=once(s,"fetch('assets/studio-rm16.glb')","globalThis.RMasset('studio-rm16.glb')")
@@ -60,6 +62,7 @@ page=page.replace('点「查证据」可核对原始采样，并按内容检索�
 for ext,mime in [('mp4','video/mp4'),('jpg','image/jpeg')]:
  path='assets/studio-opener.'+ext
  page=once(page,path,'data:'+mime+';base64,'+b64((root/path).read_bytes()))
+page=once(page,'</body>', '<video hidden id="rmPremiere" preload="none" src="data:video/mp4;base64,'+b64((root/'assets/studio-surprise.mp4').read_bytes())+'"></video></body>')
 page+='<!-- '+((root/'vendor/LICENSE').read_text('utf8')+'\n'+(app/'LICENSE').read_text('utf8')).replace('--','—')+' -->'
 out.write_text(page,'utf8')
 print(out.name,out.stat().st_size,'bytes',len(js),'modules')

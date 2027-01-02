@@ -21,7 +21,7 @@ from collector.m1_trade import trade_quality_report
 from collector.m2_info import (
     ACOUSTIC_RADIUS, BELIEF_HALF_LIFE, DEFAULT_HALF_LIFE,
     VULNERABILITY_POST_TICKS, VULNERABILITY_PRE_TICKS, _audibility, _azimuth_deg,
-    _infer_economy_tier, _coarse_sector,
+    _infer_economy_tier,
 )
 from collector.replay import SAMPLE_STEP, TICK_RATE
 
@@ -102,11 +102,13 @@ def _signals(match, replays):
             if tier == 'inaudible':
                 continue
             angle = _azimuth_deg(st[3:6],st[6],pos)
-            # Store a coarse 8-way direction, never exact distance or identity.
+            # Keep only octant and five coarse loudness levels. Slot 5 used
+            # to carry the source's actual cell, which is post-match truth.
             sector = None if angle is None else int(math.floor((-angle+22.5)/45)) % 8
             source = {'gun':'gunshot','blast':'detonate','throw':'pin_pull'}.get(kind,kind)
-            result[n][pid]['cues'].append([t,kind,sector,round(strength*100),int(tier=='faint'),
-                                           _coarse_sector(pos),source])
+            level = round(strength * 100)
+            band = 94 if level >= 83 else 68 if level >= 55 else 45 if level >= 37 else 30 if level >= 25 else 22
+            result[n][pid]['cues'].append([t,kind,sector,band,int(tier=='faint'),None,source])
     return result
 
 

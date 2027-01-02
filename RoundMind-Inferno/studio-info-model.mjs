@@ -41,6 +41,19 @@ export const range={gunshot:2400,detonate:2000,step:1100,pin_pull:650,bounce:900
 export const direct=s=>['gun','step','throw'].includes(s.kind)&&!['detonate','bounce'].includes(s.model);
 export const directionName=i=>directions[i]??'方位未知';
 export const cellAt=(x,y)=>'S('+Math.floor(x/650)+','+Math.floor(y/650)+')';
+// Same levels as studio_training._signals. Older files also go through this
+// filter. Do not invert the detailed attenuation curve to recover distance.
+const bands=[[83,94,.13],[55,68,.375],[37,45,.61],[25,30,.835],[0,22,1.05]];
+export const loudnessBand=x=>Number.isFinite(x)&&x>0?bands.find(([lower])=>x>=lower)[1]:x===0?0:null;
+export function estimateSoundCell(cue,listener){
+  const band=bands.find(([,level])=>cue.strength===level);
+  if(!band||!(cue.range_u>0)||!Number.isInteger(cue.dir)||cue.dir<0||cue.dir>7||
+     !listener||![listener.x,listener.y,listener.yaw].every(Number.isFinite))return null;
+  // The cue's octant is relative to the listener AT THE EVENT, not the
+  // current heading. Each band projects its representative radius only.
+  const angle=(listener.yaw-45*cue.dir)*Math.PI/180,distance=cue.range_u*band[2];
+  return cellAt(listener.x+distance*Math.cos(angle),listener.y+distance*Math.sin(angle));
+}
 const coords=s=>/^S\((-?\d{1,3}),(-?\d{1,3})\)$/.exec(s);
 export function cellName(map,sector){
   const m=coords(sector);

@@ -1,6 +1,8 @@
-import {drawUtility,actorRadius} from './studio-markers.mjs';
+import {drawUtility,actorRadius,munitions} from './studio-markers.mjs';
 import {figures,actorPose} from './studio-actors.mjs';
-import {finishes,facadeGLSL,skyGLSL,handsView} from './studio-surface.mjs';
+import {finishes,facadeGLSL,skyGLSL} from './studio-surface.mjs';
+import {handsView} from './studio-hands.mjs';
+import {scopeFov} from './studio-camera.mjs';
 // RoundMind | local, coordinate-preserving cutaway viewer.
 // All vectors use the demo's native right-handed XYZ coordinate system (Z up).
 import * as T from './vendor/three.module.min.js';
@@ -26,7 +28,10 @@ const eyeHeight = p => 64 - 18*clamp(p.duck||0,0,1);
 
 const vertexShader = `
 varying vec3 wp;
+attribute vec4 coat;
+varying vec4 panel;
 void main(){
+  panel=coat;
   wp = (modelMatrix*vec4(position,1.)).xyz;
   gl_Position = projectionMatrix*viewMatrix*vec4(wp,1.);
 }`;
@@ -48,6 +53,18 @@ float shade(vec3 pos){
   vec3 q = (lightTransform*vec4(pos,1.)).xyz*.5+.5;
   if (min(q.x,q.y)<0.||max(q.x,q.y)>1.)return .5;
   float v = 0.;
+  if(classic<.5){
+    // Quadratic B-spline PCF. Interpolate the visibility tests rather than
+    // filtering raw depths, retaining a stable penumbra across texel edges.
+    vec2 xy=q.xy*2048.,s=floor(xy)+.5,f=xy-s;
+    vec2 wm=.5*(.5-f)*(.5-f),wc=.75-f*f,wp1=.5*(.5+f)*(.5+f);
+    vec3 wx=vec3(wm.x,wc.x,wp1.x),wy=vec3(wm.y,wc.y,wp1.y);
+    for(int i=0;i<3;i++)for(int j=0;j<3;j++){
+      float z=textureLod(sunDepth,(s+vec2(i-1,j-1))/2048.,0.).x;
+      v+=wx[i]*wy[j]*smoothstep(-.00035,.00035,z-q.z+.00041);
+    }
+    return v;
+  }
   for(int i=-1;i<=1;i++) for(int j=-1;j<=1;j++){
     float z = textureLod(sunDepth,q.xy+vec2(i,j)/2048.,0.).x;
     v += smoothstep(-.00045,.00045,z-q.z+.00057);
@@ -97,8 +114,8 @@ void main(){
     }
     finish+=vec3(.20,.179,.125)*(1.-smoothstep(0.,4.,cut-wp.z));
     float clarity=smoothstep(0.,1.,nearView);
-    vec3 haze=mix(vec3(.079,.12,.166),vec3(.795,.835,.847),clarity);
-    float aerial=smoothstep(210.,3500.,length(cameraPosition-wp));
+    vec3 haze=mix(vec3(.079,.12,.166),vec3(.904,.867,.782),clarity);
+    float aerial=1.-exp(-max(0.,length(cameraPosition-wp)-90.)*.000465);
     finish*=mix(.83+.17*smoothstep(-155.,60.,wp.z-pivot.z),1.,clarity);
     finish=mix(finish,haze,mix(fog*.87,min(.68,.56*aerial+.10*fog),clarity));
     gl_FragColor=vec4(finish,1.);
@@ -116,24 +133,61 @@ float metric(vec2 uv) {
   float z = textureLod(depth,uv,0.).x;
   return (znear*zfar)/(zfar-z*(zfar-znear));
 }
+vec3 eyePoint(vec2 uv,float d){
+  return vec3((uv*2.-1.)*skyScale,-1.)*d;
+}
+vec3 neighbor(vec2 uv){return eyePoint(uv,metric(uv));}
+vec3 deltaFor(vec3 p,vec2 stepPx){
+  // Prefer the shallow side at discontinuities. This avoids dark halos on
+  // the leading edge of a player silhouette or at the top of a stair.
+  vec3 a=neighbor(tex+stepPx)-p,b=p-neighbor(tex-stepPx);
+  return abs(a.z)<abs(b.z)?a:b;
+}
+float cover(vec3 p,vec3 n,vec2 offset){
+  vec3 q=neighbor(tex+round(offset)*pixel)-p;
+  float r2=max(.00001,dot(q,q));
+  return max(0.,dot(n,q)*inversesqrt(r2)-.076)*(1.-smoothstep(64.,2880.,r2));
+}
+float contactShade(float depthEye){
+  vec3 p=eyePoint(tex,depthEye);
+  vec3 n=cross(deltaFor(p,vec2(pixel.x,0.)),deltaFor(p,vec2(0.,pixel.y)));
+  n*=inversesqrt(max(1.e-15,dot(n,n)));
+  float extent=clamp(14./(depthEye*pixel.y*skyScale.y),5.,66.);
+  float sum=0.;
+  vec2 dir=vec2(.966,.259);
+  for(int i=0;i<6;i++){
+    vec2 outer=vec2(.866*dir.x-.5*dir.y,.5*dir.x+.866*dir.y);
+    float a=cover(p,n,dir*max(2.,.17*extent));
+    float b=cover(p,n,outer*extent*(.56+.094*float(i)));
+    sum+=.58*a+.42*b;
+    dir=vec2(.5*dir.x-.866*dir.y,.866*dir.x+.5*dir.y);
+  }
+  return min(.43,.197*sum);
+}
 void main(){
   float d = metric(tex);
   vec3 c = texture2D(base,tex).rgb;
   float occ = 0., rim = 0.;
   if(d < zfar*.98){
-    vec2 r = vec2(.866,.5);
-    for(int i=0;i<8;i++){
-      float edge = d-metric(tex+r*pixel*1.25);
-      float gap = d-metric(tex+r*pixel*(3.+float(i)));
-      float thick = max(2.,d*pixel.y*1.4);
-      occ += smoothstep(thick,5.*thick,gap)*(1.-smoothstep(80.,280.,gap));
-      rim += smoothstep(3.*thick,12.*thick,abs(edge));
-      r = vec2(.707*(r.x-r.y),.707*(r.x+r.y));
+    if(classic<.5&&nearView>.5){
+      c*=1.-contactShade(d);
+      c+=.158*c*(1.-c)*(2.*c-1.);
+      c+=vec3(.002,.009,.021)*(1.-c);
+    }else{
+      vec2 r = vec2(.866,.5);
+      for(int i=0;i<8;i++){
+        float edge = d-metric(tex+r*pixel*1.25);
+        float gap = d-metric(tex+r*pixel*(3.+float(i)));
+        float thick = max(2.,d*pixel.y*1.4);
+        occ += smoothstep(thick,5.*thick,gap)*(1.-smoothstep(80.,280.,gap));
+        rim += smoothstep(3.*thick,12.*thick,abs(edge));
+        r = vec2(.707*(r.x-r.y),.707*(r.x+r.y));
+      }
+      c *= 1.-mix(.055,.070,classic)*occ-mix(.029,.043,classic)*rim;
     }
-    c *= 1.-mix(.055,.070,classic)*occ-mix(.029,.043,classic)*rim;
     vec3 sampleA = texture2D(base,tex+pixel*vec2(.53,.53)).rgb;
     vec3 sampleB = texture2D(base,tex-pixel*vec2(.53,.53)).rgb;
-    c = mix(c,(sampleA+sampleB)*.5,.26);
+    c = mix(c,(sampleA+sampleB)*.5,classic<.5&&nearView>.5?.18:.26);
   }else{
     vec2 grid = abs(fract(gl_FragCoord.xy/48.-.5)-.5)*48.;
     float lines = (1.-smoothstep(.0,1.,min(grid.x,grid.y))) * .042;
@@ -185,7 +239,8 @@ export async function mountSandbox(container, {map='de_inferno', onSelect=()=>{}
   geo.setAttribute('position',new T.BufferAttribute(vertices,3));
   geo.setIndex(new T.BufferAttribute(indices,1));
   const cut={value:preset.cut}, pov={value:0};
-  const classic={value:0},nearView={value:0},finish=finishes(map);
+  const classic={value:0},nearView={value:0},finish=finishes(map,vertices,indices);
+  geo.setAttribute('coat',new T.BufferAttribute(finish.panels,4,true));
   const stone=new T.ShaderMaterial({
     uniforms:{cut,sun:{value:sun},range:{value:4500},pivot:{value:center.clone()},pov,aperture:{value:0},
       falloff:{value:0},mapCenter:{value:center.clone()},classic,nearView,...finish.uniforms,focal:{value:new T.Vector4(0,0,0,0)},
@@ -198,11 +253,12 @@ export async function mountSandbox(container, {map='de_inferno', onSelect=()=>{}
   });
   const ground=new T.Mesh(geo,stone);scene.add(ground);
   const actors=new T.Group();scene.add(actors);
-  const markers=figures(actors);
+  const markers=figures(actors),fx=munitions(actors);
   const composite=new T.Scene(), screen=new T.OrthographicCamera(-1,1,1,-1,0,1);
   const post=new T.ShaderMaterial({
     uniforms:{base:{value:buffer.texture},depth:{value:buffer.depthTexture},volume:{value:smokeBuffer.texture},
       withSmoke:{value:0},pixel:{value:new T.Vector2()},znear:{value:8},zfar:{value:18000},pov,classic,nearView,
+      patina:finish.uniforms.patina,region:finish.uniforms.region,
       skyFrame:{value:new T.Matrix3()},skyScale:{value:new T.Vector2()},sunDir:{value:sun}},
     vertexShader:'varying vec2 tex; void main(){ tex=uv;gl_Position=vec4(position.xy,0.,1.); }',
     fragmentShader:postShader,depthTest:false,depthWrite:false
@@ -233,13 +289,15 @@ export async function mountSandbox(container, {map='de_inferno', onSelect=()=>{}
     return wedge;
   }
   const focus=()=>frame.players.find(p=>p.id===frame.focusId&&valid(p));
+  let scope=null;
   function configure(){
     const p=focus(), first=p&&mode==='pov', following=p&&mode==='follow', top=mode==='top';
     const target=view.target?P(...view.target):p?vector(p,35):center.clone();
     let distance=view.distance;
     if(!p&&!view.target)distance=clamp(distance*preset.distance/2220,180,9500);
     pov.value=first?1:0;
-    camera.near=first?1:Math.min(15,distance*.015);camera.fov=first?73.739795:following?58:top?27:44;
+    scope=first&&frame.inspectProgress==null?scopeFov(p):null;
+    camera.near=first?1:Math.min(15,distance*.015);camera.fov=first?(scope??73.739795):following?58:top?27:44;
     camera.updateProjectionMatrix();
     post.uniforms.znear.value=camera.near;
     if(first){
@@ -271,7 +329,8 @@ export async function mountSandbox(container, {map='de_inferno', onSelect=()=>{}
     // Quantize the section plane to avoid invalidating the shadow texture for
     // every sub-unit step on slopes. Disable sectioning in first person.
     cut.value=first?2300:(view.cut??(p?Math.round((p.z+(following?89:148))/12)*12:preset.cut));
-    markers.update(frame.players, first?p.id:null,frame);
+    markers.update(frame.players, first?p.id:null,frame.closeup&&!frame.observing?{...frame,footWorld:getWorld()}:frame);
+    fx.update(frame);
     if(shadowCut!==cut.value){
       ground.material=depthOnly;actors.visible=false;
       renderer.setRenderTarget(sunTarget);renderer.render(scene,light);
@@ -306,6 +365,18 @@ export async function mountSandbox(container, {map='de_inferno', onSelect=()=>{}
       return;
     }
     if(mode==='pov'&&f){
+      if(scope){
+        const x=W/2,y=H/2,r=Math.min(x,y)*.965;
+        cx.save();
+        cx.beginPath();cx.rect(0,0,W,H);cx.arc(x,y,r,0,Math.PI*2,true);
+        cx.fillStyle='#030506';cx.fill('evenodd');
+        const glass=cx.createRadialGradient(x,y,r*.68,x,y,r);
+        glass.addColorStop(0,'#0000');glass.addColorStop(.90,'#0002');glass.addColorStop(1,'#000c');
+        cx.fillStyle=glass;cx.fillRect(0,0,W,H);
+        stroke([[x-r,y],[x+r,y]],'#070909',1.25,.97);
+        stroke([[x,y-r],[x,y+r]],'#070909',1.25,.97);
+        cx.restore();
+      }else
       for(const [i,j] of [[1,0],[0,1],[-1,0],[0,-1]]){
         const bar=[[W/2+i*4,H/2+j*4],[W/2+i*11,H/2+j*11]];
         stroke(bar,'#050c18',3.6,.75);stroke(bar,'#a5ffe8',1.6,1);
@@ -447,11 +518,11 @@ export async function mountSandbox(container, {map='de_inferno', onSelect=()=>{}
     renderer.render(scene,camera);
     post.uniforms.withSmoke.value=renderSmoke()?1:0;
     renderer.setRenderTarget(null);renderer.render(composite,screen);
-    if(mode==='pov'&&!frame.observing&&!frame.dual&&!frame.classic&&!document.body.classList.contains('dual')){
+    if(mode==='pov'&&!scope&&!frame.observing&&!frame.dual&&!frame.classic&&!document.body.classList.contains('dual')){
       const p=focus();
       if(p){
         hands??=handsView();
-        hands.draw(renderer,camera.aspect,actorPose(p,frame),p,frame.tick??0,frame.tickRate||64);
+        hands.draw(renderer,camera.aspect,actorPose(p,frame),p,frame.visualTick??frame.tick??0,frame.tickRate||64,frame);
       }
     }
     overlay();
@@ -578,7 +649,7 @@ export async function mountSandbox(container, {map='de_inferno', onSelect=()=>{}
   function destroy(){
     if(disposed)return;
     disposed=true;cancelAnimationFrame(request);events.abort();observer.disconnect();
-    markers.destroy();clouds?.dispose();finish.dispose();hands?.dispose();world=null;
+    fx.destroy();markers.destroy();clouds?.dispose();finish.dispose();hands?.dispose();world=null;
     for(const obj of [stone,depthOnly,geo,sunTarget,smokeBuffer,buffer,post,quad.geometry])obj.dispose();
     renderer.dispose();canvas.remove();hud.remove();container.style.position=original;
   }

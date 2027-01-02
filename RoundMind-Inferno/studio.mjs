@@ -11,6 +11,8 @@ import {states,trails} from './studio-core.mjs';
 import {poseUI,flagsAt,eventList} from './studio-cut.mjs';
 import {parseRig} from './studio-actors.mjs';
 import {senseUI} from './studio-sense.mjs';
+import {cameraPlayers} from './studio-camera.mjs';
+import {openReal} from './studio-real.mjs';
 
 const $=id=>document.getElementById(id), all=sel=>[...document.querySelectorAll(sel)];
 const esc=s=>String(s??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -25,7 +27,7 @@ let filter='opening',matchPage='events',filterPlayer='',activeSource='sample';
 let story,roundRow,inventory=[],kind='',picked=null,mirror=null,pair=null,pairRequest=0;
 let reel=null,autoNext=null,closeup=false;
 let bones=true,rig=null,rigName='',classic=false,poseView='angle',preview=null,spin=0,serialRig=0,reviewKey='';
-let tape=null;
+let tape=null,reelMode=false,visualTick=0;
 const hiddenPOV=()=>tab==='info'||tab==='sense';
 const scopeKey=()=>[data.match_id,replay.n,tick,focusId].join('/');
 const observeAt=()=>queryObservation({datasetId:data.match_id,mapId:data.map,round:replay.n,replay,tick,focusId,hz:data.rate,data:data.training,playing,getWorld:()=>viewer?.getWorld()});
@@ -76,7 +78,8 @@ function play(to=null){
   $('play').setAttribute('aria-label','暂停');
   function step(now){
     if(!playing)return;
-    tick=Math.min(stopAt,origin+Math.max(0,Math.floor((now-clock0)*.064*Number($('speed').value))));
+    visualTick=Math.min(stopAt,origin+Math.max(0,(now-clock0)*data.rate*.001*Number($('speed').value)));
+    tick=Math.floor(visualTick);
     if(tick>=stopAt){
       finish(true);
       if(reel){if(reel.index+1<reel.items.length)autoNext=setTimeout(()=>playScene(reel?.index+1),720);else clearReel();}
@@ -153,7 +156,10 @@ function draw(){
   if(!viewer||!data||!replay)return;
   const observing=hiddenPOV();
   document.body.classList.toggle('observing',observing);
-  const players=observing?measuredFrame(replay,tick,focusId).map(p=>({...p,name:data.names[p.id]})):states(replay,tick,data.names,playing);
+  const clock=playing&&visualTick>=tick&&visualTick<tick+1?visualTick:tick;
+  const precise=!observing&&['pov','follow'].includes(mode);
+  const sample=observing?measuredFrame(replay,tick,focusId).map(p=>({...p,name:data.names[p.id]})):states(replay,clock,data.names,playing);
+  const players=precise?cameraPlayers(replay,sample,clock,playing):sample;
   const me=players.find(p=>p.id===focusId);
   const rd=data.training?.rounds[replay.n];
   const smokeRows=observing?pastSmoke(rd?.smokes,tick,data.rate):rd?.smokes;
@@ -161,10 +167,12 @@ function draw(){
   if(rd)for(const p of players)p.flash=queryFlashEffect(rd.flashCoverage?rd.flashes:null,p.id,tick,data.rate).remaining_s;
   const friend=id=>players.some(p=>p.id===id);
   const fire=rd?.gunfire||[],throws=rd?.throws||[];
-  const actionState=observing?{}:flagsAt(rd?.poseStates?.[focusId],me?.at);
+  const actionState=observing?{}:me?.action??flagsAt(rd?.poseStates?.[focusId],me?.at);
   const frame={tick,tickRate:data.rate,round:replay.n,players,focusId,smokes,observing,classic,dual:!!pair,
+    poseStates:observing?undefined:rd?.poseStates,cinematicMotion:!observing,
     actionState,bones:closeup&&tab==='pose'&&bones,rig:closeup&&tab==='pose'?rig:null,
-    previewInspectIds:preview!==null&&tab==='pose'?[focusId]:[],inspectProgress:preview,
+    reelMode,visualTick:observing?tick:clock,
+    previewInspectIds:preview!==null&&(reelMode||tab==='pose')?[focusId]:[],inspectProgress:preview,
     replay:observing?undefined:replay,previousPlayers:observing?(me?measuredFrame(replay,me.at-1,focusId):[]):undefined,
     gunfire:observing?fire.filter(e=>e[0]<=tick&&e[0]>=tick-32&&friend(e[1])):fire,
     throws:observing?throws.filter(e=>e[0]<=tick&&e[0]>=tick-64&&friend(e[3])):throws,
@@ -173,11 +181,12 @@ function draw(){
     deaths:observing?[]:deathMarks(),utilityPick:tab==='utility'?selected():null,closeup,
     contacts:observing||tab==='utility'||closeup?[]:contacts()};
   viewer.setFrame(frame);
-  if(pair&&mirror)mirror.setFrame({...frame,focusId:pair.right});
+  if(pair&&mirror){const b=players.find(p=>p.id===pair.right);mirror.setFrame({...frame,focusId:pair.right,actionState:b?.action??flagsAt(rd?.poseStates?.[pair.right],b?.at)});}
   if(closeup&&me?.alive)viewActor(me);
   $('poseTag').hidden=tab!=='pose'||!closeup||!me?.alive;
   $('poseTag').textContent=$('poseTag').hidden?'':preview!==null?'手动检视演示　·　非实录':bones?'关节重建　/　左青　右橙':'姿态重建　/　动作示意';
   syncTape();
+  if(reelMode)paintPlayer(me);
   narrate(observing,me);
   $('subject').className='subject '+(me?.side??'');
   $('subject').innerHTML=me?`<small>${esc(me.side)}</small><b>${esc(me.name)}</b><span>${me.alive?weapon(me.weapon):'已阵亡'}</span><small>${me.hp??'—'} HP</small>`:'此刻无选手快照';
@@ -186,7 +195,7 @@ function draw(){
   $('clock').textContent=stamp(tick-replay.start)+' / '+stamp(replay.end-replay.start);
   $('readout').textContent='TICK '+tick+((me&&me.at!==tick&&!playing)?' · 采样 '+me.at:'');
   $('feed').innerHTML=observing?'':replay.kills.filter(e=>e[0]<=tick&&tick-e[0]<224).slice(-3).map(([,a,b,w])=>`<div>${esc(data.names[a]||'环境')}　<small>${weapon(w)}</small>　${esc(data.names[b])}</div>`).join('');
-  if(playing && performance.now()-panelTime<122)return;
+  if(reelMode||playing && performance.now()-panelTime<122)return;
   const fact=observing?`<b>本人视野</b><span>${esc(me?.name)}　·　仅显示本人和同侧模型　·　采样 ${me?.at??'未知'}</span>`:eventBar(data,summary,replay,tick,focusId,clipAnchor);
   if($('fact').innerHTML!==fact)$('fact').innerHTML=fact;
   $('clip').disabled=replay.start===replay.end;
@@ -195,7 +204,13 @@ function draw(){
   const analysis=tab==='info'||tab==='aim';
   train.hidden=!analysis;elPanel.hidden=analysis;$('who').hidden=!analysis&&tab!=='pose'&&tab!=='sense';
   if(analysis){
-    renderTraining(train,{tab,playing,match:observing?undefined:data,datasetId:data.match_id,mapId:data.map,hz:data.rate,data:data.training,replay,names:data.names,round:replay.n,tick,focusId,players,seek,select,inspectInfo:(t,n=replay.n)=>target(n,t,focusId,'info','pov'),getWorld:()=>viewer?.getWorld?.()});
+    renderTraining(train,{tab,playing,match:observing?undefined:data,datasetId:data.match_id,mapId:data.map,hz:data.rate,data:data.training,replay,names:data.names,round:replay.n,tick,focusId,players,seek,select,
+      inspectPosition:(t,n)=>{
+        const id=focusId;
+        if(n!==replay.n)setRound(n);
+        focusId=id;camera('pov');seek(t);
+      },
+      inspectInfo:(t,n=replay.n)=>target(n,t,focusId,'info','pov'),getWorld:()=>viewer?.getWorld?.()});
   }else if(tab==='pose'||tab==='sense'){
     const html=tab==='pose'?poseUI({frame,me,rd,view:poseView,rigName,classic,recording:tape&&tape.label}):
       senseUI({snapshot:observeAt(),rd,replay,tick,focusId,hz:data.rate,mapId:data.map,reveal:reviewKey===scopeKey()});
@@ -246,6 +261,7 @@ function target(n,t,id,where='round',cam='orbit',sub=''){
   if(t!==tick)toast('该事件超出位置采样区间，已定位到最近一帧');
   resetTraining(train);
   camera(cam);showTab(where);composition();
+  if(mode!==cam&&!hiddenPOV()&&where!=='pose'){camera(cam);draw();}
   if(sub){
     train.querySelector('[data-val="'+sub+'"]')?.click();
     const pivot=sub==='trade'?summary.events.find(a=>a.round===n&&a.tick===t&&a.trade)?.tradeTick:t;
@@ -307,7 +323,7 @@ $('export').onclick=()=>{
  finish();stopPreview();draw();
  let cover;
  try{cover={image:viewer.capture('image/jpeg',.87,true),caption:'R'+pad(replay.n)+'　/　TICK '+tick+'　·　'+(pair?'左侧视角':hiddenPOV()?'本人视角':closeup?'动作示意':'沙盘重建')};}catch{}
- downloadReport(data,summary,cover);toast('已导出全场赛后报告，含双方信息。');
+ downloadReport(data,summary,cover,viewer.getWorld());toast('已导出全场赛后报告，含双方信息。');
 };
 function composition(){
   if(hiddenPOV()||tab==='pose'||mode!=='orbit')return;
@@ -318,6 +334,7 @@ function composition(){
 }
 async function load(src,file=null){
   if(busy)return;
+  if(reelMode)leavePlayer();
   busy=true;finish();$('busy').hidden=false;$('busy').textContent=file?'本机正在解析录像…':'读取回合与选手位置…';
   source.disabled=$('load').disabled=true;
   try {
@@ -377,11 +394,13 @@ $('clip').onclick=segment;$('play').onclick=()=>play();$('prev').onclick=()=>see
 $('time').oninput=e=>seek(+e.target.value);
 $('events').onclick=e=>{
   const t=+e.target.dataset.t;if(!Number.isFinite(t)||tab==='info')return;
+  if(reelMode)return seek(t);
   if(e.target.classList.contains('util')){const item=inventory.find(x=>x.tick===t);if(item){kind='';return showUtility(item.id);}}
   const beat=story.moments.find(m=>m.tick===t);
   if(beat&&tab==='round')jumpBeat(beat);else seek(t);
 };
 $('round').onchange=e=>{if(!busy&&viewer){setRound(+e.target.value);
+  if(reelMode){camera('pov');draw();return;}
   if(hiddenPOV()){draw();return;}
   if(tab==='pose'){ensureClose();draw();return;}
  if(tab==='utility'&&selected())return showUtility(picked);
@@ -392,6 +411,18 @@ $('cases').onchange=()=>{
   const key=$('cases').value;$('cases').value='';
   if(!key||busy||data?.source!=='sample')return;
   document.body.classList.remove('expand');$('full').textContent='全景';
+  if(key==='scope5'||key==='focus5'){
+    const sniper=key==='scope5';
+    target(sniper?6:3,sniper?34525:20286,sniper?'p8':'p1','aim','pov');
+    train.querySelector('[data-val="position"]')?.click();
+    train.querySelector(sniper?'[data-val="sniper"]':'[data-val="rifle"]')?.click();
+    train.scrollTop=0;return;
+  }
+  if(key==='throw5'||key==='lens5'){
+    const toss=key==='throw5';
+    target(toss?1:6,toss?2597:34482,toss?'p10':'p8','round','pov');
+    enterPlayer();$('speed').value='.5';return play(toss?2698:34592);
+  }
   if(key==='rig'){
     setRound(1);tick=2918;focusId='p8';bones=true;poseView='angle';showTab('pose');return loadRig();
   }
@@ -482,10 +513,15 @@ $('jumpForm').onsubmit=e=>{
 $('help').onclick=()=>{finish();$('guide').showModal()};$('close').onclick=()=>$('guide').close();
 document.addEventListener('keydown',e=>{
   if(busy||!viewer||document.querySelector('dialog[open]')||e.ctrlKey||e.altKey||e.metaKey||e.target.matches('select,input,textarea,video'))return;
-  if(e.key===' ' && (!e.target.matches('button')||e.target.id==='play')){e.preventDefault();play();}
+  if(e.key.toLowerCase()==='v'&&!hiddenPOV()){e.preventDefault();return reelMode?leavePlayer():enterPlayer();}
+  if(reelMode&&e.key==='Escape')return leavePlayer();
+  if(reelMode&&e.key.toLowerCase()==='i')return previewHands();
+  if(reelMode&&/^[1-4]$/.test(e.key))return;
+  if(e.key===' ' && (reelMode||!e.target.matches('button')||e.target.id==='play')){e.preventDefault();play();}
   else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();seek(tick+(e.key==='ArrowLeft'?-1:1)*(e.shiftKey?64:1));}
-  else if(/^[1-4]$/.test(e.key))camera(['orbit','top','follow','pov'][+e.key-1]);
+  else if(/^[1-4]$/.test(e.key)){camera(['orbit','top','follow','pov'][+e.key-1]);draw();}
   else if(e.key.toLowerCase()==='g')openJump();
+  else if(e.key.toLowerCase()==='f'&&reelMode)$('widePlayer').click();
   else if(e.key.toLowerCase()==='f'||(document.body.classList.contains('expand')&&e.key==='Escape'))expand();
 });
 train.addEventListener('click',e=>{
@@ -497,6 +533,64 @@ function ensureClose(){
  if(!closeup){camera('orbit');closeup=true;active($('closeup'),true);}
 }
 function stopPreview(){cancelAnimationFrame(spin);preview=null;}
+function real(which){
+  finish();stopPreview();$('povVideo').pause();
+  opener.pause();openReal(which);
+  document.querySelector('.real-room')?.addEventListener('close',()=>{
+    if(cover.open&&!matchMedia('(prefers-reduced-motion: reduce)').matches)opener.play().catch(()=>{});
+  },{once:true});
+}
+function enterPlayer(){
+  if(busy||!viewer||hiddenPOV())return;
+  finish();camera('pov');reelMode=true;
+  document.body.classList.add('rm-watch');$('replayHud').hidden=false;
+  $('actorPick').replaceChildren(...Object.entries(data.names).map(([k,v])=>new Option(v,k)));
+  viewer.resize();draw();
+}
+function leavePlayer(){
+  finish();stopPreview();reelMode=false;$('povVideo').muted=true;$('povVideo').pause();
+  if(document.fullscreenElement===document.documentElement)document.exitFullscreen().catch(()=>{});
+  $('replayHud').hidden=true;document.body.classList.remove('rm-watch','rm-tape');
+  if(tab==='pose')ensureClose();
+  viewer.resize();draw();
+}
+function previewHands(){
+  if(!reelMode)return;
+  if(!$('localScreen').hidden)return toast('当前为本地原片，检视以录屏为准。');
+  if(classic)classic=false;
+  operatePose('flip');
+}
+function paintPlayer(me){
+  const video=!$('localScreen').hidden;
+  document.body.classList.toggle('rm-tape',video);
+  $('actorPick').value=focusId;
+  $('ammo').textContent=video?'':me?.alive?[me.hp+' HP',me.weapon,me.clip!=null&&me.clip>0?me.clip+' 发':''].filter(Boolean).join('  ·  '):'已离场';
+  $('replayStatus').textContent=video?(tape?.subject?'本地同步实录':'定位相同画面后点击对齐'):preview!=null?'检视演示 · 录像暂停':me?.highRate?'沙盘重建 · 逐 tick':'沙盘重建 · 采样';
+  $('inspectHands').hidden=video;$('inspectHands').textContent=preview==null?'检视':'收起';
+  $('filmSound').hidden=!video;$('filmSound').textContent=$('povVideo').muted?'开原声':'静音';
+  $('usePov').textContent=video?(tape?.subject?'卸下原片':'对齐此帧'):'载入原片';
+}
+$('immersive').onclick=enterPlayer;$('leavePlayer').onclick=leavePlayer;
+$('inspectHands').onclick=previewHands;$('seeReal').onclick=()=>real('inspect');
+$('actorPick').onchange=e=>select(e.target.value);
+function cyclePlayer(direction){
+  const people=states(replay,tick,data.names).filter(p=>p.alive);
+  if(!people.length)return;
+  const i=people.findIndex(p=>p.id===focusId);
+  select(people[(Math.max(0,i)+direction+people.length)%people.length].id);
+}
+$('whoLeft').onclick=()=>cyclePlayer(-1);$('whoRight').onclick=()=>cyclePlayer(1);
+$('filmSound').onclick=()=>{const v=$('povVideo');v.muted=!v.muted;draw();};
+$('widePlayer').onclick=async()=>{
+  try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen();}
+  catch{toast('此窗口不支持全屏，请使用浏览器全屏模式。');}
+};
+document.addEventListener('fullscreenchange',()=>{$('widePlayer').textContent=document.fullscreenElement?'退出全屏':'全屏';});
+$('usePov').onclick=()=>{
+ if($('localScreen').hidden){finish();$('povFile').click();return;}
+ if(tape?.subject){removeTape();draw();return;}
+ operatePose('align');
+};
 async function loadRig(file=null){
  const n=++serialRig;
  try{
@@ -509,7 +603,8 @@ async function loadRig(file=null){
  }catch(e){toast('模型未切换 · '+String(e.message).slice(0,95));}
 }
 function operatePose(k){
- if(tab!=='pose')return;
+ if(tab!=='pose'&&!reelMode)return;
+ if(k==='real')return real('inspect');
  if(k==='video')return $('povFile').click();
  if(k==='import')return $('glbFile').click();
  if(k==='align'){
@@ -520,14 +615,14 @@ function operatePose(k){
    v.controls=false;draw();return;
  }
  if(k==='unload'){removeTape();draw();return;}
- ensureClose();
+ if(!reelMode)ensureClose();
  if(k==='rm')return loadRig();
  if(k==='flip'){
    if(preview!==null){stopPreview();draw();return;}
    if(!states(replay,tick,data.names).some(p=>p.id===focusId&&p.alive))return toast('请先跳回存活时刻');
    finish();const then=performance.now();
    const step=now=>{
-     if(tab!=='pose'||!closeup)return stopPreview();
+     if(!reelMode&&(tab!=='pose'||!closeup))return stopPreview();
      const t=(now-then)/2600;
      preview=t>=1?null:Math.max(0,t);draw();
      if(t<1)spin=requestAnimationFrame(step);
@@ -548,20 +643,20 @@ function operatePose(k){
 $('glbFile').onchange=e=>{const file=e.target.files[0];e.target.value='';if(file)loadRig(file);};
 function removeTape(){
  const v=$('povVideo');
- if(tape){v.pause();v.removeAttribute('src');v.load();URL.revokeObjectURL(tape.url);}
+ if(tape){v.pause();v.muted=true;v.removeAttribute('src');v.load();URL.revokeObjectURL(tape.url);}
  tape=null;$('localScreen').hidden=true;
 }
 $('povFile').onchange=e=>{
  const file=e.target.files[0];e.target.value='';if(!file)return;
  finish();removeTape();
  tape={url:URL.createObjectURL(file),label:'拖动视频进度，停在同一时刻，再点「对齐当前帧」'};
- const v=$('povVideo');v.controls=true;v.src=tape.url;
+ const v=$('povVideo');v.controls=true;v.muted=true;v.src=tape.url;
  v.onerror=()=>{if(tape){removeTape();toast('浏览器无法解码该视频，请尝试 H.264 MP4。');draw();}};
  draw();
 };
 function syncTape(){
  const box=$('localScreen'),v=$('povVideo');
- box.hidden=!tape||tab!=='pose'||!!pair||!!tape.subject&&(focusId!==tape.subject||tape.round!==replay.n);
+ box.hidden=!tape||!reelMode&&tab!=='pose'||!!pair||!!tape.subject&&(focusId!==tape.subject||tape.round!==replay.n);
  if(box.hidden){if(tape&&!v.paused)v.pause();return;}
  $('povTitle').textContent='本地实录 · '+(tape.subject?'手动同步':'待对齐');
  if(!tape.subject)return;
@@ -569,7 +664,7 @@ function syncTape(){
  if(s<0||s>=v.duration){box.hidden=true;v.pause();return;}
  if(playing){
    v.playbackRate=Number($('speed').value);
-   if(Math.abs(v.currentTime-s)>.24)v.currentTime=s;
+   if(Math.abs(v.currentTime-s)>.085)v.currentTime=s;
    if(v.paused)v.play().catch(()=>{});
  }else{v.pause();if(Math.abs(v.currentTime-s)>.008)v.currentTime=s;}
 }
@@ -584,7 +679,9 @@ function movieState(){
  $('pauseCover').textContent=opener.paused?'▶':'Ⅱ';
  $('pauseCover').setAttribute('aria-label',opener.paused?'播放背景':'暂停背景');
 }
-$('premiere').onclick=$('brand').onclick=openCover;
+$('brand').onclick=openCover;
+$('premiere').onclick=()=>real('intro');
+$('surprise').onclick=()=>real('intro');
 $('endFilm').onclick=$('exitCover').onclick=()=>cover.close();
 $('openFromCover').onclick=()=>{if(busy)return;cover.close();$('file').click();};
 opener.onpause=opener.onplay=movieState;movieState();
