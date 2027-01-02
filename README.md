@@ -2,7 +2,9 @@
 
 **RoundMind Studio · 回到枪响之前**　[启动与构建](docs/STUDIO.md) · [信息与枪法如何衔接意识](docs/STUDIO-GAMESENSE.md) · [本机观测接口](docs/STUDIO-API.md)
 
-![Studio 首页概念画面](RoundMind-Inferno/assets/studio-opener.jpg)
+[![这一枪之前，发生了什么？](promo/studio-v4/cover.jpg)](promo/studio-v4/RoundMind.mp4)
+
+[观看 48 秒宣传片](promo/studio-v4/RoundMind.mp4) · [简体中文字幕](promo/studio-v4/RoundMind.zh-Hans.srt) · [画面与实战样本](promo/studio-v4/README.md)
 
 从 Mirage 首页的四个真实片段开始，比较同一颗闪的三份受闪记录、逐枪回看 13 次开火、检视动作骨架，或隐藏对手后重建选手当时的线索。首页背景为原创概念画面，交互沙盘由 Demo 数据驱动。Windows 目录版完整解压后启动 `RoundMind.exe`。
 
